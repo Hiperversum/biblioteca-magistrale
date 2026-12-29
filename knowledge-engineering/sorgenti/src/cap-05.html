@@ -7,6 +7,16 @@
 <section class="sec" id="c05-base"><h3><span class="sl">Slide 1-9</span>Sottolinguaggi, classi, proprietà e individui</h3>
 <p><span class="sn">Slide 1</span>Il deck, intitolato "Brevi appunti su OWL", si limita alle funzionalità di <b>OWL 1</b>. Una nota avverte che la nuova versione, <b>OWL 2</b>, aggiunge altre funzionalità restando retrocompatibile con OWL originale, ed è diventata raccomandazione W3C nel 2012.</p>
 <p><span class="sn">Slide 2</span>OWL 1 ha tre <b>sottolinguaggi</b>, definiti attraverso restrizioni sull'uso dei costrutti. <b>OWL Full</b> non ha restrizioni ed è <b>indecidibile</b>: un ragionatore non può garantire di terminare. <b>OWL DL</b> impone la <b>separazione tra classi, proprietà, individui e valori primitivi</b> (una cosa non può essere insieme classe e individuo) ed è <b>decidibile ed espressivo</b>: corrisponde a una logica descrittiva, da cui il nome. <b>OWL Lite</b> impone forti restrizioni per ottenere <b>efficienza computazionale</b>. I tre sono uno dentro l'altro: Lite dentro DL, DL dentro Full. Si noti che la separazione di OWL DL è proprio ciò che RDF, con le sue asserzioni sulle relazioni, non imponeva (capitolo 04, slide 13), e sarà il problema da cui nasce SKOS (capitolo 10).</p>
+<div class="pick"><div class="subl"><svg viewBox="0 0 380 340" class="subsvg" role="group" aria-label="Sottolinguaggi di OWL 1">
+<g data-p="full"><circle cx="190" cy="170" r="160"/><text x="190" y="52">OWL Full</text></g>
+<g data-p="dl"><circle cx="190" cy="205" r="115"/><text x="190" y="128">OWL DL</text></g>
+<g data-p="lite"><circle cx="190" cy="245" r="62"/><text x="190" y="252">OWL Lite</text></g></svg>
+<div class="pickout" aria-live="polite" style="flex:1;min-width:280px">
+<div class="pinfo" data-p="0"><h4>Clicca un cerchio</h4>La figura della slide 2: ogni sottolinguaggio è contenuto nel precedente, quindi un'ontologia Lite è anche DL, e una DL è anche Full.</div>
+<div class="pinfo" data-p="full" hidden><h4>OWL Full: non ristretto, quindi indecidibile</h4>Si può usare tutto, anche una stessa cosa come classe e come individuo. Il prezzo è l'<b>indecidibilità</b>. <span class="add">Osservazione</span> Indecidibile significa che non esiste un algoritmo che, per ogni ontologia e ogni domanda, risponda sempre in un tempo finito: un ragionatore potrebbe non terminare mai.</div>
+<div class="pinfo" data-p="dl" hidden><h4>OWL DL: separazione, quindi decidibile ed espressivo</h4>Classi, proprietà, individui e valori primitivi (i letterali) sono insiemi separati: un nome è o una classe o una proprietà o un individuo. In cambio il ragionamento è <b>decidibile</b>, cioè termina sempre con una risposta, e il linguaggio resta molto <b>espressivo</b>. Corrisponde a una logica descrittiva (DL), da cui il nome e la notazione con ⊑, ⊓, ∀, ∃ usata nel resto del capitolo.</div>
+<div class="pinfo" data-p="lite" hidden><h4>OWL Lite: forti restrizioni, quindi efficienza</h4>Molti costrutti sono vietati o limitati, così il ragionamento è più <b>efficiente</b> dal punto di vista computazionale. <span class="add">Osservazione</span> Per esempio in OWL Lite le cardinalità possono valere solo 0 o 1.</div>
+</div></div></div>
 <p><span class="sn">Slide 3</span>Le <b>classi</b> si possono introdurre semplicemente dandole un nome, con owl:Class, e poi usare per descrivere le loro istanze. Un'istanza si può dichiarare in due modi equivalenti: usando direttamente il nome della classe come elemento, oppure dichiarandola come <b>owl:Thing</b>, la classe di tutti gli individui, e aggiungendo rdf:type verso la classe.</p>
 <pre><code>&lt;owl:Class rdf:ID="Person"/&gt;
 
@@ -46,6 +56,7 @@
 &lt;/owl:Thing&gt;
 &lt;owl:Thing rdf:ID="andrea"/&gt;</code></pre>
 <p><span class="sn">Slide 9</span>Per evitare tutte quelle coppie c'è <b>owl:AllDifferent</b>: con <b>owl:distinctMembers</b> si elenca una collezione di individui (rdf:parseType="Collection" costruisce una lista RDF) che sono tutti diversi a due a due.</p>
+<!--G {"w": 760, "h": 380, "legend": false, "cap": "Gli individui delle slide 7-9. Le frecce differentFrom sono le coppie della slide 8; owl:AllDifferent della slide 9 dice le stesse tre cose con una sola dichiarazione. Senza di esse, per la No Unique Name Assumption, armando, manuel e andrea potrebbero essere la stessa persona.", "nodes": [{"id": "P", "t": "Persona", "x": 380, "y": 45, "k": "cls"}, {"id": "ar", "t": "armando", "x": 150, "y": 200}, {"id": "ma", "t": "manuel", "x": 610, "y": 200}, {"id": "an", "t": "andrea", "x": 380, "y": 330}, {"id": "na", "t": "\"Armando\"", "x": 70, "y": 330, "k": "lit"}, {"id": "nm", "t": "\"Manuel\"", "x": 690, "y": 330, "k": "lit"}], "edges": [{"f": "ar", "t": "P", "l": "rdf:type"}, {"f": "ma", "t": "P", "l": "rdf:type"}, {"f": "ar", "t": "ma", "l": "conosce"}, {"f": "ar", "t": "na", "l": "nome"}, {"f": "ma", "t": "nm", "l": "nome"}, {"f": "ar", "t": "an", "l": "differentFrom"}, {"f": "ma", "t": "an", "l": "differentFrom"}, {"f": "ar", "t": "ma", "l": "differentFrom", "c": -70}]} G-->
 <pre><code>&lt;owl:AllDifferent&gt;
   &lt;owl:distinctMembers rdf:parseType="Collection"&gt;
     &lt;owl:Thing rdf:about="#armando"/&gt;
@@ -103,6 +114,7 @@
   &lt;owl:minCardinality rdf:datatype="&amp;xsd;nonNegativeInteger"&gt;2&lt;/owl:minCardinality&gt;
 &lt;/owl:Restriction&gt;</code></pre>
 <p><span class="sn">Slide 19</span><b>owl:cardinality</b>: la classe di tutti gli individui che hanno <b>esattamente N</b> (2) valori semanticamente diversi. In DL: <b>= 2 hasParent</b>. Equivale a ≥ 2 e ≤ 2 insieme.</p>
+<div class="lab restr"></div>
 <pre><code>&lt;owl:Restriction&gt;
   &lt;owl:onProperty rdf:resource="#hasParent"/&gt;
   &lt;owl:cardinality rdf:datatype="&amp;xsd;nonNegativeInteger"&gt;2&lt;/owl:cardinality&gt;
@@ -135,6 +147,7 @@
   &lt;/owl:unionOf&gt;
 &lt;/owl:Class&gt;</code></pre>
 <p><span class="sn">Slide 22</span>Il <b>complemento</b>, con owl:complementOf, è la classe di tutti gli individui che <b>non</b> appartengono a una certa classe: tutto ciò che non è Meat. In DL: <b>¬Meat</b>. Si noti che il complemento non richiede una collezione, perché si applica a una sola classe. Unione e complemento sono la disgiunzione e la negazione che RDF non aveva (capitolo 04, slide 13). Gli elementi di intersezione e unione possono essere anche restrizioni, come nell'esempio del vino che segue.</p>
+<div class="lab venn"></div>
 <pre><code>&lt;owl:Class&gt;
   &lt;owl:complementOf&gt;
     &lt;owl:Class rdf:about="#Meat"/&gt;
@@ -182,6 +195,7 @@
 &lt;/owl:Class&gt;</code></pre>
 <p><span class="sn">Slide 28</span><b>owl:disjointWith</b>, sempre nelle due forme, dichiara che le classi <b>non possono avere istanze in comune</b>. In DL si scrive aClass ⊓ class ⊑ ⊥, oppure aClass ⊑ ¬class <span class="add">Osservazione</span>. (La slide scrive owl:owlDisjointWith nella prima forma: il nome corretto è owl:disjointWith.)</p>
 <p><span class="sn">Slide 29</span>Esempio: Animale, Vegetale e Fungo sono disgiunti a coppie. Si dichiara Animale disgiunto da Vegetale e da Fungo, e Vegetale disgiunto da Fungo: tre coppie, come per differentFrom. Se un individuo risultasse sia Animale sia Fungo, l'ontologia sarebbe <b>inconsistente</b>: è uno dei casi da scovare nel primo esercizio dello scritto.</p>
+<div class="how"><h4>⚙ Come funziona la disgiunzione</h4><p><span class="add">Osservazione</span> Per il mondo aperto, due classi <b>non dichiarate disgiunte</b> possono avere istanze in comune: se scrivo solo che ex:x è un Animale, nessuno impedisce che sia anche un Fungo. Con le tre coppie di owl:disjointWith della slide 29, invece, aggiungere <code>ex:x a :Animale , :Fungo .</code> rende l'ontologia <b>inconsistente</b>: il ragionatore segnala la contraddizione e la spiega mostrando i due rdf:type e l'assioma di disgiunzione. Negli esercizi dello scritto (capitolo 15) la disgiunzione è il modo più comune per far nascere un'inconsistenza.</p></div>
 <pre><code>&lt;owl:Class rdf:ID="Animale"&gt;
   &lt;owl:disjointWith rdf:resource="#Vegetale"/&gt;
   &lt;owl:disjointWith rdf:resource="#Fungo"/&gt;

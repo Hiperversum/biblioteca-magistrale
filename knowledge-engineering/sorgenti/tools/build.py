@@ -22,7 +22,7 @@ PAGES=[("02-open-data",["02"],"Open Data",None),("03-web-semantico",["03"],"Web 
 GROUPS=[("Le basi",["02-open-data","03-web-semantico"]),("Rappresentare la conoscenza",["04-rdf-rdfs","05-07-owl"]),("Pubblicare e interrogare i dati",["06-linked-open-data","08-09-sparql"]),("Vocabolari e lessici",["10-11-skos","12-ontolex-lemon"]),("Strumenti e pratica",["13-rdf4j","14-graphdb-lov","15-esercizi-reasoning","16-shacl","17-protege-vocbench"])]
 
 head=S('part-head'); hot=S('part-hot')
-LABS=[('class="lab"','sparql-lab.js'),('class="skoscheck"','skos-check.js'),('class="lab r4j"','rdf4j-sim.js'),('class="lab rank"','rank-sim.js'),('class="lab shacl"','shacl-quiz.js'),('class="lab giust"','giust.js'),('class="lab cc"','cc-chooser.js'),('class="lab cwa"','cwa.js')]
+LABS=[('class="lab"','sparql-lab.js'),('class="skoscheck"','skos-check.js'),('class="lab r4j"','rdf4j-sim.js'),('class="lab rank"','rank-sim.js'),('class="lab shacl"','shacl-quiz.js'),('class="lab giust"','giust.js'),('class="lab cc"','cc-chooser.js'),('class="lab cwa"','cwa.js'),('class="lab restr"','restr.js'),('class="lab venn"','venn.js'),('class="lab simple"','simple.js')]
 def page(title,body,pre,search=False):
     h=re.sub(r'<title>.*?</title>',f'<title>{html.escape(title)}</title>',head)
     extra=f'<script src="{pre}js/indice.js"></script>' if search else ''
