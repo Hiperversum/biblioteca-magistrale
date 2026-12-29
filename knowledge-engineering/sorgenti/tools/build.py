@@ -44,30 +44,47 @@ ARTS={}
 for f,ns,t,_ in PAGES_AV:
     for n in ns: ARTS[n]=S(f'cap-{n}.html')
 def h2of(art): return re.sub('<[^>]+>','',re.search(r'<h2>(.*?)</h2>',art).group(1))
+GOF={f:g for g,fs in GROUPS for f in fs}
 def drawer(cur,pre):
-    cp='' if pre=='' else ''
     href=lambda f: (f'{f}.html' if pre else f'capitoli/{f}.html')
     home=f'{pre}index.html'
-    o=[f'<aside id="menu" class="drawer" aria-label="Indice del libro"><div class="dhead"><a class="dhome" href="{home}">Knowledge Engineering</a><button type="button" class="dclose" aria-label="Chiudi il menu">✕</button></div>',
-       f'<nav class="dlinks"><a href="{home}#indice">Indice</a><a href="{home}#esame">Esame</a><a href="{home}#cerca">Cerca</a><a href="{home}#glossario">Glossario</a></nav>']
+    o=[f'<aside id="menu" class="drawer" aria-label="Indice del libro" hidden><div class="dtop"><a class="dhome" href="{home}"><span class="dlogo">KE</span><span>Knowledge Engineering<small>Libro del corso</small></span></a><button type="button" class="dclose" aria-label="Chiudi il menu">✕</button></div>',
+       '<div class="dfind"><input type="search" placeholder="Filtra capitoli e paragrafi" aria-label="Filtra il menu"></div>',
+       f'<nav class="dquick" aria-label="Sezioni del libro"><a href="{home}#indice">Indice</a><a href="{home}#esame">Esame</a><a href="{home}#glossario">Glossario</a><a href="{home}#cerca">Cerca nel testo</a></nav><nav class="dnav">']
     for g,fs in GROUPS:
-        o.append(f'<div class="dgrp"><b class="dg">{html.escape(g)}</b>')
+        o.append(f'<section class="dgrp"><h3>{html.escape(g)}</h3><ul>')
         for f in fs:
             if f not in PBY: continue
-            pg=PBY[f]; ids=' '.join('cap-'+n for n in pg[1]); iscur=f==cur
-            inner=''
-            for n in pg[1]:
+            pg=PBY[f]; ns=pg[1]; iscur=f==cur
+            sec=''
+            for n in ns:
                 art=ARTS[n]
-                inner+=f'<li class="dch"><a href="{href(f)}#cap-{n}" data-cap="cap-{n}">{n} · {html.escape(h2of(art))}</a><ol>'+''.join(f'<li><a href="{href(f)}#{sid}">{html.escape(tt)}</a></li>' for sid,sl,tt,_ in secs(art))+'</ol></li>'
-            o.append(f'<details class="dpage{" cur" if iscur else ""}"{" open" if iscur else ""}><summary data-cap="{ids}">{html.escape(plabel(pg))}</summary><ol>{inner}</ol></details>')
-        o.append('</div>')
-    o.append('</aside><div class="scrim" hidden></div>')
+                if len(ns)>1: sec+=f'<li class="dsub">Capitolo {n} · {html.escape(h2of(art))}</li>'
+                sec+=''.join(f'<li><a href="{href(f)}#{sid}"><span>{html.escape(tt)}</span><small>{html.escape(sl)}</small></a></li>' for sid,sl,tt,_ in secs(art))
+            caps=' '.join('cap-'+n for n in ns)
+            o.append(f'<li class="dp{" cur" if iscur else ""}"><div class="dprow"><a class="dpl" href="{href(f)}" data-cap="{caps}"{" aria-current=page" if iscur else ""}><span class="dnum">{" + ".join(ns)}</span><span class="dpt">{html.escape(pg[2])}</span></a>'
+                     f'<button type="button" class="dexp" aria-expanded="{"true" if iscur else "false"}" aria-label="Paragrafi di {html.escape(pg[2])}"><i></i></button></div><ol class="dsec"{"" if iscur else " hidden"}>{sec}</ol></li>')
+        o.append('</ul></section>')
+    o.append('<p class="dnone" hidden>Nessun risultato nel menu.</p></nav></aside><div class="scrim" hidden></div>')
     return ''.join(o)
+def otp(cur):
+    if not cur: return ''
+    pg=PBY[cur]; ns=pg[1]; out='<aside class="otp" aria-label="In questa pagina"><b>In questa pagina</b><ol>'
+    for n in ns:
+        art=ARTS[n]
+        if len(ns)>1: out+=f'<li class="osub">Capitolo {n}</li>'
+        out+=''.join(f'<li><a href="#{sid}">{html.escape(tt)}</a></li>' for sid,sl,tt,_ in secs(art))
+    return out+'</ol></aside>'
 def topbar(cur,pre):
-    title=html.escape(PBY[cur][2]) if cur else 'Indice'
+    if cur:
+        j=[p_[0] for p_ in PAGES_AV].index(cur); prv=PAGES_AV[j-1][0] if j>0 else None; nxt=PAGES_AV[j+1][0] if j+1<len(PAGES_AV) else None
+        crumbs=f'<span class="crumb"><span class="cg">{html.escape(GOF.get(cur,""))}</span><span class="cp">{html.escape(PBY[cur][2])}</span></span>'
+        pn=(f'<a class="tnav" href="{prv}.html" aria-label="Pagina precedente" title="Pagina precedente">‹</a>' if prv else '<span class="tnav off">‹</span>')+(f'<a class="tnav" href="{nxt}.html" aria-label="Pagina successiva" title="Pagina successiva">›</a>' if nxt else '<span class="tnav off">›</span>')
+    else:
+        crumbs='<span class="crumb"><span class="cp">Indice e guida all\'esame</span></span>'; pn=''
     return (f'<header class="topbar"><button type="button" class="burger" aria-label="Apri l\'indice" aria-controls="menu" aria-expanded="false"><span></span><span></span><span></span></button>'
-            f'<a class="home" href="{pre}index.html">Libro KE</a><span class="where">{title}</span>'
-            f'<a class="tsearch" href="{pre}index.html#cerca">Cerca</a></header>'+drawer(cur,pre))
+            f'<a class="home" href="{pre}index.html">Libro KE</a>{crumbs}<span class="tsp"></span>{pn}'
+            f'<a class="tsearch" href="{pre}index.html#cerca" aria-label="Cerca nel libro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>Cerca</span></a><i class="tprog" aria-hidden="true"></i></header>'+drawer(cur,pre)+otp(cur))
 index=[]; toc=[]; tn=dict(CAPS)
 for g,fs in GROUPS:
     gl_items=[]
