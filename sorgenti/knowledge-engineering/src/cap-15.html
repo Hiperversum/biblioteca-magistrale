@@ -1,0 +1,138 @@
+<article id="cap-15" class="chap band"><div class="wrap"><div class="text">
+<div class="chead"><div><span class="num">Capitolo 15</span><h2>Esercizi di reasoning con GraphDB</h2><span class="deck">Deck 15_GraphDBEserciziReasoning · 22 slide · in italiano · Manuel Fiorelli</span></div>
+<label class="check"><input type="checkbox" class="done" data-id="cap-15"> Studiato</label></div>
+
+<p class="filo"><b>Il filo del discorso</b>Questo deck è breve ma è quello più vicino al primo esercizio dello scritto, in cui si chiede di <b>derivare tutte le inferenze</b> di un frammento di ontologia e di trovarne le <b>inconsistenze</b>. Mostra come verificare le proprie deduzioni con GraphDB: si crea un repository con il ruleset <b>OWL2-RL</b> (slide 2-8), si inseriscono triple con <b>INSERT DATA</b> (9-11) e si interrogano con e senza inferenza. Gli esempi sono due. Il primo combina <b>owl:intersectionOf</b> e <b>owl:sameAs</b> (capitolo 05) e mostra anche l'ottimizzazione di sameAs di GraphDB (12-17). Il secondo usa una <b>property chain</b> di OWL 2 (capitolo 07) per definire grandparent, e mostra come una catena è scritta in RDF, con una lista (18-22). In fondo aggiungo tre esercizi miei nello stile dello scritto, risolti passo per passo, segnalati come tali.</p>
+
+<section class="sec" id="c15-repo"><h3><span class="sl">Slide 1-8</span>Il repository per gli esercizi: ruleset OWL2-RL</h3>
+<p><span class="sn">Slide 1</span>"GraphDB. Esercizi Reasoning", di Manuel Fiorelli.</p>
+<p><span class="sn">Slide 2</span>Per prima cosa si crea un repository con <b>Repository ID TestOWL</b> e <b>Ruleset OWL2-RL</b>. Dopo aver scelto questo ruleset, la spunta su "Disable owl:sameAs" viene <b>tolta automaticamente</b>, cioè l'ottimizzazione di owl:sameAs (capitolo 14, slide 84) viene attivata: OWL 2 RL ha bisogno delle inferenze di owl:sameAs.</p>
+<p><span class="sn">Slide 3-7</span>Le schermate della creazione: dalla home, "Create new repository"; nel modulo si scrive TestOWL come Repository ID; il menu Ruleset elenca le scelte disponibili (No inference, RDFS, RDFS-Plus, OWL-Horst, OWL-Max, OWL2-QL, OWL2-RL, quasi tutte anche in versione Optimized; il default è RDFS-Plus (Optimized)); si sceglie OWL2-RL e si vede la casella di sameAs che si toglie; in fondo, gli altri parametri (context index, literal index, check for inconsistencies, read-only, entity ID bit-size 32, timeout e limite a 0) e il pulsante Create.</p>
+<p>Perché proprio OWL 2 RL <span class="add">nota mia</span>: è il profilo di OWL 2 pensato per il ragionamento a regole (capitolo 07), quindi si realizza con la materializzazione di GraphDB, e copre i costrutti tipici degli esercizi: sottoclassi e sottoproprietà, domain e range, inverse, simmetriche, transitive, funzionali, sameAs, intersectionOf, someValuesFrom a sinistra di una sottoclasse, property chain, disgiunzioni.</p>
+<p><span class="sn">Slide 8</span>Infine si <b>seleziona</b> il repository TestOWL dalla home, così query e update andranno su di esso.</p>
+<div class="syn"><header><b>Da copiare</b><button class="cp">Copia</button></header><div class="syntxt">
+<p>Per gli esercizi si crea un repository TestOWL con ruleset OWL2-RL: scegliendolo, l'opzione Disable owl:sameAs viene tolta automaticamente (ottimizzazione di sameAs attiva). Ruleset disponibili: No inference, RDFS, RDFS-Plus, OWL-Horst, OWL-Max, OWL2-QL, OWL2-RL (anche Optimized; default RDFS-Plus Optimized). Poi si seleziona il repository.</p></div></div>
+</section>
+
+<section class="sec" id="c15-int"><h3><span class="sl">Slide 9-17</span>Esempio 1: intersezione e owl:sameAs</h3>
+<p><span class="sn">Slide 9-10</span>I dati si aggiungono dalla pagina SPARQL con un update <b>INSERT DATA</b> (capitolo 09, slide 21). Il workbench risponde "Added 11 statements".</p>
+<pre><code>PREFIX owl: &lt;http://www.w3.org/2002/07/owl#&gt;
+prefix : &lt;http://example.org/&gt;
+INSERT DATA {
+    :ClassA a owl:Class .
+    :ClassB a owl:Class .
+
+    :instance1 a :ClassA .
+    :instance2 a :ClassB .
+
+    :Intersection a owl:Class ;
+        owl:intersectionOf (:ClassA :ClassB) .
+
+    :instance1 owl:sameAs :instance2 .
+}</code></pre>
+<p>Perché 11 statement e non 7 <span class="add">conto mio</span>: la lista (:ClassA :ClassB) in Turtle diventa due blank node con rdf:first e rdf:rest, cioè 4 triple in più (come si vedrà nella slide 22).</p>
+<p><span class="sn">Slide 11</span>La spiegazione dei dati: due classi, ClassA e ClassB, con un'istanza ciascuna (instance1 e instance2); la classe Intersection definita come l'<b>intersezione</b> delle due; e l'asserzione che le due istanze sono <b>la stessa cosa</b>, con owl:sameAs.</p>
+<p><span class="sn">Slide 12-13</span>La query <code>select ?s where { ?s a :Intersection }</code> <b>senza inferenza</b> non dà risultati: nessuna risorsa è dichiarata esplicitamente istanza di Intersection.</p>
+<p><span class="sn">Slide 14-15</span><b>Con inferenza ed espansione di owl:sameAs</b> la stessa query restituisce <b>due</b> risultati, instance1 e instance2. Il ragionamento: instance1 è dichiarata di tipo ClassA; essendo coincidente con instance2, che è di tipo ClassB, anche instance1 è di tipo ClassB; quindi appartiene a entrambe le classi, cioè a Intersection. Un ragionamento analogo vale per instance2. Il grafo lo fa un passo alla volta.</p>
+<!--G {"w": 720, "h": 380, "cap": "L'esempio delle slide 9-15. Il passo 1 usa owl:sameAs: due nomi dello stesso individuo hanno gli stessi tipi. Il passo 2 usa owl:intersectionOf: chi appartiene a ClassA e a ClassB appartiene all'intersezione. Nessuna delle triple di tipo Intersection è scritta nei dati.", "legend": false, "start": "Le triple scritte: instance1 è di ClassA, instance2 di ClassB, e sono lo stesso individuo.", "steps": ["Passo 1, owl:sameAs: ciò che vale per instance2 vale per instance1 e viceversa, quindi instance1 a ClassB e instance2 a ClassA.", "Passo 2, owl:intersectionOf: entrambe sono in ClassA e in ClassB, quindi sono istanze di Intersection. Con l'espansione di sameAs la query restituisce 2 risultati."], "nodes": [{"id": "I", "t": ":Intersection", "x": 620, "y": 190, "k": "cls"}, {"id": "A", "t": ":ClassA", "x": 330, "y": 70, "k": "cls"}, {"id": "B", "t": ":ClassB", "x": 330, "y": 310, "k": "cls"}, {"id": "i1", "t": ":instance1", "x": 80, "y": 70, "k": "iri"}, {"id": "i2", "t": ":instance2", "x": 80, "y": 310, "k": "iri"}], "edges": [{"f": "I", "t": "A", "l": "intersectionOf (1)"}, {"f": "I", "t": "B", "l": "intersectionOf (2)"}, {"f": "i1", "t": "A", "l": "rdf:type"}, {"f": "i2", "t": "B", "l": "rdf:type"}, {"f": "i1", "t": "i2", "l": "owl:sameAs"}, {"f": "i1", "t": "B", "l": "rdf:type", "s": 1, "lx": -60, "ly": -36}, {"f": "i2", "t": "A", "l": "rdf:type", "s": 1, "lx": -60, "ly": 36}, {"f": "i1", "t": "I", "l": "rdf:type", "s": 2}, {"f": "i2", "t": "I", "l": "rdf:type", "s": 2}]} G-->
+<p><span class="sn">Slide 16</span><b>Con inferenza ma senza espansione di owl:sameAs</b> (si spegne il pulsante della slide 80 del capitolo 14) il risultato è <b>uno solo</b>, instance1.</p>
+<p><span class="sn">Slide 17</span>Il perché sta nell'implementazione di owl:sameAs di GraphDB, che <b>non è basata su regole</b>:</p>
+<ul>
+<li>tiene traccia delle <b>classi di equivalenza</b> generate da owl:sameAs, associando a ciascuna un <b>rappresentante</b> scelto tra le risorse che vi appartengono (qui instance1);</li>
+<li>rappresenta ogni statement <b>una sola volta</b>, sostituendo a ciascun componente il rappresentante della sua classe di equivalenza (quindi in memoria c'è solo "instance1 a Intersection");</li>
+<li>durante la valutazione di una query usa una sorta di <b>backward chaining</b> che enumera tutti gli IRI equivalenti, garantendo la completezza di inferenza e risultati (ecco i due risultati con l'espansione);</li>
+<li>permette comunque di distinguere gli statement espliciti da quelli impliciti.</li></ul>
+<p>Per disabilitare l'espansione da dentro la query, utile quando la si invia tramite API REST senza il pulsante, si usa la clausola <code>FROM onto:disable-sameAs</code>:</p>
+<pre><code>PREFIX onto: &lt;http://www.ontotext.com/&gt;
+prefix : &lt;http://example.org/&gt;
+select ?s
+FROM onto:disable-sameAs
+where { ?s a :Intersection }</code></pre>
+<p>(il prefisso onto: è quello dei grafi speciali di Ontotext <span class="add">completamento mio</span>; la slide mostra solo la clausola FROM).</p>
+<div class="syn"><header><b>Da copiare</b><button class="cp">Copia</button></header><div class="syntxt">
+<p>INSERT DATA aggiunge 11 statement (la lista di intersectionOf diventa rdf:first/rdf:rest). ClassA e ClassB con instance1 e instance2; Intersection owl:intersectionOf (ClassA ClassB); instance1 owl:sameAs instance2. Senza inferenza ?s a :Intersection non dà nulla. Con inferenza ed espansione di sameAs dà instance1 e instance2: per sameAs instance1 è anche ClassB e instance2 anche ClassA, quindi entrambe sono nell'intersezione. Senza espansione dà solo instance1, il rappresentante: GraphDB gestisce sameAs senza regole, con classi di equivalenza e un rappresentante, memorizza ogni statement una volta sola sui rappresentanti, ed enumera gli IRI equivalenti in backward chaining durante la query; distingue comunque espliciti e impliciti. FROM onto:disable-sameAs disattiva l'espansione dalla query.</p></div></div>
+</section>
+
+<section class="sec" id="c15-chain"><h3><span class="sl">Slide 18-22</span>Esempio 2: grandparent come property chain</h3>
+<p><span class="sn">Slide 18</span>Si aggiungono altre triple, che corrispondono agli esercizi OWL 9 e 10 della raccolta di esercizi del corso: la proprietà grandparent definita come la <b>catena</b> parent, parent (capitolo 07, slide 14-16), e una piccola famiglia.</p>
+<pre><code>PREFIX owl: &lt;http://www.w3.org/2002/07/owl#&gt;
+prefix : &lt;http://example.org/&gt;
+INSERT DATA {
+    :grandparent a owl:ObjectProperty ;
+        owl:propertyChainAxiom (:parent :parent) .
+    :parent a owl:ObjectProperty .
+    :philipp a owl:Thing ;
+        :parent :john , :mary .
+    :alice a owl:Thing ;
+        :parent :luke, :janet .
+    :mary a owl:Thing ;
+        :parent :frank, :jessica .
+    :luke a owl:Thing ;
+        :parent :frank, :jessica .
+}</code></pre>
+<p><span class="sn">Slide 19</span>La query <code>select * where { ?s :grandparent ?o . }</code> <b>senza inferenza</b> non dà risultati: nessuna tripla grandparent è scritta.</p>
+<p><span class="sn">Slide 20</span><b>Con inferenza</b> dà 4 risultati: philipp grandparent frank e jessica, alice grandparent frank e jessica. Si noti chi <b>non</b> compare: john e janet non hanno genitori nei dati, quindi le catene che passano da loro si interrompono. Il grafo applica la catena.</p>
+<!--G {"w": 720, "h": 440, "cap": "La famiglia delle slide 18-20. Gli archi blu sono le triple :parent scritte nei dati, dal figlio al genitore (senza etichetta, per leggibilità). La catena parent ∘ parent ⊑ grandparent produce 4 triple: le uniche catene di due archi parent passano per mary e per luke.", "legend": false, "start": "Le triple parent scritte nei dati. Nessuna tripla grandparent.", "steps": ["Applica la catena: per ogni coppia di archi parent consecutivi x → y → z si deduce x grandparent z. philipp passa per mary, alice per luke; da john e janet non parte nulla."], "nodes": [{"id": "fr", "t": ":frank", "x": 620, "y": 170, "k": "iri"}, {"id": "je", "t": ":jessica", "x": 620, "y": 270, "k": "iri"}, {"id": "jo", "t": ":john", "x": 330, "y": 40, "k": "iri"}, {"id": "ma", "t": ":mary", "x": 330, "y": 150, "k": "iri"}, {"id": "lu", "t": ":luke", "x": 330, "y": 290, "k": "iri"}, {"id": "ja", "t": ":janet", "x": 330, "y": 400, "k": "iri"}, {"id": "ph", "t": ":philipp", "x": 80, "y": 110, "k": "iri"}, {"id": "al", "t": ":alice", "x": 80, "y": 330, "k": "iri"}], "edges": [{"f": "ph", "t": "jo", "l": ""}, {"f": "ph", "t": "ma", "l": ""}, {"f": "al", "t": "lu", "l": ""}, {"f": "al", "t": "ja", "l": ""}, {"f": "ma", "t": "fr", "l": ""}, {"f": "ma", "t": "je", "l": ""}, {"f": "lu", "t": "fr", "l": ""}, {"f": "lu", "t": "je", "l": ""}, {"f": "ph", "t": "fr", "l": "grandparent", "s": 1, "c": -70}, {"f": "ph", "t": "je", "l": "grandparent", "s": 1}, {"f": "al", "t": "fr", "l": "grandparent", "s": 1}, {"f": "al", "t": "je", "l": "grandparent", "s": 1, "c": 70}]} G-->
+<p><span class="sn">Slide 21-22</span>Che cosa c'è davvero nel repository? <code>describe :grandparent</code> restituisce 6 triple: grandparent rdf:type owl:ObjectProperty, grandparent owl:propertyChainAxiom _:node9, e quattro triple sui blank node. L'oggetto di owl:propertyChainAxiom è un blank node che rappresenta una <b>RDF Collection</b> (capitolo 04), con un approccio molto simile a quello del Prolog: una lista contiene un elemento (<b>rdf:first</b>) e un riferimento al resto della lista (<b>rdf:rest</b>), e <b>rdf:nil</b> è la lista vuota. Si noti che DESCRIBE ha incluso anche le triple dei blank node raggiunti, non solo quelle con soggetto :grandparent: è il comportamento di GraphDB per DESCRIBE <span class="add">nota mia</span>.</p>
+<!--G {"w": 860, "h": 260, "cap": "La lista (:parent :parent) della slide 22. Ogni nodo della lista ha un elemento (rdf:first) e il resto (rdf:rest); la lista finisce con rdf:nil. Lo stesso schema rappresenta l'argomento di owl:intersectionOf nell'esempio 1.", "legend": false, "nodes": [{"id": "g", "t": ":grandparent", "x": 90, "y": 60, "k": "iri"}, {"id": "n9", "t": "_:node9", "x": 340, "y": 60, "k": "bn"}, {"id": "n10", "t": "_:node10", "x": 580, "y": 60, "k": "bn"}, {"id": "nil", "t": "rdf:nil", "x": 790, "y": 60, "k": "iri"}, {"id": "p", "t": ":parent", "x": 460, "y": 210, "k": "iri"}, {"id": "op", "t": "owl:ObjectProperty", "x": 110, "y": 210, "k": "cls"}], "edges": [{"f": "g", "t": "n9", "l": "propertyChainAxiom"}, {"f": "n9", "t": "n10", "l": "rdf:rest"}, {"f": "n10", "t": "nil", "l": "rdf:rest"}, {"f": "n9", "t": "p", "l": "rdf:first"}, {"f": "n10", "t": "p", "l": "rdf:first"}, {"f": "g", "t": "op", "l": "rdf:type"}]} G-->
+<div class="syn"><header><b>Da copiare</b><button class="cp">Copia</button></header><div class="syntxt">
+<p>:grandparent owl:propertyChainAxiom (:parent :parent): x parent y e y parent z implicano x grandparent z. Con philipp parent john, mary; alice parent luke, janet; mary e luke parent frank, jessica: senza inferenza nessun grandparent, con inferenza 4 (philipp e alice grandparent frank e jessica); john e janet non hanno genitori, quindi non generano catene. DESCRIBE :grandparent mostra che la catena è una RDF Collection: un blank node con rdf:first (elemento) e rdf:rest (resto della lista), terminata da rdf:nil, come le liste del Prolog.</p></div></div>
+</section>
+
+<section class="sec" id="c15-esercizi"><h3><span class="sl">Esercizi miei</span>Tre esercizi nello stile dello scritto, risolti</h3>
+<p>Questi esercizi non sono nelle slide <span class="add">aggiunta mia</span>: riproducono la forma del primo esercizio dello scritto (un frammento di ontologia, tutte le inferenze, le eventuali inconsistenze) usando solo costrutti dei capitoli 04, 05 e 07, tutti coperti da OWL 2 RL. Ogni soluzione dice quale regola produce ogni tripla, come si dovrebbe fare all'esame. Si possono verificare tutte in un repository TestOWL con INSERT DATA e una query ?s ?p ?o con l'inferenza attiva.</p>
+<h4>Esercizio A: domain, range e disgiunzione</h4>
+<pre><code>:Student rdfs:subClassOf :Person .
+:Professor rdfs:subClassOf :Person .
+:Professor owl:disjointWith :Student .
+:teaches rdfs:domain :Professor ; rdfs:range :Course .
+:mario a :Student .
+:mario :teaches :kr .</code></pre>
+<table class="tab"><thead><tr><th>Tripla dedotta</th><th>Perché</th></tr></thead><tbody>
+<tr><td>:mario a :Person</td><td>:mario a :Student e Student rdfs:subClassOf Person</td></tr>
+<tr><td>:mario a :Professor</td><td>rdfs:domain di :teaches</td></tr>
+<tr><td>:kr a :Course</td><td>rdfs:range di :teaches</td></tr>
+<tr><td><b>inconsistenza</b></td><td>:mario è sia Professor sia Student, che sono disgiunte</td></tr></tbody></table>
+<p>La lezione: domain e range non sono vincoli che rifiutano i dati, ma regole che <b>deducono tipi</b>; l'errore emerge solo quando il tipo dedotto urta una disgiunzione. Con "check for inconsistencies" attivo, GraphDB rifiuterebbe la transazione.</p>
+<h4>Esercizio B: proprietà funzionale e sameAs</h4>
+<pre><code>:hasMother a owl:FunctionalProperty .
+:anna :hasMother :maria .
+:anna :hasMother :mary .
+:maria :livesIn :roma .</code></pre>
+<table class="tab"><thead><tr><th>Tripla dedotta</th><th>Perché</th></tr></thead><tbody>
+<tr><td>:maria owl:sameAs :mary (e :mary owl:sameAs :maria)</td><td>una proprietà funzionale ha al più un valore per soggetto: i due valori devono coincidere</td></tr>
+<tr><td>:mary :livesIn :roma</td><td>ciò che vale per maria vale per mary (sameAs)</td></tr>
+<tr><td>se si aggiunge :maria owl:differentFrom :mary: <b>inconsistenza</b></td><td>sameAs e differentFrom sulla stessa coppia</td></tr></tbody></table>
+<p>La lezione: in OWL non vale l'ipotesi del nome unico (capitolo 05), quindi due nomi diversi non sono un errore, sono un'informazione.</p>
+<h4>Esercizio C: someValuesFrom, inverse e transitività</h4>
+<pre><code>:Parent owl:equivalentClass [ a owl:Restriction ;
+    owl:onProperty :hasChild ; owl:someValuesFrom :Person ] .
+:hasParent owl:inverseOf :hasChild .
+:ancestorOf a owl:TransitiveProperty .
+:hasChild rdfs:subPropertyOf :ancestorOf .
+:sara :hasParent :luca .
+:luca :hasParent :gino .
+:sara a :Person .</code></pre>
+<table class="tab"><thead><tr><th>Tripla dedotta</th><th>Perché</th></tr></thead><tbody>
+<tr><td>:luca :hasChild :sara ; :gino :hasChild :luca</td><td>inverseOf</td></tr>
+<tr><td>:luca :ancestorOf :sara ; :gino :ancestorOf :luca</td><td>hasChild rdfs:subPropertyOf ancestorOf</td></tr>
+<tr><td>:gino :ancestorOf :sara</td><td>ancestorOf è transitiva</td></tr>
+<tr><td>:luca a :Parent</td><td>ha un hasChild verso una Person (sara): soddisfa la restrizione someValuesFrom</td></tr>
+<tr><td>:gino non risulta Parent</td><td>il suo figlio luca non è dichiarato Person; nessuna regola lo deduce</td></tr></tbody></table>
+<p>La lezione: si deduce solo ciò che segue dagli assiomi. Che luca sia una persona è "ovvio", ma non è scritto: per l'ipotesi di mondo aperto (capitolo 05) non si sa, e la restrizione non scatta. Se si aggiungesse :Parent rdfs:subClassOf :Person, si dedurrebbe :luca a :Person e quindi anche :gino a :Parent.</p>
+<div class="syn"><header><b>Da copiare</b><button class="cp">Copia</button></header><div class="syntxt">
+<p>Metodo per l'esercizio 1 dello scritto: per ogni tripla dedotta indicare la regola (subClassOf, domain, range, subPropertyOf, inverseOf, transitività, simmetria, funzionalità → sameAs, sameAs che copia le proprietà, intersectionOf, someValuesFrom, property chain); cercare le inconsistenze (tipi dedotti in classi disgiunte, sameAs contro differentFrom). Domain e range deducono tipi, non rifiutano dati. Niente ipotesi del nome unico, mondo aperto: ciò che non è scritto né deducibile non si sa.</p></div></div>
+</section>
+
+<h3>Verifica in stile esame</h3><ul class="quiz">
+<li><details><summary>Perché, scegliendo OWL2-RL, GraphDB attiva da solo l'ottimizzazione di owl:sameAs?</summary><div>Perché OWL 2 RL include le inferenze di owl:sameAs (riflessiva, simmetrica, transitiva, sostituzione nei tripli), che GraphDB realizza in modo ottimizzato con classi di equivalenza.</div></details></li>
+<li><details><summary>Nell'esempio 1, perché instance1 è istanza di Intersection?</summary><div>È ClassA (scritto) e ClassB (perché sameAs instance2, che è ClassB): appartiene a entrambe, quindi all'intersezione.</div></details></li>
+<li><details><summary>Perché senza espansione di sameAs la query restituisce solo instance1?</summary><div>GraphDB memorizza gli statement sui rappresentanti delle classi di equivalenza; senza espansione restituisce solo il rappresentante (instance1), con l'espansione enumera tutti gli IRI equivalenti.</div></details></li>
+<li><details><summary>Come si disattiva l'espansione di sameAs da dentro una query?</summary><div>Con la clausola FROM onto:disable-sameAs.</div></details></li>
+<li><details><summary>Quante triple grandparent si deducono nell'esempio 2 e perché non c'è nulla per john?</summary><div>4. john non ha genitori nei dati, quindi philipp → john → ? non completa la catena di due archi.</div></details></li>
+<li><details><summary>Se si aggiungesse :john :parent :carlo, quali nuove triple si dedurrebbero?</summary><div>:philipp :grandparent :carlo.</div></details></li>
+<li><details><summary>Come si rappresenta in RDF la lista (:parent :parent)?</summary><div>_:n1 rdf:first :parent ; rdf:rest _:n2 . _:n2 rdf:first :parent ; rdf:rest rdf:nil .</div></details></li>
+<li><details><summary>Perché INSERT DATA dell'esempio 1 aggiunge 11 statement?</summary><div>7 triple scritte più 4 per la lista di due elementi di owl:intersectionOf (due blank node, ciascuno con rdf:first e rdf:rest).</div></details></li>
+<li><details><summary>:x :p :y . :p rdfs:range :C . :C owl:disjointWith :D . :y a :D . È consistente?</summary><div>No: dal range si deduce :y a :C, e :y è anche :D, disgiunta da :C.</div></details></li>
+</ul>
+</div></div></article>

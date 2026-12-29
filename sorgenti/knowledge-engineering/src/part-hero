@@ -1,0 +1,21 @@
+<header class="hero band">
+<div class="wrap">
+<div>
+<h1>Knowledge Engineering, il libro del corso</h1>
+<p>Le slide del corso spiegate capitolo per capitolo: il filo del discorso, la spiegazione collegata, la sintesi da copiare negli appunti e le domande per verificarsi in vista dell'esame.</p>
+<ul class="facts">
+<li><b>9</b> CFU</li>
+<li>Scritto al calcolatore</li>
+<li>Orale</li>
+<li>Progetto applicativo</li>
+<li><b>17</b> pacchetti di slide</li>
+</ul>
+</div>
+<!--G {"theme":"hero","w":620,"h":370,"alt":"Grafo degli argomenti del corso: RDFS estende RDF, OWL estende RDFS, SKOS è un vocabolario di OWL, SPARQL interroga RDF, i Linked Data pubblicano RDF, e sono il Web Semantico fatto bene",
+"nodes":[{"id":"ws","t":"Web Semantico","x":115,"y":60},{"id":"rdfs","t":"RDFS","x":345,"y":60},{"id":"owl","t":"OWL","x":535,"y":60},
+{"id":"ld","t":"Linked Data","x":115,"y":190},{"id":"rdf","t":"RDF","x":345,"y":190,"k":"cls"},{"id":"skos","t":"SKOS","x":535,"y":190,"k":"lit"},
+{"id":"sparql","t":"SPARQL","x":345,"y":315,"k":"lit"}],
+"edges":[{"f":"rdfs","t":"rdf","l":"estende"},{"f":"owl","t":"rdfs","l":"estende"},{"f":"skos","t":"owl","l":"vocabolario di"},
+{"f":"sparql","t":"rdf","l":"interroga"},{"f":"ld","t":"rdf","l":"pubblica"},{"f":"ld","t":"ws","l":"fatto bene"}]} G-->
+</div>
+</header>
