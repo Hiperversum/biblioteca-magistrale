@@ -378,3 +378,10 @@ body.menu-open .drawer{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}
 .pickbar button{font:inherit;font-size:15px;padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .fasileg{font-size:15px;color:var(--mute)}.fasileg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin:0 4px 0 10px}
 table.mini{width:auto;min-width:300px;display:inline-table;margin:0 18px 12px 0;vertical-align:top}
+.cwkb{margin:0 0 8px;padding-left:20px}.cwbtn button{font:inherit;font-size:15px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;margin:2px 0}
+.cwbtn button:disabled{opacity:.45;cursor:default}.cwlog{margin:0;padding-left:22px}.cwlog li{margin:6px 0}.cwlog .err{color:var(--acc)}.cwlog .good{color:light-dark(#1f7a4a,#7fd8a6)}.cwhint{color:var(--mute);list-style:none;margin-left:-22px}
+.vmap{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px}
+.vmap>div{display:flex;flex-direction:column;gap:6px}
+.vmap b{font-family:Literata,serif;font-size:17px;margin-bottom:2px}
+.vmap button{font:inherit;font-size:16px;font-family:"Source Code Pro",monospace;text-align:left;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--box);color:var(--ink);cursor:pointer}
+.vmap button:hover,.vmap button.on{outline:3px solid var(--acc);outline-offset:1px}
