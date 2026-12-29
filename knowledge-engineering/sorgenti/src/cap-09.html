@@ -25,6 +25,7 @@ HAVING (AVG(?size) &gt; 10)</code></pre>
 <table class="tab"><thead><tr><th>1. Soluzioni della WHERE</th><th>2. Gruppi per ?x</th><th>3. AVG per gruppo</th><th>4. HAVING &gt; 10</th></tr></thead><tbody>
 <tr><td>:a 4 · :a 8 · :b 12 · :b 20 · :c 30</td><td>:a {4, 8} · :b {12, 20} · :c {30}</td><td>:a 6 · :b 16 · :c 30</td><td>:b 16 · :c 30</td></tr></tbody></table>
 <p>Con la notazione dei modificatori del capitolo 08 (slide 23), il raggruppamento e HAVING si inseriscono dopo l'unificazione e prima di ORDER BY e della proiezione.</p>
+<div class="lab sx" data-kind="agg"></div>
 <p><span class="sn">Slide 6</span>Le <b>subquery</b> sono query annidate, anche a più livelli: una SELECT dentro le graffe di un'altra. Viene sempre eseguita <b>prima la query più interna</b>, poi si procede verso quelle più esterne; questo è utile anche per forzare l'esecuzione in un certo ordine. Le query annidate possono usare gli operatori di aggregazione: è il caso più frequente, perché permette di calcolare un aggregato e poi usarlo nel resto della query.</p>
 <p><span class="sn">Slide 7</span>L'esempio:</p>
 <pre><code>PREFIX : &lt;http://people.example/&gt;

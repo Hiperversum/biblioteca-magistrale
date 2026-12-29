@@ -95,6 +95,7 @@ SELECT ?u ?l WHERE { ?u :label ?l . FILTER (lang(?l) = "it") }
 SELECT ?n WHERE { ?x :name ?n ; :age ?e .
                   FILTER (?e &gt;= 30 &amp;&amp; ?e &lt;= 50 &amp;&amp; regex(?n, "a", "i")) }</code></pre>
 <p><span class="sn">Slide 15</span>SPARQL ammette <b>casting impliciti</b> tra tipi primitivi, riusando i costruttori definiti in XQuery 1.0 and XPath 2.0 Functions and Operators. La tabella della slide dice, per ogni coppia di tipi (da, verso), se il casting è <b>ammesso (Y)</b>, <b>non permesso (N)</b> o <b>dipende dal valore (M)</b>. Un esempio di M è il casting da xsd:string a un tipo numerico: si può fare solo se la stringa è interpretabile come un numero di quel tipo ("42" sì, "ciao" no).</p>
+<div class="lab sx" data-kind="cast"></div>
 <table class="tab"><thead><tr><th>Da \ verso</th><th>str</th><th>flt</th><th>dbl</th><th>dec</th><th>int</th><th>dT</th><th>bool</th></tr></thead><tbody>
 <tr><th>str</th><td>Y</td><td>M</td><td>M</td><td>M</td><td>M</td><td>M</td><td>M</td></tr>
 <tr><th>flt</th><td>Y</td><td>Y</td><td>Y</td><td>M</td><td>M</td><td>N</td><td>Y</td></tr>
@@ -161,6 +162,7 @@ FROM NAMED &lt;http://purl.org/dc/elements/1.1/&gt;</code></pre>
 <tr><td>solo FROM g1, g2</td><td>merge di g1 e g2</td><td>nessuno</td></tr>
 <tr><td>solo FROM NAMED g1</td><td>vuoto</td><td>solo g1</td></tr>
 <tr><td>FROM g1 e FROM NAMED g2</td><td>g1</td><td>solo g2</td></tr></tbody></table>
+<div class="lab sx" data-kind="ds"></div>
 <p><span class="sn">Slide 20</span>La parola chiave <b>GRAPH</b> permette di fare un <b>riferimento esplicito</b> ai grafi a cui si accede.</p>
 <pre><code>SELECT ?mail
 WHERE GRAPH as:myfoaf.rdf {
@@ -224,6 +226,7 @@ SELECT REDUCED ?name WHERE { ?x foaf:name ?name }
 # risultato: due righe "Alice" (il motore ha scelto di non eliminarle)</code></pre>
 <p>REDUCED serve a dare libertà al motore: elimina i duplicati solo se gli costa poco, e così può essere più veloce di DISTINCT <span class="add">Osservazione</span>. All'esame, quando si chiede "senza ripetizioni", si usa DISTINCT.</p>
 <p><span class="sn">Slide 26</span><b>LIMIT</b> e <b>OFFSET</b> pongono restrizioni sul numero di soluzioni restituite che non dipendono dal loro contenuto ma solo dalla loro <b>posizione</b> nella sequenza; entrambe hanno senso su soluzioni ordinate con ORDER BY, altrimenti l'ordine è casuale. LIMIT pone un limite al numero di soluzioni: non può essere negativo, e LIMIT 0 non restituisce mai alcuna soluzione. OFFSET indica la prima soluzione da fornire, escludendo le precedenti.</p>
+<div class="lab sx" data-kind="seq"></div>
 <pre><code>SELECT ?name WHERE { ?x foaf:name ?name }
 ORDER BY ?name
 LIMIT 20
