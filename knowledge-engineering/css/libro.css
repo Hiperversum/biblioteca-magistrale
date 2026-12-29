@@ -509,3 +509,6 @@ ul.pts ul.pts{margin:4px 0 6px}
 ul.pts ul.pts li::marker{content:"– "}
 .syntxt ul.syl{margin:0;padding-left:1.25em}
 .syntxt ul.syl>li{margin:7px 0}
+.rioin{white-space:pre;line-height:1.7;font-size:14.5px;overflow-x:auto}.rioin span{display:inline-block;min-width:100%;border-radius:4px;padding:0 4px}.rioin .rion{background:light-dark(#ffe1d6,#5a2a1c);font-weight:700}
+.riom{margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--bg)}
+ol.pts{margin:-4px 0 18px;padding-left:1.6em}ol.pts>li{margin:8px 0;padding-left:4px;line-height:1.55}ol.pts>li::marker{color:var(--acc);font-weight:700}
