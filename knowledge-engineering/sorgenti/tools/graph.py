@@ -30,6 +30,7 @@ def render(spec, uid):
         a,b=N[e['f']],N[e['t']]; ca,cb=(a['x'],a['y']),(b['x'],b['y'])
         inf=e.get('inf') or ('s' in e); cls='edge inf' if inf else 'edge'; mk=f'b{uid}' if inf else f'a{uid}'
         ds=f' data-s="{e["s"]}"' if 's' in e else ''
+        if 'h' in e: ds+=f' data-h="{e["h"]}"'
         if e['f']==e['t']:
             hw,hh=size(a); x,y=ca; up=e.get('loop','up')
             if up=='up':
@@ -53,11 +54,12 @@ def render(spec, uid):
         if e.get('l'): labels.append((lx,ly,e['l'],inf,ds))
     for n in spec['nodes']:
         k=n.get('k','iri'); hw,hh=size(n); x,y=n['x'],n['y']; t=html.escape(n['t'])
+        dh=f' data-h="{n["h"]}"' if 'h' in n else ''
         if k=='bn':
-            out.append(f'<g class="node bn"><ellipse cx="{x}" cy="{y}" rx="{hw}" ry="{hh}"/><text x="{x}" y="{y+5}">{t}</text></g>')
+            out.append(f'<g class="node bn"{dh}><ellipse cx="{x}" cy="{y}" rx="{hw}" ry="{hh}"/><text x="{x}" y="{y+5}">{t}</text></g>')
         else:
             rx=3 if k=='lit' else hh
-            out.append(f'<g class="node {k}"><rect x="{x-hw:.1f}" y="{y-hh}" width="{2*hw:.1f}" height="{2*hh}" rx="{rx}"/><text x="{x}" y="{y+5}">{t}</text></g>')
+            out.append(f'<g class="node {k}"{dh}><rect x="{x-hw:.1f}" y="{y-hh}" width="{2*hw:.1f}" height="{2*hh}" rx="{rx}"/><text x="{x}" y="{y+5}">{t}</text></g>')
     for lx,ly,l,inf,ds in labels:
         w=len(l)*7.4+12
         out.append(f'<g class="elab{" inf" if inf else ""}"{ds}><rect x="{lx-w/2:.1f}" y="{ly-11}" width="{w:.1f}" height="22" rx="5"/><text x="{lx:.1f}" y="{ly+4.5:.1f}">{html.escape(l)}</text></g>')
@@ -66,7 +68,7 @@ def render(spec, uid):
     svg=''.join(out)
     if hero: return svg
     has_inf=any(e.get('inf') or 's' in e for e in spec['edges'])
-    nst=max([e['s'] for e in spec['edges'] if 's' in e]+[spec.get('nsteps',0)])
+    nst=max([e['s'] for e in spec['edges'] if 's' in e]+[x['h'] for x in spec['edges']+spec['nodes'] if 'h' in x]+[spec.get('nsteps',0)])
     if nst:
         st=spec.get('steps',[])
         msgs=html.escape(json.dumps(st,ensure_ascii=False))

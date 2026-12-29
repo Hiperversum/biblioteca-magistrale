@@ -36,7 +36,7 @@ for(const b of document.querySelectorAll('.infbtn')){
 
 for(const b of document.querySelectorAll('.stepbtn')){
   const f=b.closest('.gfig'),n=+b.dataset.n,msgs=JSON.parse(b.dataset.msgs||'[]'),st=f.querySelector('.gstep'),start=st?st.textContent:'';let k=0;
-  b.addEventListener('click',()=>{k=k>=n?0:k+1;for(const el of f.querySelectorAll('[data-s]'))el.classList.toggle('on',+el.dataset.s<=k);
+  b.addEventListener('click',()=>{k=k>=n?0:k+1;for(const el of f.querySelectorAll('[data-s]'))el.classList.toggle('on',+el.dataset.s<=k);for(const el of f.querySelectorAll('[data-h]'))el.classList.toggle('hl',k>0&&+el.dataset.h<=k);
     if(st)st.textContent=k?(msgs[k-1]||('Passo '+k)):start;b.textContent=k>=n?'Ricomincia':'Applica il passo '+(k+1)+' di '+n});
 }
 
@@ -62,3 +62,20 @@ if('IntersectionObserver' in window&&map.size){
   for(const id of map.keys()){const el=document.getElementById(id);if(el)io.observe(el)}
 }
 })();
+
+/* schede (tabs): <div class="tabs"><div class="tabbar"><button>..</button></div><div class="tabpanel">..</div>...</div> */
+for(const t of document.querySelectorAll('.tabs')){
+  const bs=[...t.querySelectorAll(':scope > .tabbar > button')],ps=[...t.querySelectorAll(':scope > .tabpanel')];
+  bs.forEach((b,i)=>{b.setAttribute('role','tab');b.setAttribute('type','button');b.addEventListener('click',()=>show(i))});
+  const show=i=>{bs.forEach((b,j)=>b.setAttribute('aria-selected',j===i));ps.forEach((p,j)=>p.hidden=j!==i)};
+  show(+(t.dataset.start||0));
+}
+
+/* schemi cliccabili: .pick con elementi [data-p] e .pickout con .pinfo[data-p] */
+for(const pk of document.querySelectorAll('.pick')){
+  pk.addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(!b||b.classList.contains('pinfo'))return;
+    for(const x of pk.querySelectorAll('[data-p].on'))x.classList.remove('on');b.classList.add('on');
+    for(const x of pk.querySelectorAll('.pinfo'))x.hidden=x.dataset.p!==b.dataset.p;});
+  const t=pk.querySelector('.fasibtn'),s=pk.querySelector('.stk'),lg=pk.querySelector('.fasileg');
+  if(t&&s)t.addEventListener('click',()=>{const on=s.classList.toggle('fasi');t.setAttribute('aria-pressed',on);t.textContent=on?'Nascondi le fasi':'Mostra le fasi della slide';if(lg)lg.hidden=!on;});
+}
