@@ -7,7 +7,7 @@ Ogni libro segue le slide del corso in ordine, con spiegazioni collegate, grafi,
 
 | Materia | Stato | Apri |
 |---|---|---|
-| Knowledge Engineering | completo, 16 capitoli | [knowledge-engineering/index.html](knowledge-engineering/index.html) |
+| Knowledge Engineering | completo, 16 capitoli | [apri il libro](knowledge-engineering/index.html) · [cartella](knowledge-engineering/) |
 
 ## Come usarli
 
@@ -18,15 +18,16 @@ Ogni libro segue le slide del corso in ordine, con spiegazioni collegate, grafi,
 ## Struttura
 
 ```
-index.html                     pagina Biblioteca
-knowledge-engineering/         libro pronto da aprire
-sorgenti/knowledge-engineering/
-  src/                         un file per capitolo (cap-NN.html) e le parti comuni
-  tools/build.py               genera il libro: python3 tools/build.py <cartella del libro>
-  tools/graph.py               disegna i grafi scritti come <!--G {json} G-->
+index.html                 pagina Biblioteca: una scheda per materia
+knowledge-engineering/     tutto il materiale di Knowledge Engineering
+  index.html               il libro
+  capitoli/                le pagine dei capitoli
+  css/  js/                grafica ed esercizi interattivi
+  sorgenti/                testi e script per rigenerare il libro
 ```
+Ogni nuova materia avrà la sua cartella, organizzata allo stesso modo.
 
 ## Nota
 
 Sono appunti personali di studio basati sulle slide dei corsi. Le slide e i loro contenuti restano dei rispettivi docenti; pagina ufficiale del corso di Knowledge Engineering: http://art.uniroma2.it/teaching/ke/.
-Nel testo, le spiegazioni ed esempi che non vengono dalle slide sono segnati come "nota mia" o "esempio mio".
+Nel testo, le spiegazioni e gli esempi che non vengono dalle slide sono segnati come "Osservazione".

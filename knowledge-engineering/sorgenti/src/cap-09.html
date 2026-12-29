@@ -1,0 +1,259 @@
+<article id="cap-09" class="chap band"><div class="wrap"><div class="text">
+<div class="chead"><div><span class="num">Capitolo 09</span><h2>SPARQL 1.1</h2><span class="deck">Deck 09_SPARQL2 · 25 slide · in italiano · prof. Turbati</span></div>
+<label class="check"><input type="checkbox" class="done" data-id="cap-09"> Studiato</label></div>
+
+<p class="filo"><b>Il filo del discorso</b>Il capitolo 08 ha mostrato SPARQL 1.0, e lungo la strada ne abbiamo visto i limiti: per negare serviva il trucco OPTIONAL + !BOUND; non si poteva contare né fare medie; per seguire una catena di archi di lunghezza ignota (gli antenati, tutte le superclassi) non c'era modo; non si potevano calcolare valori nuovi; soprattutto, si poteva solo leggere, non modificare i dati. SPARQL 1.1 risponde a ciascuno di questi limiti con una funzionalità: <b>aggregazione</b> e <b>subquery</b> (slide 4-7), <b>negazione</b> con NOT EXISTS e MINUS (8-12), <b>property path</b> (13-16), <b>assegnazione</b> con BIND e VALUES (17-19) e <b>update</b> (20-24). Le query di questo capitolo sono quelle che si scrivono nella seconda parte dello scritto, su GraphDB. Il laboratorio interattivo alla fine della sezione sui property path esegue esempi di ogni funzionalità sullo stesso grafo del capitolo 08.</p>
+
+<section class="sec" id="c09-intro"><h3><span class="sl">Slide 1-3</span>Breve storia e nuove funzionalità</h3>
+<p><span class="sn">Slide 1</span>Il deck, SPARQL 1.1, è di Andrea Turbati.</p>
+<p><span class="sn">Slide 2</span>SPARQL 1.0 ha varie <b>limitazioni</b>. È stato introdotto nel <b>2008</b>, SPARQL 1.1 nel <b>2013</b>. SPARQL 1.1 ha la <b>stessa sintassi</b> di SPARQL 1.0 ed è <b>retrocompatibile</b>: tutte le query del capitolo 08 restano valide. Introduce però una serie di nuove funzionalità. È lo stesso rapporto che c'è tra OWL 1 e OWL 2 (capitolo 07).</p>
+<p><span class="sn">Slide 3</span>Le nuove funzionalità sono sei: <b>aggregazione</b>, <b>subquery</b>, <b>negazione</b>, <b>property path</b>, <b>assegnazione</b>, <b>update</b>. Le prime cinque riguardano l'interrogazione (SPARQL 1.1 Query), l'ultima la modifica dei dati (SPARQL 1.1 Update, una specifica separata, come dicono i riferimenti della slide 25).</p>
+<div class="syn"><header><b>Da copiare</b><button class="cp">Copia</button></header><div class="syntxt">
+<p>SPARQL 1.0 è del 2008 e ha varie limitazioni; SPARQL 1.1, del 2013, ha la stessa sintassi ed è retrocompatibile, e introduce sei funzionalità: aggregazione, subquery, negazione, property path, assegnazione, update.</p></div></div>
+</section>
+
+<section class="sec" id="c09-agg"><h3><span class="sl">Slide 4-7</span>Aggregazione e subquery</h3>
+<p><span class="sn">Slide 4</span>Con l'<b>aggregazione</b> le soluzioni si possono raggruppare con <b>GROUP BY</b>. Una volta raggruppate, su ogni gruppo si possono applicare gli operatori <b>COUNT</b> (conta), <b>SUM</b> (somma), <b>MIN</b> e <b>MAX</b> (minimo e massimo), <b>AVG</b> (media), <b>GROUP_CONCAT</b> (concatena i valori del gruppo in una stringa) e <b>SAMPLE</b> (prende un valore qualsiasi del gruppo). Per filtrare i gruppi si usa <b>HAVING</b>, in modo simile a FILTER, ma sui gruppi, e per questo HAVING va <b>dopo la WHERE</b>: FILTER lavora sulle singole soluzioni, prima del raggruppamento; HAVING sui gruppi, dopo.</p>
+<p><span class="sn">Slide 5</span>L'esempio:</p>
+<pre><code>PREFIX : &lt;http://data.example/&gt;
+SELECT ?x (AVG(?size) AS ?asize)
+WHERE { ?x :size ?size }
+GROUP BY ?x
+HAVING (AVG(?size) &gt; 10)</code></pre>
+<p>Si raggruppano i risultati in base al valore della variabile ?x, cioè si fa <b>un gruppo per ogni valore diverso di ?x</b>; si escludono i gruppi che hanno un valore medio di ?size minore o uguale a 10; poi si restituisce il valore di ?x, che identifica il gruppo, e il valore medio di ?size. Due dettagli di sintassi: il risultato di un aggregato si dà un nome con <b>(espressione AS ?variabile)</b>, tra parentesi tonde, nella SELECT; e nella SELECT di una query con GROUP BY possono comparire solo le variabili del raggruppamento e gli aggregati <span class="add">Osservazione</span>: scrivere SELECT ?x ?size darebbe errore, perché in un gruppo ci sono tanti ?size.</p>
+<p>Seguiamo l'esecuzione su dati di esempio, per vedere che cosa succede tra la WHERE e il risultato.</p>
+<table class="tab"><thead><tr><th>1. Soluzioni della WHERE</th><th>2. Gruppi per ?x</th><th>3. AVG per gruppo</th><th>4. HAVING &gt; 10</th></tr></thead><tbody>
+<tr><td>:a 4 · :a 8 · :b 12 · :b 20 · :c 30</td><td>:a {4, 8} · :b {12, 20} · :c {30}</td><td>:a 6 · :b 16 · :c 30</td><td>:b 16 · :c 30</td></tr></tbody></table>
+<p>Con la notazione dei modificatori del capitolo 08 (slide 23), il raggruppamento e HAVING si inseriscono dopo l'unificazione e prima di ORDER BY e della proiezione.</p>
+<p><span class="sn">Slide 6</span>Le <b>subquery</b> sono query annidate, anche a più livelli: una SELECT dentro le graffe di un'altra. Viene sempre eseguita <b>prima la query più interna</b>, poi si procede verso quelle più esterne; questo è utile anche per forzare l'esecuzione in un certo ordine. Le query annidate possono usare gli operatori di aggregazione: è il caso più frequente, perché permette di calcolare un aggregato e poi usarlo nel resto della query.</p>
+<p><span class="sn">Slide 7</span>L'esempio:</p>
+<pre><code>PREFIX : &lt;http://people.example/&gt;
+SELECT ?y ?minName
+WHERE {
+  :alice :knows ?y .
+  {
+    SELECT ?y (MIN(?name) AS ?minName)
+    WHERE { ?y :name ?name . }
+    GROUP BY ?y
+  }
+}</code></pre>
+<p>La subquery calcola, per ogni persona ?y, il nome "minimo" in ordine alfabetico: se una persona ha più nomi, ne tiene uno solo. La query esterna prende le persone conosciute da Alice e le unisce con il risultato della subquery attraverso la variabile ?y, che compare in entrambe. Il risultato è una riga per ogni conoscente di Alice, con un solo nome. Senza subquery, la stessa persona comparirebbe una volta per ogni suo nome. Si noti che della subquery la query esterna vede solo le variabili della sua SELECT (?y e ?minName), non ?name <span class="add">Osservazione</span>.</p>
+<div class="syn"><header><b>Da copiare</b><button class="cp">Copia</button></header><div class="syntxt">
+<p>L'aggregazione raggruppa le soluzioni con GROUP BY e applica ai gruppi COUNT, SUM, MIN, MAX, AVG, GROUP_CONCAT, SAMPLE; HAVING filtra i gruppi come FILTER filtra le soluzioni, e per questo va dopo la WHERE. Esempio: SELECT ?x (AVG(?size) AS ?asize) WHERE { ?x :size ?size } GROUP BY ?x HAVING (AVG(?size) &gt; 10) fa un gruppo per ogni valore di ?x, esclude i gruppi con media ≤ 10 e restituisce ?x e la media. Le subquery sono query annidate, anche su più livelli: si esegue prima la più interna, il che serve anche a forzare un ordine di esecuzione; possono usare l'aggregazione (es. MIN(?name) per persona, unito alla query esterna tramite ?y).</p></div></div>
+</section>
+
+<section class="sec" id="c09-neg"><h3><span class="sl">Slide 8-12</span>Negazione: NOT EXISTS e MINUS</h3>
+<p><span class="sn">Slide 8</span>In SPARQL 1.0 la negazione si poteva ottenere solo con il costrutto <b>OPTIONAL + !BOUND</b> (capitolo 08, slide 14 e 16). SPARQL 1.1 introduce due costrutti diretti. <b>NOT EXISTS</b>, da usare dentro un FILTER, verifica che un graph pattern <b>non unifichi</b>, dato il valore già assegnato alle variabili. <b>MINUS</b> restituisce le soluzioni da cui vengono <b>tolte</b> quelle calcolate nel graph pattern dentro la MINUS. Esiste anche il duale, FILTER EXISTS, che tiene le soluzioni per cui il pattern unifica <span class="add">Osservazione</span>.</p>
+<p><span class="sn">Slide 9</span>Esempio con NOT EXISTS: le persone che non hanno un nome.</p>
+<pre><code>PREFIX rdf: &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt;
+PREFIX foaf: &lt;http://xmlns.com/foaf/0.1/&gt;
+SELECT ?person
+WHERE {
+  ?person rdf:type foaf:Person .
+  FILTER NOT EXISTS { ?person foaf:name ?name }
+}</code></pre>
+<p>Il ragionamento è per soluzione: per ogni ?person trovata dalla prima tripla, si sostituisce il suo valore dentro il pattern di NOT EXISTS e si controlla se quel pattern ha almeno una soluzione; se ce l'ha, la persona viene scartata. Il risultato è lo stesso di <code>OPTIONAL { ?person foaf:name ?name } FILTER (!BOUND(?name))</code>, ma la query dice direttamente quello che intende.</p>
+<p><span class="sn">Slide 10</span>Esempio con MINUS: tutti i soggetti, tranne quelli il cui foaf:givenName è "Bob".</p>
+<pre><code>PREFIX : &lt;http://example/&gt;
+PREFIX foaf: &lt;http://xmlns.com/foaf/0.1/&gt;
+SELECT DISTINCT ?s
+WHERE {
+  ?s ?p ?o .
+  MINUS { ?s foaf:givenName "Bob" . }
+}</code></pre>
+<p>Qui il ragionamento è per insiemi: si calcolano le soluzioni di <code>?s ?p ?o</code> (tutti i soggetti, una soluzione per tripla, da cui il DISTINCT), si calcolano a parte le soluzioni di <code>?s foaf:givenName "Bob"</code>, e si tolgono dalle prime quelle che hanno lo stesso valore di ?s.</p>
+<p><span class="sn">Slide 11</span>MINUS e NOT EXISTS sono usate entrambe per eliminare risultati, ma con <b>approcci profondamente diversi</b>: NOT EXISTS controlla, soluzione per soluzione, l'esistenza di un pattern con le variabili già sostituite; MINUS sottrae un insieme di soluzioni da un altro, confrontandole sulle variabili che hanno in comune. Il più delle volte producono gli stessi risultati e sono quindi intercambiabili. La condizione esatta è questa: MINUS e NOT EXISTS restituiscono gli stessi risultati <b>quando almeno una variabile usata al loro interno è usata anche nel resto della query</b> (nella WHERE).</p>
+<p><span class="sn">Slide 12</span>Il caso in cui i risultati sono diversi è quello in cui le variabili dentro NOT EXISTS e MINUS <b>non sono usate nel resto della query</b>:</p>
+<pre><code>SELECT * { ?s ?p ?o FILTER NOT EXISTS { ?x ?y ?z } }
+
+SELECT * { ?s ?p ?o MINUS { ?x ?y ?z } }</code></pre>
+<p>La query con FILTER NOT EXISTS <b>non restituisce niente</b>, mentre quella con MINUS <b>restituisce tutto</b>. Perché? Con NOT EXISTS, per ogni soluzione di ?s ?p ?o ci si chiede se esiste una tripla qualsiasi ?x ?y ?z: esiste sempre (il grafo non è vuoto), quindi ogni soluzione viene scartata. Con MINUS, si tolgono le soluzioni compatibili che <b>condividono almeno una variabile</b>; ma ?s, ?p, ?o e ?x, ?y, ?z non hanno variabili in comune, quindi nessuna soluzione viene tolta. Nel laboratorio, i quattro pulsanti di negazione mostrano proprio questo confronto sui dati di esempio.</p>
+<div class="syn"><header><b>Da copiare</b><button class="cp">Copia</button></header><div class="syntxt">
+<p>In SPARQL 1.0 la negazione si faceva con OPTIONAL + !BOUND. SPARQL 1.1 introduce FILTER NOT EXISTS { pattern }, che verifica, dati i valori già assegnati alle variabili, che il pattern non unifichi; e MINUS { pattern }, che toglie dalle soluzioni quelle calcolate nel pattern della MINUS. Hanno approcci diversi (controllo per soluzione contro sottrazione di insiemi) ma danno gli stessi risultati quando almeno una variabile al loro interno è usata anche nel resto della WHERE. Se non condividono variabili, FILTER NOT EXISTS { ?x ?y ?z } non restituisce niente, mentre MINUS { ?x ?y ?z } restituisce tutto, perché MINUS toglie solo soluzioni con variabili in comune.</p></div></div>
+</section>
+
+<section class="sec" id="c09-path"><h3><span class="sl">Slide 13-16</span>Property path</h3>
+<p><span class="sn">Slide 13</span>I <b>property path</b> permettono di <b>concatenare più predicati</b> in modi diversi dentro un'unica tripla del pattern: al posto del predicato si scrive un'espressione. La slide riporta la tabella delle forme sintattiche dalle specifiche W3C.</p>
+<table class="tab"><thead><tr><th>Forma</th><th>Nome</th><th>Che cosa unifica</th></tr></thead><tbody>
+<tr><td><code>iri</code></td><td>PredicatePath</td><td>un IRI: un cammino di lunghezza uno, cioè una tripla normale</td></tr>
+<tr><td><code>^elt</code></td><td>InversePath</td><td>il cammino inverso, dall'oggetto al soggetto</td></tr>
+<tr><td><code>elt1 / elt2</code></td><td>SequencePath</td><td>un cammino elt1 seguito da un cammino elt2</td></tr>
+<tr><td><code>elt1 | elt2</code></td><td>AlternativePath</td><td>elt1 oppure elt2 (si provano tutte le possibilità)</td></tr>
+<tr><td><code>elt*</code></td><td>ZeroOrMorePath</td><td>soggetto e oggetto collegati da zero o più passi di elt</td></tr>
+<tr><td><code>elt+</code></td><td>OneOrMorePath</td><td>soggetto e oggetto collegati da uno o più passi di elt</td></tr>
+<tr><td><code>elt?</code></td><td>ZeroOrOnePath</td><td>soggetto e oggetto collegati da zero o un passo di elt</td></tr>
+<tr><td><code>!iri</code> o <code>!(iri1| … |irin)</code></td><td>NegatedPropertySet</td><td>un IRI che non è nessuno di quelli elencati (!iri abbrevia !(iri))</td></tr>
+<tr><td><code>!^iri</code> o <code>!(^iri1| … |^irin)</code></td><td>NegatedPropertySet</td><td>come sopra, ma sul cammino inverso</td></tr>
+<tr><td><code>!(iri1| … |irij|^irij+1| … |^irin)</code></td><td>NegatedPropertySet</td><td>combinazione di proprietà dirette e inverse escluse</td></tr>
+<tr><td><code>(elt)</code></td><td>—</td><td>un gruppo: le parentesi controllano la precedenza</td></tr></tbody></table>
+<p>"Zero passi" in elt* ed elt? significa che il soggetto è collegato a se stesso: per questo rdfs:subClassOf* include anche la classe di partenza. Si noti la somiglianza con le espressioni regolari: * + ? hanno lo stesso significato.</p>
+<p><span class="sn">Slide 14</span>La <b>sequenza</b>. La query a sinistra trova i nomi delle persone a due passi foaf:knows da chi ha la mailbox di Alice, con due variabili intermedie ?a1 e ?a2 che non servono nel risultato.</p>
+<pre><code>SELECT ?x ?name
+{
+  ?x foaf:mbox &lt;mailto:alice@example&gt; .
+  ?x foaf:knows ?a1 .
+  ?a1 foaf:knows ?a2 .
+  ?a2 foaf:name ?name .
+}</code></pre>
+<p>È equivalente a:</p>
+<pre><code>{
+  ?x foaf:mbox &lt;mailto:alice@example&gt; .
+  ?x foaf:knows/foaf:knows/foaf:name ?name .
+}</code></pre>
+<p>Il path con / sostituisce le variabili intermedie. È lo stesso cammino che nel capitolo 07 avremmo definito con una catena di proprietà, ma qui è calcolato al momento dalla query, senza dichiarare niente nell'ontologia.</p>
+<p><span class="sn">Slide 15</span>L'<b>inverso</b>. La query</p>
+<pre><code>{
+  ?x foaf:knows ?gen1 .
+  ?y foaf:knows ?gen1 .
+  FILTER (?x != ?y)
+}</code></pre>
+<p>trova le coppie di persone diverse che conoscono una stessa persona ?gen1. È equivalente a</p>
+<pre><code>{
+  ?x foaf:knows/^foaf:knows ?y .
+  FILTER (?x != ?y)
+}</code></pre>
+<p>Da ?x si va avanti con foaf:knows fino a ?gen1, poi si torna indietro con ^foaf:knows fino a ?y, che è un'altra persona che conosce ?gen1. Il FILTER serve perché il cammino avanti-indietro riporta anche a ?x stesso.</p>
+<p><span class="sn">Slide 16</span>Quattro esempi con le ripetizioni, ognuno con il suo significato.</p>
+<pre><code>{ ?x foaf:mbox &lt;mailto:alice@example&gt; .
+  ?x foaf:knows+/foaf:name ?name . }</code></pre>
+<p>I foaf:name di tutti coloro che sono collegati tramite foaf:knows con ?x, sia in modo <b>diretto</b> che in modo <b>transitivo</b> (sempre con foaf:knows): gli amici, gli amici degli amici, e così via.</p>
+<pre><code>{ ?x ?p ?v . ?p rdfs:subPropertyOf* :property }</code></pre>
+<p>Le triple che hanno come predicato <b>:property o una sua sottoproprietà</b>, anche transitiva. Si noti che qui la variabile ?p fa da predicato in una tripla e da soggetto nell'altra.</p>
+<pre><code>{ ?x rdf:type/rdfs:subClassOf* ?type }</code></pre>
+<p>Gli rdf:type di tutte le superclassi, in modo transitivo, per ogni possibile istanza: per ogni istanza, <b>tutte le sue classi di appartenenza</b>, considerando anche quelle che si dedurrebbero dalla gerarchia. È la regola di RDFS "istanza di una sottoclasse è istanza della superclasse" (capitolo 04, slide 26-33) eseguita da una query: utile quando il triple store non ha il ragionamento attivo.</p>
+<pre><code>{ :list rdf:rest*/rdf:first ?element }</code></pre>
+<p>Tutti i valori della lista :list. La slide ricorda come sono fatte le liste RDF: una lista ha una <b>testa</b> (rdf:first, il primo elemento) e una <b>coda</b> (rdf:rest), che è a sua volta una lista con il resto degli elementi, e così via ricorsivamente fino a rdf:nil. Zero passi di rdf:rest danno la lista stessa, e rdf:first ne dà il primo elemento; un passo dà la coda, e rdf:first il secondo elemento; e così via. Sono le liste che abbiamo usato in OWL con unionOf, disjointUnionOf e propertyChainAxiom (capitoli 05 e 07).</p>
+<p>Il grafo mostra che cosa calcola foaf:knows+ partendo da dario sui dati del laboratorio <span class="add">Osservazione</span>. Premi il pulsante per allungare il cammino un passo alla volta.</p>
+<!--G {"w": 640, "h": 300, "cap": "Il path :dario foaf:knows+ ?y: il passo 1 trova :bruno con l'arco diretto; il passo 2 aggiunge chi è conosciuto da bruno. Il cammino bruno, anna, bruno non aggiunge nessuno: il motore non conta due volte la stessa coppia.", "nsteps": 2, "start": "Passo 1: con un arco foaf:knows, da dario si raggiunge solo bruno (arco pieno).", "steps": ["Passo 2: due archi, dario → bruno → anna e dario → bruno → carla. Le coppie (dario, anna) e (dario, carla) entrano nel risultato.", "Passo 3: tre archi, dario → bruno → anna → bruno. Riporta a bruno, già trovato: il risultato non cambia e il calcolo si ferma."], "nodes": [{"id": "d", "t": ":dario", "x": 80, "y": 150, "k": "iri"}, {"id": "b", "t": ":bruno", "x": 300, "y": 150, "k": "iri"}, {"id": "a", "t": ":anna", "x": 540, "y": 60, "k": "iri"}, {"id": "c", "t": ":carla", "x": 540, "y": 240, "k": "iri"}], "edges": [{"f": "d", "t": "b", "l": "knows"}, {"f": "b", "t": "a", "l": "knows", "c": -14}, {"f": "a", "t": "b", "l": "knows", "c": -14}, {"f": "b", "t": "c", "l": "knows"}, {"f": "d", "t": "a", "l": "knows+", "s": 1, "c": -38}, {"f": "d", "t": "c", "l": "knows+", "s": 1, "c": 38}]} G-->
+<div class="lab" data-lab="09"><p>Il laboratorio interattivo richiede JavaScript.</p></div>
+<p>Il laboratorio usa lo stesso grafo del capitolo 08, con in più una piccola gerarchia di classi (Professor e Researcher sottoclassi di Staff, Staff e Student sottoclassi di foaf:Person) per provare rdfs:subClassOf*. Le query sono in ordine di slide: aggregazione, negazione, property path, assegnazione e update.</p>
+<div class="syn"><header><b>Da copiare</b><button class="cp">Copia</button></header><div class="syntxt">
+<p>I property path concatenano più predicati in un'unica tripla del pattern. Forme: iri (cammino di lunghezza uno), ^elt (inverso), elt1/elt2 (sequenza), elt1|elt2 (alternativa), elt* (zero o più passi), elt+ (uno o più), elt? (zero o uno), !iri o !(iri1|…|irin) (insieme di proprietà negate, anche inverse), (elt) per la precedenza. Esempi: ?x foaf:knows/foaf:knows/foaf:name ?name sostituisce le variabili intermedie; ?x foaf:knows/^foaf:knows ?y con FILTER (?x != ?y) trova chi conosce una stessa persona; ?x foaf:knows+/foaf:name ?name dà i nomi dei conoscenti diretti e transitivi; ?x ?p ?v . ?p rdfs:subPropertyOf* :property dà le triple con :property o sue sottoproprietà; ?x rdf:type/rdfs:subClassOf* ?type dà tutte le classi di ogni istanza, anche quelle dedotte dalla gerarchia; :list rdf:rest*/rdf:first ?element dà tutti gli elementi di una lista RDF (testa rdf:first, coda rdf:rest).</p></div></div>
+</section>
+
+<section class="sec" id="c09-assegna"><h3><span class="sl">Slide 17-19</span>Assegnazione: BIND e VALUES</h3>
+<p><span class="sn">Slide 17</span>È possibile <b>assegnare il valore di un'espressione a una variabile</b>, in due modi: <b>BIND</b> e <b>VALUES</b>. Le variabili così create <b>non devono essere già state usate</b> fino a quel punto nella query: BIND non può sovrascrivere un valore trovato dall'unificazione.</p>
+<p><span class="sn">Slide 18</span>Due esempi di <b>BIND</b>.</p>
+<pre><code>PREFIX dc: &lt;http://purl.org/dc/elements/1.1/&gt;
+PREFIX ns: &lt;http://example.org/ns#&gt;
+SELECT ?title ?price
+{ ?x ns:price ?p .
+  ?x ns:discount ?discount
+  BIND (?p*(1-?discount) AS ?price)
+  FILTER (?price &lt; 20)
+  ?x dc:title ?title . }</code></pre>
+<p>Nella variabile ?price viene posto il valore ottenuto dall'espressione ?p*(1-?discount): si effettua l'operazione aritmetica (il prezzo scontato) e si pone il letterale risultante in ?price. A quel punto ?price si usa come qualsiasi altra variabile: nel FILTER, per tenere solo i libri che scontati costano meno di 20, e nella SELECT. Con SPARQL 1.0 il prezzo scontato si poteva calcolare solo fuori dalla query.</p>
+<pre><code>PREFIX foaf: &lt;http://xmlns.com/foaf/0.1/&gt;
+SELECT ?name
+WHERE { ?P foaf:givenName ?G ;
+           foaf:surname ?S
+        BIND (CONCAT(?G, " ", ?S) AS ?name) }</code></pre>
+<p>In ?name si mette il letterale risultante dalla <b>concatenazione</b> tra il valore di ?G e di ?S, con uno spazio tra di loro: da nome e cognome separati si ottiene il nome completo.</p>
+<p><span class="sn">Slide 19</span><b>VALUES</b> fornisce direttamente un elenco di valori per una variabile.</p>
+<pre><code>PREFIX dc: &lt;http://purl.org/dc/elements/1.1/&gt;
+PREFIX : &lt;http://example.org/book/&gt;
+PREFIX ns: &lt;http://example.org/ns#&gt;
+SELECT ?book ?title ?price
+{ VALUES ?book { :book1 :book3 }
+  ?book dc:title ?title ;
+        ns:price ?price . }</code></pre>
+<p>In ?book si pongono i valori :book1 e :book3, cioè ?book avrà prima il valore :book1 e poi il valore :book3, e il resto del pattern viene unificato per ciascuno dei due. È il modo per dire "solo questi libri" senza scrivere una UNION o un FILTER con tanti ||. La differenza con BIND: BIND calcola un valore da altre variabili, VALUES elenca valori dati da chi scrive la query <span class="add">Osservazione</span>.</p>
+<div class="syn"><header><b>Da copiare</b><button class="cp">Copia</button></header><div class="syntxt">
+<p>L'assegnazione mette il valore di un'espressione in una variabile, che non deve essere già usata prima nella query. BIND (espressione AS ?var) calcola un valore: BIND (?p*(1-?discount) AS ?price) per il prezzo scontato, poi usabile in FILTER; BIND (CONCAT(?G, " ", ?S) AS ?name) per concatenare nome e cognome. VALUES ?var { v1 v2 } dà alla variabile un elenco di valori, provati uno dopo l'altro: VALUES ?book { :book1 :book3 }.</p></div></div>
+</section>
+
+<section class="sec" id="c09-update"><h3><span class="sl">Slide 20-25</span>Update: INSERT, DELETE, LOAD, CLEAR</h3>
+<p><span class="sn">Slide 20</span>Con SPARQL 1.1 è possibile <b>modificare direttamente i dati RDF</b>. Le modifiche possibili sono:</p>
+<ul>
+<li><b>INSERT</b> e <b>INSERT DATA</b>: la INSERT ha bisogno di unificare delle variabili tramite una WHERE; la INSERT DATA accetta solo risorse RDF già specificate, cioè <b>niente variabili</b>;</li>
+<li><b>DELETE</b> e <b>DELETE DATA</b>: lo stesso discorso;</li>
+<li><b>LOAD</b>: carica nel repository i dati da un file o da un URL;</li>
+<li><b>CLEAR</b>: rimuove tutti i dati dal grafo specificato.</li></ul>
+<p>Si ricordi la slide 19 del capitolo 08: se un update non specifica un grafo, le triple vanno nel <b>default graph</b> del graph store, cioè nell'unico grafo senza nome.</p>
+<p><span class="sn">Slide 21</span>Due esempi di inserimento.</p>
+<pre><code>PREFIX dc: &lt;http://purl.org/dc/elements/1.1/&gt;
+INSERT DATA
+{
+  &lt;http://example/book1&gt; dc:title "A new book" ;
+                         dc:creator "A.N.Other" .
+}</code></pre>
+<p>INSERT DATA aggiunge esattamente le triple scritte, in sintassi Turtle: il libro book1 con titolo e autore. Non c'è una WHERE, perché non ci sono variabili da cercare.</p>
+<pre><code>PREFIX dc: &lt;http://purl.org/dc/elements/1.1/&gt;
+PREFIX xsd: &lt;http://www.w3.org/2001/XMLSchema#&gt;
+INSERT
+  { GRAPH &lt;http://example/bookStore2&gt; { ?book ?p ?v } }
+WHERE
+  { GRAPH &lt;http://example/bookStore&gt;
+      { ?book dc:date ?date .
+        FILTER ( ?date &gt; "1970-01-01T00:00:00-02:00"^^xsd:dateTime )
+        ?book ?p ?v
+  } }</code></pre>
+<p>INSERT con WHERE funziona come una CONSTRUCT (capitolo 08, slide 28) le cui triple, invece di essere restituite, vengono scritte nel triple store. La WHERE cerca, nel grafo bookStore, i libri con data successiva al primo gennaio 1970 e tutte le loro triple (?book ?p ?v); il template le inserisce nel grafo bookStore2. In pratica copia i libri recenti da un grafo all'altro. Si noti GRAPH sia nel template sia nella WHERE: si legge da un named graph e si scrive in un altro.</p>
+<p><span class="sn">Slide 22</span>La cancellazione è simmetrica.</p>
+<pre><code>PREFIX dc: &lt;http://purl.org/dc/elements/1.1/&gt;
+DELETE DATA
+{
+  &lt;http://example/book2&gt; dc:title "David Copperfield" ;
+                         dc:creator "Edmund Wells" .
+}</code></pre>
+<p>DELETE DATA cancella esattamente le due triple scritte: se una non c'è, semplicemente non succede niente per quella tripla <span class="add">Osservazione</span>.</p>
+<pre><code>PREFIX dc: &lt;http://purl.org/dc/elements/1.1/&gt;
+PREFIX xsd: &lt;http://www.w3.org/2001/XMLSchema#&gt;
+DELETE
+  { ?book ?p ?v }
+WHERE
+  { ?book dc:date ?date .
+    FILTER ( ?date &gt; "1970-01-01T00:00:00-02:00"^^xsd:dateTime )
+    ?book ?p ?v
+  }</code></pre>
+<p>DELETE con WHERE cancella tutte le triple dei libri con data successiva al 1970: per ogni soluzione della WHERE, la tripla del template, istanziata, viene rimossa.</p>
+<p><span class="sn">Slide 23</span>È possibile <b>rimuovere e inserire</b> dati RDF con una singola operazione, il che è utile per esempio per una <b>rename</b> o una <b>replace</b>.</p>
+<pre><code>PREFIX foaf: &lt;http://xmlns.com/foaf/0.1/&gt;
+WITH &lt;http://example/addresses&gt;
+DELETE { ?person foaf:givenName 'Bill' }
+INSERT { ?person foaf:givenName 'William' }
+WHERE
+  { ?person foaf:givenName 'Bill' }</code></pre>
+<p>Tutte le persone con nome di battesimo 'Bill' diventano 'William'. La WHERE viene valutata <b>una volta sola</b>, prima delle modifiche; poi, con le stesse soluzioni, si cancellano le triple del template DELETE e si inseriscono quelle del template INSERT <span class="add">Osservazione</span>. <b>WITH</b> indica il grafo su cui lavorano sia la WHERE sia i template, così non serve ripetere GRAPH. Le stringhe tra apici singoli sono letterali come quelle tra virgolette. L'ultimo pulsante del laboratorio mostra un rename di questo tipo.</p>
+<p><span class="sn">Slide 24</span>LOAD e CLEAR.</p>
+<pre><code>LOAD ( SILENT )? IRIref_from ( INTO GRAPH IRIref_to )?
+
+# Remove all triples from a specified graph.
+CLEAR GRAPH IRIref</code></pre>
+<p>La prima riga è la grammatica di LOAD: le parti tra parentesi seguite da ? sono opzionali, come nei property path. LOAD carica il documento all'indirizzo IRIref_from; con INTO GRAPH lo mette nel grafo IRIref_to, altrimenti nel default graph; con SILENT un eventuale errore (per esempio un URL che non risponde) non fa fallire l'operazione. CLEAR GRAPH rimuove tutte le triple dal grafo indicato, ed è equivalente a</p>
+<pre><code># Remove all triples from the graph named with the IRI denoted by IRIref.
+DELETE { GRAPH IRIref { ?s ?p ?o } } WHERE { GRAPH IRIref { ?s ?p ?o } }</code></pre>
+<p>cioè una DELETE con WHERE il cui pattern unifica con tutte le triple del grafo.</p>
+<p><span class="sn">Slide 25</span>I riferimenti sono le tre specifiche W3C: SPARQL 1.0 (rdf-sparql-query), SPARQL 1.1 Query (sparql11-query) e SPARQL 1.1 Update (sparql11-update).</p>
+<div class="syn"><header><b>Da copiare</b><button class="cp">Copia</button></header><div class="syntxt">
+<p>SPARQL 1.1 Update modifica direttamente i dati. INSERT DATA e DELETE DATA lavorano su triple scritte per esteso, senza variabili e senza WHERE. INSERT e DELETE usano template con variabili istanziate da una WHERE (es. copiare in bookStore2 i libri successivi al 1970 di bookStore con GRAPH nel template e nella WHERE). DELETE e INSERT nella stessa operazione servono per rename o replace: WITH &lt;grafo&gt; DELETE { ?p foaf:givenName 'Bill' } INSERT { ?p foaf:givenName 'William' } WHERE { ?p foaf:givenName 'Bill' }; la WHERE è valutata una volta, poi si cancella e si inserisce. LOAD (SILENT)? iri (INTO GRAPH iri)? carica un file o un URL nel repository; CLEAR GRAPH iri rimuove tutte le triple del grafo, come DELETE { GRAPH iri { ?s ?p ?o } } WHERE { GRAPH iri { ?s ?p ?o } }. Senza grafo indicato, l'update scrive nel default graph (il grafo senza nome).</p></div></div>
+</section>
+
+<h3>Esercizi in stile esame</h3><ul class="quiz">
+<li><details><summary>Conta quante istanze ha ciascuna classe, mostrando solo le classi con più di 100 istanze.</summary><div><pre><code>SELECT ?c (COUNT(?i) AS ?n)
+WHERE { ?i a ?c }
+GROUP BY ?c
+HAVING (COUNT(?i) &gt; 100)</code></pre></div></details></li>
+<li><details><summary>Per ogni università, l'età media e l'età massima di chi ci lavora, in ordine di età media decrescente.</summary><div><pre><code>SELECT ?u (AVG(?e) AS ?media) (MAX(?e) AS ?max)
+WHERE { ?x :worksIn ?u ; :age ?e }
+GROUP BY ?u
+ORDER BY DESC(?media)</code></pre></div></details></li>
+<li><details><summary>Che errore c'è in SELECT ?u ?x (COUNT(?x) AS ?n) WHERE { ?x :worksIn ?u } GROUP BY ?u?</summary><div>?x non è una variabile di raggruppamento né un aggregato: in un gruppo ci sono più ?x, quindi non si può restituire così. Togli ?x o usa SAMPLE(?x) o GROUP_CONCAT(?x).</div></details></li>
+<li><details><summary>Le persone che lavorano a Tor Vergata ma non hanno una mailbox, con NOT EXISTS.</summary><div><pre><code>SELECT ?x WHERE {
+  ?x :worksIn :tor_vergata .
+  FILTER NOT EXISTS { ?x foaf:mbox ?m } }</code></pre></div></details></li>
+<li><details><summary>SELECT * { ?s ?p ?o MINUS { ?x foaf:mbox ?m } }: che cosa restituisce, e perché è diverso da FILTER NOT EXISTS?</summary><div>Tutte le triple: il pattern della MINUS non condivide variabili con il resto, quindi non toglie nulla. Con FILTER NOT EXISTS il risultato sarebbe vuoto, se esiste almeno una mailbox nel grafo.</div></details></li>
+<li><details><summary>Trova tutti gli antenati di :luca usando un property path.</summary><div><code>SELECT ?a WHERE { :luca :hasParent+ ?a }</code></div></details></li>
+<li><details><summary>Trova tutte le istanze di :Veicolo, comprese quelle delle sue sottoclassi a qualunque livello, senza ragionatore.</summary><div><code>SELECT ?x WHERE { ?x rdf:type/rdfs:subClassOf* :Veicolo }</code></div></details></li>
+<li><details><summary>Che differenza c'è tra :p* e :p+ in ?x :p* ?y?</summary><div>:p* include il cammino di lunghezza zero, quindi ogni ?x è collegato a se stesso; :p+ richiede almeno un arco.</div></details></li>
+<li><details><summary>Il nome completo di ogni persona, da foaf:givenName e foaf:surname, solo per chi ha cognome "Rossi".</summary><div><pre><code>SELECT ?name WHERE {
+  ?p foaf:givenName ?g ; foaf:surname ?s .
+  FILTER (?s = "Rossi")
+  BIND (CONCAT(?g, " ", ?s) AS ?name) }</code></pre></div></details></li>
+<li><details><summary>Inserisci il libro :book7 con titolo "SPARQL facile".</summary><div><code>INSERT DATA { :book7 dc:title "SPARQL facile" . }</code></div></details></li>
+<li><details><summary>Sostituisci in tutto il grafo la proprietà :autore con dc:creator.</summary><div><pre><code>DELETE { ?s :autore ?o }
+INSERT { ?s dc:creator ?o }
+WHERE  { ?s :autore ?o }</code></pre></div></details></li>
+<li><details><summary>Perché DELETE DATA { ?x dc:title "X" } è sbagliata?</summary><div>DELETE DATA non accetta variabili. Serve DELETE { ?x dc:title "X" } WHERE { ?x dc:title "X" }, o la forma abbreviata DELETE WHERE { ?x dc:title "X" }.</div></details></li>
+</ul>
+</div></div></article>
