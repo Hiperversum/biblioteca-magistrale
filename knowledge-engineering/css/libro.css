@@ -512,3 +512,6 @@ ul.pts ul.pts li::marker{content:"– "}
 .rioin{white-space:pre;line-height:1.7;font-size:14.5px;overflow-x:auto}.rioin span{display:inline-block;min-width:100%;border-radius:4px;padding:0 4px}.rioin .rion{background:light-dark(#ffe1d6,#5a2a1c);font-weight:700}
 .riom{margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--bg)}
 ol.pts{margin:-4px 0 18px;padding-left:1.6em}ol.pts>li{margin:8px 0;padding-left:4px;line-height:1.55}ol.pts>li::marker{color:var(--acc);font-weight:700}
+.solq{margin:14px 0 4px;padding:10px 14px;border-radius:10px;background:var(--deep2)}
+details.solu{margin:6px 0 26px;border:1px solid var(--line);border-radius:12px;padding:0 16px;background:var(--box)}
+details.solu summary{font-size:17px;list-style-position:inside}details.solu[open]{padding-bottom:6px}

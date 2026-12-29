@@ -168,7 +168,7 @@
 &lt;owl:Class rdf:ID="aClass"&gt;
   &lt;rdfs:subClassOf rdf:resource="class"/&gt;
 &lt;/owl:Class&gt;</code></pre>
-<p><span class="sn">Slide 25</span>L'esempio del vino: <b>VinoBianco ⊑ Vino ⊓ colore ∋ "bianco"</b>. VinoBianco è sottoclasse dell'intersezione tra la classe Vino e la restrizione hasValue su colore con valore il letterale "bianco". Quindi: se so che una cosa è un VinoBianco, deduco che è un Vino e che ha colore "bianco". Ma se so che una cosa è un Vino di colore bianco, <b>non</b> posso dedurre che sia un VinoBianco: la condizione è necessaria ma non sufficiente. La slide mostra anche la forma semplice, VinoBianco sottoclasse di Vino. (Nel codice qui sotto ho corretto due refusi della slide: subCassOf e rdf:id minuscolo <span class="add">Osservazione</span>.)</p>
+<p><span class="sn">Slide 25</span>L'esempio del vino: <b>VinoBianco ⊑ Vino ⊓ colore ∋ "bianco"</b>. VinoBianco è sottoclasse dell'intersezione tra la classe Vino e la restrizione hasValue su colore con valore il letterale "bianco". Quindi: se so che una cosa è un VinoBianco, deduco che è un Vino e che ha colore "bianco". Ma se so che una cosa è un Vino di colore bianco, <b>non</b> posso dedurre che sia un VinoBianco: la condizione è necessaria ma non sufficiente. La slide mostra anche la forma semplice, VinoBianco sottoclasse di Vino. (Nel codice qui sotto sono corretti due refusi della slide: subCassOf e rdf:id minuscolo <span class="add">Osservazione</span>.)</p>
 <pre><code>&lt;owl:Class rdf:ID="VinoBianco"&gt;
   &lt;rdfs:subClassOf&gt;
     &lt;owl:Class&gt;

@@ -37,6 +37,12 @@ INSERT DATA {
 <p>Un ragionamento analogo vale per instance2. Il grafo lo fa un passo alla volta.</p>
 <!--G {"w": 720, "h": 380, "cap": "L'esempio delle slide 9-15. Il passo 1 usa owl:sameAs: due nomi dello stesso individuo hanno gli stessi tipi. Il passo 2 usa owl:intersectionOf: chi appartiene a ClassA e a ClassB appartiene all'intersezione. Nessuna delle triple di tipo Intersection è scritta nei dati.", "legend": false, "start": "Le triple scritte: instance1 è di ClassA, instance2 di ClassB, e sono lo stesso individuo.", "steps": ["Passo 1, owl:sameAs: ciò che vale per instance2 vale per instance1 e viceversa, quindi instance1 a ClassB e instance2 a ClassA.", "Passo 2, owl:intersectionOf: entrambe sono in ClassA e in ClassB, quindi sono istanze di Intersection. Con l'espansione di sameAs la query restituisce 2 risultati."], "nodes": [{"id": "I", "t": ":Intersection", "x": 620, "y": 190, "k": "cls"}, {"id": "A", "t": ":ClassA", "x": 330, "y": 70, "k": "cls"}, {"id": "B", "t": ":ClassB", "x": 330, "y": 310, "k": "cls"}, {"id": "i1", "t": ":instance1", "x": 80, "y": 70, "k": "iri"}, {"id": "i2", "t": ":instance2", "x": 80, "y": 310, "k": "iri"}], "edges": [{"f": "I", "t": "A", "l": "intersectionOf (1)"}, {"f": "I", "t": "B", "l": "intersectionOf (2)"}, {"f": "i1", "t": "A", "l": "rdf:type"}, {"f": "i2", "t": "B", "l": "rdf:type"}, {"f": "i1", "t": "i2", "l": "owl:sameAs"}, {"f": "i1", "t": "B", "l": "rdf:type", "s": 1, "lx": -60, "ly": -36}, {"f": "i2", "t": "A", "l": "rdf:type", "s": 1, "lx": -60, "ly": 36}, {"f": "i1", "t": "I", "l": "rdf:type", "s": 2}, {"f": "i2", "t": "I", "l": "rdf:type", "s": 2}]} G-->
 <p><span class="sn">Slide 16</span><b>Con inferenza ma senza espansione di owl:sameAs</b> (si spegne il pulsante della slide 80 del capitolo 14) il risultato è <b>uno solo</b>, instance1.</p>
+<div class="tabs"><div class="tabhead"><b>La stessa query, tre risultati (slide 12-16)</b></div><div class="tabbar"><button type="button">Senza inferenza</button><button type="button">Inferenza + espansione sameAs</button><button type="button">Inferenza, senza espansione</button></div>
+<div class="tabpanel"><pre><code>select ?s where { ?s a :Intersection }</code></pre><p><b>0 risultati.</b></p><ul class="pts"><li>Si guardano solo le triple scritte con INSERT DATA.</li><li>Nessuna dice esplicitamente "? a :Intersection".</li></ul></div>
+<div class="tabpanel" hidden><pre><code>select ?s where { ?s a :Intersection }</code></pre><p><b>2 risultati: :instance1, :instance2.</b></p><ul class="pts"><li>instance1 è ClassA (scritto) e, essendo sameAs instance2, anche ClassB: quindi è Intersection.</li><li>Lo stesso vale per instance2.</li><li>L'espansione enumera tutti gli IRI della classe di equivalenza (slide 17).</li></ul></div>
+<div class="tabpanel" hidden><pre><code>select ?s
+FROM onto:disable-sameAs
+where { ?s a :Intersection }</code></pre><p><b>1 risultato: :instance1.</b></p><ul class="pts"><li>GraphDB memorizza lo statement una volta, sul rappresentante della classe di equivalenza (instance1).</li><li>Senza espansione restituisce solo il rappresentante.</li><li>Si ottiene col pulsante di sameAs del workbench oppure, dentro la query, con la clausola FROM della slide 17.</li></ul></div></div>
 <p><span class="sn">Slide 17</span>Il perché sta nell'implementazione di owl:sameAs di GraphDB, che <b>non è basata su regole</b>:</p>
 <ul>
 <li>tiene traccia delle <b>classi di equivalenza</b> generate da owl:sameAs, associando a ciascuna un <b>rappresentante</b> scelto tra le risorse che vi appartengono (qui instance1);</li>
@@ -89,22 +95,22 @@ INSERT DATA {
 :teaches rdfs:domain :Professor ; rdfs:range :Course .
 :mario a :Student .
 :mario :teaches :kr .</code></pre>
-<table class="tab"><thead><tr><th>Tripla dedotta</th><th>Perché</th></tr></thead><tbody>
+<p class="solq"><b>Prima prova da solo:</b> scrivi tutte le triple dedotte e le eventuali inconsistenze, indicando la regola. Poi apri la soluzione.</p><details class="solu"><summary>Mostra la soluzione</summary><div><table class="tab"><thead><tr><th>Tripla dedotta</th><th>Perché</th></tr></thead><tbody>
 <tr><td>:mario a :Person</td><td>:mario a :Student e Student rdfs:subClassOf Person</td></tr>
 <tr><td>:mario a :Professor</td><td>rdfs:domain di :teaches</td></tr>
 <tr><td>:kr a :Course</td><td>rdfs:range di :teaches</td></tr>
 <tr><td><b>inconsistenza</b></td><td>:mario è sia Professor sia Student, che sono disgiunte</td></tr></tbody></table>
-<p>La lezione: domain e range non sono vincoli che rifiutano i dati, ma regole che <b>deducono tipi</b>; l'errore emerge solo quando il tipo dedotto urta una disgiunzione. Con "check for inconsistencies" attivo, GraphDB rifiuterebbe la transazione.</p>
+<p>La lezione: domain e range non sono vincoli che rifiutano i dati, ma regole che <b>deducono tipi</b>; l'errore emerge solo quando il tipo dedotto urta una disgiunzione. Con "check for inconsistencies" attivo, GraphDB rifiuterebbe la transazione.</p></div></details>
 <h4>Esercizio B: proprietà funzionale e sameAs</h4>
 <pre><code>:hasMother a owl:FunctionalProperty .
 :anna :hasMother :maria .
 :anna :hasMother :mary .
 :maria :livesIn :roma .</code></pre>
-<table class="tab"><thead><tr><th>Tripla dedotta</th><th>Perché</th></tr></thead><tbody>
+<p class="solq"><b>Prima prova da solo:</b> scrivi tutte le triple dedotte e le eventuali inconsistenze, indicando la regola. Poi apri la soluzione.</p><details class="solu"><summary>Mostra la soluzione</summary><div><table class="tab"><thead><tr><th>Tripla dedotta</th><th>Perché</th></tr></thead><tbody>
 <tr><td>:maria owl:sameAs :mary (e :mary owl:sameAs :maria)</td><td>una proprietà funzionale ha al più un valore per soggetto: i due valori devono coincidere</td></tr>
 <tr><td>:mary :livesIn :roma</td><td>ciò che vale per maria vale per mary (sameAs)</td></tr>
 <tr><td>se si aggiunge :maria owl:differentFrom :mary: <b>inconsistenza</b></td><td>sameAs e differentFrom sulla stessa coppia</td></tr></tbody></table>
-<p>La lezione: in OWL non vale l'ipotesi del nome unico (capitolo 05), quindi due nomi diversi non sono un errore, sono un'informazione.</p>
+<p>La lezione: in OWL non vale l'ipotesi del nome unico (capitolo 05), quindi due nomi diversi non sono un errore, sono un'informazione.</p></div></details>
 <h4>Esercizio C: someValuesFrom, inverse e transitività</h4>
 <pre><code>:Parent owl:equivalentClass [ a owl:Restriction ;
     owl:onProperty :hasChild ; owl:someValuesFrom :Person ] .
@@ -114,13 +120,13 @@ INSERT DATA {
 :sara :hasParent :luca .
 :luca :hasParent :gino .
 :sara a :Person .</code></pre>
-<table class="tab"><thead><tr><th>Tripla dedotta</th><th>Perché</th></tr></thead><tbody>
+<p class="solq"><b>Prima prova da solo:</b> scrivi tutte le triple dedotte e le eventuali inconsistenze, indicando la regola. Poi apri la soluzione.</p><details class="solu"><summary>Mostra la soluzione</summary><div><table class="tab"><thead><tr><th>Tripla dedotta</th><th>Perché</th></tr></thead><tbody>
 <tr><td>:luca :hasChild :sara ; :gino :hasChild :luca</td><td>inverseOf</td></tr>
 <tr><td>:luca :ancestorOf :sara ; :gino :ancestorOf :luca</td><td>hasChild rdfs:subPropertyOf ancestorOf</td></tr>
 <tr><td>:gino :ancestorOf :sara</td><td>ancestorOf è transitiva</td></tr>
 <tr><td>:luca a :Parent</td><td>ha un hasChild verso una Person (sara): soddisfa la restrizione someValuesFrom</td></tr>
 <tr><td>:gino non risulta Parent</td><td>il suo figlio luca non è dichiarato Person; nessuna regola lo deduce</td></tr></tbody></table>
-<p>La lezione: si deduce solo ciò che segue dagli assiomi. Che luca sia una persona è "ovvio", ma non è scritto: per l'ipotesi di mondo aperto (capitolo 05) non si sa, e la restrizione non scatta. Se si aggiungesse :Parent rdfs:subClassOf :Person, si dedurrebbe :luca a :Person e quindi anche :gino a :Parent.</p>
+<p>La lezione: si deduce solo ciò che segue dagli assiomi. Che luca sia una persona è "ovvio", ma non è scritto: per l'ipotesi di mondo aperto (capitolo 05) non si sa, e la restrizione non scatta. Se si aggiungesse :Parent rdfs:subClassOf :Person, si dedurrebbe :luca a :Person e quindi anche :gino a :Parent.</p></div></details>
 <div class="syn"><header><b>Da copiare</b><button class="cp">Copia</button></header><div class="syntxt">
 <ul class="pts syl"><li>Metodo per l'esercizio 1 dello scritto: per ogni tripla dedotta indicare la regola (subClassOf, domain, range, subPropertyOf, inverseOf, transitività, simmetria, funzionalità → sameAs, sameAs che copia le proprietà, intersectionOf, someValuesFrom, property chain); cercare le inconsistenze (tipi dedotti in classi disgiunte, sameAs contro differentFrom).</li><li>Domain e range deducono tipi, non rifiutano dati.</li><li>Niente ipotesi del nome unico, mondo aperto: ciò che non è scritto né deducibile non si sa.</li></ul></div></div>
 </section>

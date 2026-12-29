@@ -201,7 +201,7 @@ try (TupleQueryResult result = query.evaluate()) {
         System.out.println(acquaintance);
     }
 }</code></pre>
-<p>Con i dati della slide 50 stampa http://example.org#Chaerephon. (Nella slide il PREFIX è scritto con la parentesi angolare prima di foaf: e la variabile del ciclo si chiama result invece di queryResult; ho corretto entrambi <span class="add">Osservazione</span>.)</p>
+<p>Con i dati della slide 50 stampa http://example.org#Chaerephon. (Nella slide il PREFIX è scritto con la parentesi angolare prima di foaf: e la variabile del ciclo si chiama result invece di queryResult; qui sono corretti entrambi <span class="add">Osservazione</span>.)</p>
 <p><span class="sn">Slide 59</span>Una <b>graph query</b> (CONSTRUCT o DESCRIBE): <code>conn.prepareGraphQuery(...)</code> con DESCRIBE ?acquaintance; il risultato è un GraphQueryResult che si scorre statement per statement, oppure si trasforma in un Model con <code>QueryResults.asModel(query.evaluate())</code>. (La slide dichiara il tipo come TupleQuery, ma deve essere GraphQuery <span class="add">Osservazione</span>.)</p>
 <p><span class="sn">Slide 60</span>Un <b>update</b>: <code>conn.prepareUpdate(...)</code> con il DELETE/INSERT del capitolo 09 (slide 23), che rinomina chi ha foaf:givenName 'Bill' in 'William', e poi <code>update.execute()</code>. Anche qui c'è setIncludeInferred.</p>
 <pre><code>Update update = conn.prepareUpdate(
