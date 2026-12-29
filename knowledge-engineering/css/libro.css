@@ -414,3 +414,13 @@ table.mini{width:auto;min-width:300px;display:inline-table;margin:0 18px 12px 0;
 .subsvg text{font:700 18px "Source Sans 3",sans-serif;fill:var(--ink);text-anchor:middle;pointer-events:none}
 :root[data-theme=dark] .subsvg circle{stroke:#b4b7f0}
 .ccq .sm{font-size:14px;color:var(--mute)}.ccq select{font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+.drsteps{margin:10px 0 0;padding-left:22px}.drsteps li{margin:8px 0}.drsteps pre{margin:6px 0;font-size:14.5px;white-space:pre-wrap}
+.ldfr{width:100%;max-width:760px;accent-color:var(--acc)}
+.ldfl{display:flex;justify-content:space-between;max-width:760px;font-size:15px;color:var(--mute)}.ldfl span.on{color:var(--ink);font-weight:700}
+.ldfbars{max-width:760px;margin:12px 0;display:grid;gap:8px}.ldfbars div{display:grid;grid-template-columns:170px 1fr;align-items:center;font-size:15px}
+.ldfbars i{display:block;height:16px;border-radius:8px;background:var(--acc);transition:width .3s}.ldfbars .sb{background:var(--deep)}
+:root[data-theme=dark] .ldfbars .sb{background:#b4b7f0}
+.lodgrid{display:grid;grid-template-columns:150px repeat(2,minmax(0,220px));gap:6px;max-width:640px;margin:10px 0}
+.lodgrid button{font:inherit;font-size:16px;font-weight:650;min-height:70px;border-radius:8px;border:1.5px solid rgba(0,0,0,.2);cursor:pointer;color:#1d1b16}
+.lodgrid button.on{outline:3px solid var(--acc);outline-offset:1px}
+.lodgrid .ax{font-size:14px;color:var(--mute);display:flex;align-items:center;justify-content:center;text-align:center}
