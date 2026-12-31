@@ -70,7 +70,22 @@
 </section>
 
 <section class="sec" id="c05-descrizioni"><h3><span class="sl">Slide 10-12</span>I sei modi di descrivere una classe</h3>
-<p><span class="sn">Slide 10</span>Finora una classe aveva solo un nome. OWL offre sei tipi di <b>descrizione di classe</b>:</p><ul class="pts"><li>un <b>nome</b> di classe (un URI)</li><li>un'<b>enumerazione</b> esaustiva delle sue istanze</li><li>una <b>restrizione</b> su una proprietà</li><li>l'<b>intersezione</b> di due o più classi</li><li>l'<b>unione</b> di due o più classi</li><li>il <b>complemento</b> di una classe</li></ul>
+<p><span class="sn">Slide 10</span>Finora una classe aveva solo un nome. OWL offre sei tipi di <b>descrizione di classe</b>:</p>
+<div class="how"><b>Come si leggono le formule DL</b>
+<p>Nel libro le formule di logica descrittiva sono evidenziate così: Director ≡ Person ⊓ ∃headOf.Program. <b>Clicca una formula</b> per leggerla in italiano. I simboli:</p>
+<table class="mini dlleg"><tr><th>Simbolo</th><th>Si legge</th><th>In OWL</th><th>Esempio</th></tr>
+<tr><td>⊑</td><td>è sottoclasse di (ogni … è …)</td><td>rdfs:subClassOf</td><td>Program ⊑ Organization</td></tr>
+<tr><td>≡</td><td>equivale a (nei due sensi)</td><td>owl:equivalentClass</td><td>Director ≡ Person ⊓ ∃headOf.Program</td></tr>
+<tr><td>⊓</td><td>e (intersezione)</td><td>owl:intersectionOf</td><td>LandVehicle ⊓ SeaVehicle</td></tr>
+<tr><td>⊔</td><td>oppure (unione)</td><td>owl:unionOf</td><td>FrontDoor ⊔ RearDoor</td></tr>
+<tr><td>¬</td><td>non (complemento)</td><td>owl:complementOf</td><td>¬Meat</td></tr>
+<tr><td>∃p.C</td><td>ha almeno un p che è C</td><td>owl:someValuesFrom</td><td>∃hasParent.Physician</td></tr>
+<tr><td>∀p.C</td><td>ha p solo verso C</td><td>owl:allValuesFrom</td><td>∀hasParent.Human</td></tr>
+<tr><td>≥ n p</td><td>ha almeno n valori di p</td><td>owl:minCardinality</td><td>≥ 2 hasChild</td></tr>
+<tr><td>{a, b}</td><td>uno tra a e b</td><td>owl:oneOf</td><td>{Europe, Africa}</td></tr>
+<tr><td>⊥</td><td>classe vuota</td><td>owl:Nothing</td><td>FrontDoor ⊓ RearDoor ⊑ ⊥</td></tr>
+<tr><td>∘</td><td>seguita da (catena)</td><td>owl:propertyChainAxiom</td><td>hasParent ∘ hasParent ⊑ hasGrandparent</td></tr></table>
+<p>Il punto in ∃p.C e ∀p.C separa la proprietà dalla classe: ∃hasParent.Physician vuol dire "ha almeno un genitore che è medico". La tabella riassume le slide 10-22 di questo capitolo e la 14 del capitolo 07 <span class="add">Osservazione</span>.</p></div><ul class="pts"><li>un <b>nome</b> di classe (un URI)</li><li>un'<b>enumerazione</b> esaustiva delle sue istanze</li><li>una <b>restrizione</b> su una proprietà</li><li>l'<b>intersezione</b> di due o più classi</li><li>l'<b>unione</b> di due o più classi</li><li>il <b>complemento</b> di una classe</li></ul>
 <p>Tutte tranne la prima di solito producono una <b>classe anonima</b>, che si usa dentro gli assiomi della slide 23.</p>
 <p><span class="sn">Slide 11</span>Il <b>nome</b>: owl:Class con rdf:ID="Human". In DL si scrive semplicemente <b>Human</b>.</p>
 <p><span class="sn">Slide 12</span>L'<b>enumerazione</b> definisce una classe dando l'insieme degli individui che appartengono alla sua estensione, con <b>owl:oneOf</b> e una collezione. Nell'esempio, i continenti sono esattamente Europe, Africa, Asia, America, Australia e Antarctica. In DL si scrive tra graffe: <b>{Europe, Africa, Asia, America, Australia, Antarctica}</b>. Essendo esaustiva, l'enumerazione chiude la classe: non può avere altre istanze.</p>

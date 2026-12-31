@@ -1,6 +1,7 @@
 import re, json, html, os, sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from graph import render
+from dl import dlwrap
 _gid=[0]
 def graphs(t):
     def r(m):
@@ -22,7 +23,7 @@ PAGES=[("02-open-data",["02"],"Open Data",None),("03-web-semantico",["03"],"Web 
 GROUPS=[("Le basi",["02-open-data","03-web-semantico"]),("Rappresentare la conoscenza",["04-rdf-rdfs","05-07-owl"]),("Pubblicare e interrogare i dati",["06-linked-open-data","08-09-sparql"]),("Vocabolari e lessici",["10-11-skos","12-ontolex-lemon"]),("Strumenti e pratica",["13-rdf4j","14-graphdb-lov","15-esercizi-reasoning","16-shacl","17-protege-vocbench"])]
 
 head=S('part-head'); hot=S('part-hot')
-LABS=[('class="lab"','sparql-lab.js'),('class="skoscheck"','skos-check.js'),('class="lab r4j"','rdf4j-sim.js'),('class="lab rank"','rank-sim.js'),('class="lab shacl"','shacl-quiz.js'),('class="lab giust"','giust.js'),('class="lab cc"','cc-chooser.js'),('class="lab cwa"','cwa.js'),('class="lab restr"','restr.js'),('class="lab venn"','venn.js'),('class="lab simple"','simple.js'),('class="lab lod"','lod.js'),('class="lab sx"','sparqlx.js'),('class="lab rio"','rio.js')]
+LABS=[('class="lab"','sparql-lab.js'),('class="skoscheck"','skos-check.js'),('class="lab r4j"','rdf4j-sim.js'),('class="lab rank"','rank-sim.js'),('class="lab shacl"','shacl-quiz.js'),('class="lab giust"','giust.js'),('class="lab cc"','cc-chooser.js'),('class="lab cwa"','cwa.js'),('class="lab restr"','restr.js'),('class="lab venn"','venn.js'),('class="lab simple"','simple.js'),('class="lab lod"','lod.js'),('class="lab sx"','sparqlx.js'),('class="lab rio"','rio.js'),('class="dl"','dl.js')]
 def page(title,body,pre,search=False):
     h=re.sub(r'<title>.*?</title>',f'<title>{html.escape(title)}</title>',head)
     extra=f'<script src="{pre}js/indice.js"></script>' if search else ''
@@ -111,7 +112,7 @@ for g,fs in GROUPS:
         j=PAGES_AV.index(pg); prv=PAGES_AV[j-1] if j>0 else None; nxt=PAGES_AV[j+1] if j+1<len(PAGES_AV) else None
         pn='<nav class="pn band" aria-label="Pagine vicine"><div class="wrap pn">'+(f'<a href="{prv[0]}.html"><small>Pagina precedente</small>{html.escape(plabel(prv))}</a>' if prv else '<a href="../index.html"><small>Torna a</small>Indice</a>')+(f'<a href="{nxt[0]}.html" style="text-align:right"><small>Pagina successiva</small>{html.escape(plabel(nxt))}</a>' if nxt else '<a href="../index.html#indice" style="text-align:right"><small>Torna a</small>Indice</a>')+'</div></nav>'
         os.makedirs(os.path.join(O,'capitoli'),exist_ok=True)
-        open(os.path.join(O,'capitoli',f'{f}.html'),'w',encoding='utf-8').write(page(f'{t} · Libro di Knowledge Engineering','<div class="layout">'+topbar(f,'../')+'<main class="content">'+phead+''.join(arts)+pn+'</main></div>','../'))
+        open(os.path.join(O,'capitoli',f'{f}.html'),'w',encoding='utf-8').write(page(f'{t} · Libro di Knowledge Engineering','<div class="layout">'+topbar(f,'../')+'<main class="content">'+phead+dlwrap(''.join(arts))+pn+'</main></div>','../'))
     toc.append(f'<li class="tgrp"><h3>{html.escape(g)}</h3><ol class="toc">{"".join(gl_items)}</ol></li>')
 avail=[n for pg in PAGES_AV for n in pg[1]]
 open(os.path.join(O,'js','indice.js'),'w',encoding='utf-8').write('window.KE_INDEX='+json.dumps(index,ensure_ascii=False)+';')

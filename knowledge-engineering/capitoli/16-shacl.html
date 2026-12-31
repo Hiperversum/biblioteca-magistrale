@@ -173,7 +173,7 @@ prefix schema: &lt;http://schema.org/&gt;
 
 <section class="sec" id="c16-logica"><h3><span class="sl">Slide 22-26</span>Operatori logici</h3>
 <p><span class="sn">Slide 22</span>Le shape si possono combinare come le classi complesse di OWL (capitolo 05): <b>sh:and</b> è la congiunzione di una lista di shape, <b>sh:or</b> la disgiunzione, <b>sh:not</b> la negazione di una shape, <b>sh:xone</b> "exactly one", cioè esattamente una delle shape della lista (simile allo XOR quando gli argomenti sono due).</p>
-<p><span class="sn">Slide 23</span><b>and</b> è il <b>comportamento di default</b>. Una shape con due property shape, una che chiede almeno un schema:name e una che chiede almeno un schema:affiliation, è <b>equivalente</b> (il simbolo ≡ della slide) a una shape con sh:and di due shape, ciascuna con una delle due property shape. Scrivere più vincoli nella stessa shape vuol dire già che devono valere tutti.</p>
+<p><span class="sn">Slide 23</span><b>and</b> è il <b>comportamento di default</b>. Una shape con due property shape, una che chiede almeno un schema:name e una che chiede almeno un schema:affiliation, è <b>equivalente</b> (il simbolo <i class="op" title="equivale a (equivalentClass)">≡</i> della slide) a una shape con sh:and di due shape, ciascuna con una delle due property shape. Scrivere più vincoli nella stessa shape vuol dire già che devono valere tutti.</p>
 <p><span class="sn">Slide 24</span><b>or</b>: un utente deve avere almeno un foaf:name <b>oppure</b> almeno uno schema:name.</p>
 <pre><code>:User a sh:NodeShape ;
    sh:or (
