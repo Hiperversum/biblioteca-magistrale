@@ -1,19 +1,19 @@
 # Identità digitale: chi sta chiedendo? | Fonti: Talamo, dispensa "Identità digitale" (rev. 29 settembre 2026) e Lezione 2
 ~ Nel capitolo 3 abbiamo visto che il perimetro si è spostato: conta chi chiede, non da dove chiede. Allora bisogna definire bene il "chi". Un sistema non vede persone, vede account, prove e attributi. Questo capitolo segue la catena dall'inizio alla fine: chi è la persona, quale prova porta, chi garantisce per lei, che cosa può fare e come si toglie l'accesso quando le condizioni cambiano.
 ## catena | Dispensa identità, §1-3 | Quattro domande, quattro operazioni
-Per entrare in un portale universitario succedono quattro cose diverse, spesso fatte da uffici e programmi diversi. Confonderle è l'errore di progetto più comune.
+Per entrare in un portale universitario succedono quattro cose diverse, spesso fatte da uffici e programmi diversi. 
 !f La catena dalla persona al permesso
-Identificazione :: **A chi ci riferiamo?** Si indica l'account: "matricola 024681". Dichiarare una matricola non prova nulla.
-Identity proofing :: **È davvero questa persona?** Si fa di solito una volta sola, alla registrazione: la segreteria controlla il documento e la persona.
-Autenticazione :: **Porta la prova giusta?** A ogni accesso si verifica il controllo di un autenticatore collegato all'account.
-Autorizzazione :: **Può fare questa operazione su questa risorsa, adesso?** Essere docente non basta per modificare *quel* verbale.
+Identificazione :: A chi ci riferiamo? Si indica l'account: "matricola 024681". Dichiarare una matricola non prova nulla.
+Identity proofing :: È davvero questa persona? Si fa di solito una volta sola, alla registrazione: la segreteria controlla il documento e la persona.
+Autenticazione :: Porta la prova giusta? A ogni accesso si verifica il controllo di un autenticatore collegato all'account.
+Autorizzazione :: Può fare questa operazione su questa risorsa, adesso? Essere docente non basta per modificare *quel* verbale.
 !!
 !t Identificazione :: indicare a quale soggetto o account ci si riferisce, senza provarlo.
 !t Identity proofing | proofing :: la verifica, con un certo grado di garanzia, che dietro un account ci sia la persona reale dichiarata.
 !t Autenticazione :: la verifica che chi si presenta controlli un autenticatore associato all'account.
 !t Autorizzazione :: la decisione se una certa operazione su una certa risorsa è consentita a quel soggetto in quel contesto.
 Ogni anello può rompersi da solo: una registrazione fraudolenta dà un account falso protetto benissimo; un login perfetto può essere seguito da una decisione sbagliata perché il ruolo è vecchio.
-**Un errore classico.** L'applicazione riceve dal browser il valore `docente=true` e lascia modificare i voti. Il login era sicuro; sbagliata è la **fonte dell'attributo**: il browser è in mano all'utente, che può scrivere quello che vuole.
+L'applicazione riceve dal browser il valore `docente=true` e lascia modificare i voti. Il login era sicuro; sbagliata è la fonte dell'attributo: il browser è in mano all'utente, che può scrivere quello che vuole.
 ## vocabolario | Dispensa identità, §1-2 | Le parole dell'identità
 !t Identità digitale :: la rappresentazione di un soggetto dentro un certo sistema. La stessa persona ne ha molte: docente, paziente, cliente.
 !t Identificatore :: un valore che permette di riferirsi a un soggetto in un contesto, per esempio la matricola.
@@ -23,8 +23,8 @@ Ogni anello può rompersi da solo: una registrazione fraudolenta dà un account 
 !t Credenziale :: nel modello NIST, il legame attestato tra identità e autenticatore. Nel linguaggio comune indica nome utente e password.
 !t Sessione :: l'accesso temporaneo che continua dopo il login, così da non doversi autenticare a ogni clic.
 Sono oggetti diversi con vite diverse: se cambio password l'account resta; se cambia il mio incarico cambiano i permessi ma non la password; se chiudo la sessione l'account è ancora attivo.
-Un attributo va descritto con cinque dati: **nome, valore, fonte, momento della verifica, validità**. "Ruolo = responsabile" è incompleto: di quale laboratorio? chi l'ha deciso? è ancora vero?
-**La fiducia ha un oggetto preciso.** Fidarsi dell'università per il titolo di studio non vuol dire fidarsi per qualunque altra informazione sulla stessa persona.
+Un attributo va descritto con cinque dati: nome, valore, fonte, momento della verifica, validità. "Ruolo = responsabile" è incompleto: di quale laboratorio? chi l'ha deciso? è ancora vero?
+Fidarsi dell'università per il titolo di studio non vuol dire fidarsi per qualunque altra informazione sulla stessa persona.
 ## nist | Dispensa identità, §4 | La guida di riferimento: NIST SP 800-63, revisione 4
 La suite **SP 800-63-4** (2025) è il documento centrale. È divisa in volumi: A per la verifica iniziale, B per l'autenticazione, C per la federazione. Ogni volume ha il suo livello di garanzia.
 !k Tre livelli, tre domande
@@ -36,21 +36,21 @@ FAL, federazione :: Federation Assurance Level: quanto è protetto il **trasferi
 !t AAL :: Authentication Assurance Level, livello di garanzia dell'autenticazione.
 !t FAL :: Federation Assurance Level, livello di garanzia della federazione.
 I tre livelli **non si sommano**: sono dimensioni indipendenti, scelte in base al rischio. Un forum anonimo può volere un'autenticazione fortissima (che nessuno rubi l'account) senza sapere chi sei.
-!o La Lezione 2 cita la revisione 3 di SP 800-63, la dispensa più recente la revisione 4. Dove differiscono, qui si segue la revisione 4. Se all'orale si nomina la guida, conviene dire anche la revisione.
+!o La Lezione 2 cita la revisione 3 di SP 800-63, la dispensa più recente la revisione 4. Dove differiscono, qui si segue la revisione 4. Quando si cita la guida conviene indicare la revisione.
 ## ial | Dispensa identità, §5 | Verificare una persona: IAL
 Un documento può essere **autentico** ma presentato da un'altra persona. Per questo i controlli sono separati: sul documento, sui dati, sul legame con chi lo presenta.
 | Condizione | Che cosa garantisce |
-| Nessun proofing | non serve sapere chi sei. **Non** si chiama IAL1 |
+| Nessun proofing | non serve sapere chi sei. Non si chiama IAL1 |
 | IAL1 | verifica degli attributi fondamentali e un primo legame con chi si registra |
 | IAL2 | prove e procedure più rigorose |
 | IAL3 | in presenza, con un operatore formato e raccolta biometrica |
 Conservare la scansione di un documento non basta: dice che il documento esiste, non che chi si registra ne sia il titolare. Va previsto anche il caso di chi non ha uno smartphone adatto: un'eccezione concessa al telefono, senza regole, annulla tutta la garanzia.
 ## aal | Dispensa identità, §6 | Provare il controllo: fattori e AAL
-!t Fattore di autenticazione | fattori :: una categoria di prova: qualcosa che **sai** (password), che **hai** (telefono, chiavetta), che **sei** (impronta). Due password sono un fattore solo.
+!t Fattore di autenticazione | fattori :: una categoria di prova: qualcosa che sai (password), che hai (telefono, chiavetta), che sei (impronta). Due password sono un fattore solo.
 | Livello | Che cosa richiede |
 | AAL1 | basta un fattore |
 | AAL2 | due fattori distinti, e deve esistere un'opzione resistente al phishing |
-| AAL3 | prova crittografica resistente al phishing, con una chiave privata che **non si può esportare** |
+| AAL3 | prova crittografica resistente al phishing, con una chiave privata che non si può esportare |
 Nel modello NIST la biometria da sola non è un autenticatore: serve a sbloccare un dispositivo fisico che possiedi.
 !t OTP | One-Time Password :: codice monouso che scade in fretta, ricevuto o generato sul telefono.
 !t Passkey :: credenziale basata su una coppia di chiavi: la privata resta nel dispositivo, il sito conosce solo la pubblica.
@@ -68,7 +68,7 @@ Il codice scade in fretta, ma l'inoltro è più veloce.
 3. Il nome è diverso: la passkey non risponde.
 4. L'attaccante non riceve nulla da inoltrare.
 
-La protezione viene da quel **legame con il sito**, non dal fatto generico di "usare crittografia".
+La protezione viene da quel legame con il sito, non dal fatto generico di "usare crittografia".
 !!
 Le passkey che si copiano tra dispositivi (sincronizzate) possono andare bene per AAL2, **non** per AAL3, perché la chiave può uscire dal dispositivo.
 Quindi "usiamo MFA" è un'informazione insufficiente: quali fattori? con quale protocollo? e come si recupera l'account?
@@ -81,8 +81,8 @@ Quindi "usiamo MFA" è un'informazione insufficiente: quali fattori? con quale p
 | Rifiutare password comuni o già rubate | si confrontano con un elenco |
 | Conservarle con salt e una funzione di hash adatta | se il database esce, le password non sono leggibili |
 !t Password manager :: programma che genera e conserva password diverse per ogni sito, protette da una sola password principale.
-**La sessione.** Dopo il login il sito riconosce il browser grazie a un segreto di sessione. Chi lo ruba entra **senza** password e senza secondo fattore. Per questo si limita la durata, lo si può invalidare e si chiede una nuova prova prima delle operazioni delicate, per esempio cambiare l'email di recupero.
-**Il recupero.** Se si entra con una chiave fisica ma al telefono bastano nome e data di nascita per azzerarla, l'attaccante userà il telefono. Il recupero **è** un percorso di accesso e la sicurezza si misura sul percorso più debole.
+**La sessione.** Dopo il login il sito riconosce il browser grazie a un segreto di sessione. Chi lo ruba entra senza password e senza secondo fattore. Per questo si limita la durata, lo si può invalidare e si chiede una nuova prova prima delle operazioni delicate, per esempio cambiare l'email di recupero.
+**Il recupero.** Se si entra con una chiave fisica ma al telefono bastano nome e data di nascita per azzerarla, l'attaccante userà il telefono. Il recupero è un percorso di accesso e la sicurezza si misura sul percorso più debole.
 ## federazione | Dispensa identità, §8 | Federazione: un altro garantisce per te
 Quando si entra in una rivista scientifica con l'account dell'università, la rivista non conosce la password: si fida dell'università.
 !t Federazione :: accordo per cui un servizio accetta l'autenticazione fatta da un altro.
@@ -92,7 +92,7 @@ Quando si entra in una rivista scientifica con l'account dell'università, la ri
 !t Credential Service Provider :: chi registra le persone e collega gli autenticatori agli account. Attenzione: la sigla CSP indica anche Cloud Service Provider.
 !t Replay :: il riuso abusivo di una prova o di un messaggio già utilizzato.
 !G {"w":820,"h":300,"cap":"Federazione: l'università dice chi sei, la rivista decide che cosa puoi leggere.","nodes":[{"id":"u","t":"Utente","x":110,"y":150},{"id":"i","t":"IdP università","x":420,"y":60,"k":"cls"},{"id":"r","t":"RP rivista","x":700,"y":235,"k":"lit"}],"edges":[{"f":"u","t":"i","l":"si autentica"},{"f":"i","t":"r","l":"asserzione firmata"},{"f":"u","t":"r","l":"chiede l'articolo"}]}
-Il RP controlla l'asserzione: viene da chi dovrebbe? è integra? è destinata **a me**? è ancora valida? è già stata usata? corrisponde alla richiesta in corso? Una firma corretta su un'asserzione destinata a un altro servizio va rifiutata.
+Il RP controlla l'asserzione: viene da chi dovrebbe? è integra? è destinata **a me**? è ancora valida? è già stata usata? corrisponde alla richiesta in corso? Un'asserzione destinata a un altro servizio va rifiutata anche se la firma è corretta.
 | Livello | In più |
 | FAL1 | asserzione firmata, destinatario indicato, protezione dal replay |
 | FAL2 | protezione dall'inserimento di asserzioni altrui, un solo destinatario, accordo preesistente |
@@ -105,13 +105,13 @@ Il vantaggio è avere meno password e regole uniformi. Il prezzo è la dipendenz
 === RBAC
 "I docenti possono modificare i verbali." Semplice, ma **troppo largo**: un docente potrebbe modificare i verbali di tutti.
 === ABAC
-"Può modificare il verbale chi è docente incaricato, **se** l'insegnamento è quello del verbale, **se** il periodo è aperto e **se** la sessione è affidabile." Più preciso, ma richiede dati corretti e aggiornati.
+"Può modificare il verbale chi è docente incaricato, **se** l'insegnamento è quello del verbale, se il periodo è aperto e se la sessione è affidabile." Più preciso, ma richiede dati corretti e aggiornati.
 !!
-**La revoca.** Alle 12 un ricercatore lascia il progetto, ma ha in mano un token valido fino alle 18. Cambiare il registro non raggiunge da solo tutti i servizi: contano durata dei token, copie temporanee, controlli in tempo reale. Una regola completa dice **entro quanto tempo** l'accesso finisce e **come lo si misura**.
+**La revoca.** Alle 12 un ricercatore lascia il progetto, ma ha in mano un token valido fino alle 18. Cambiare il registro non raggiunge da solo tutti i servizi: contano durata dei token, copie temporanee, controlli in tempo reale. Una regola completa dice entro quanto tempo l'accesso finisce e come lo si misura.
 !t Revoca :: la cessazione anticipata di un accesso, di un token, di una chiave o di un certificato. Ha effetto solo quando arriva a chi deve applicarla.
 !t IAM :: Identity and Access Management, l'insieme di processi e sistemi che gestiscono identità, attributi e permessi.
 ## wallet | Dispensa identità, §11 | Wallet e credenziali verificabili
-Nella federazione, ogni volta si passa dall'IdP. Un altro modello mette le attestazioni **in mano alla persona**.
+Nella federazione, ogni volta si passa dall'IdP. Un altro modello mette le attestazioni in mano alla persona.
 !f Tre ruoli
 Issuer :: **Emette** la credenziale. L'università firma: "questa persona è laureata".
 Holder :: **Conserva e presenta** la credenziale dal proprio wallet. Può non essere il soggetto descritto (per esempio un genitore).
@@ -121,12 +121,12 @@ Verifier :: **Controlla** firma, emittente accettato, validità, stato e legame 
 !t Credenziale verificabile :: attestazione firmata digitalmente che il titolare può presentare a chiunque sappia controllarla.
 !t DID :: Decentralized Identifier, un identificatore gestito secondo un metodo pubblico, non per forza con una blockchain. Controllarlo non prova chi sei.
 !t Trust anchor :: il punto di partenza della fiducia, accettato per scelta: per esempio la chiave di un'autorità riconosciuta.
-**Il limite della crittografia.** Una laurea firmata correttamente da un ente sconosciuto è integra ma non prova nulla: manca il motivo per fidarsi dell'emittente. Allo stesso modo, registrare un titolo falso su una blockchain lo rende difficile da modificare, **non lo rende vero**.
+**Il limite della crittografia.** Una laurea firmata correttamente da un ente sconosciuto è integra ma non prova nulla: manca il motivo per fidarsi dell'emittente. Allo stesso modo, registrare un titolo falso su una blockchain lo rende difficile da modificare, non lo rende vero.
 ## macchine | Dispensa identità, §12-14 | Anche le macchine hanno un'identità
 Il sensore **T17** misura temperatura e umidità nel laboratorio L2. Ha una chiave e un certificato. Che cosa si può concludere da un suo messaggio?
-- La firma prova che il messaggio viene da **chi controlla quella chiave**.
-- Che la chiave stia nel sensore giusto, nella stanza giusta, lo dice l'**inventario**, non la crittografia.
-- Che la misura sia **corretta** non lo dice nessuna firma: il sensore può essere guasto o mal tarato.
+- La firma prova che il messaggio viene da chi controlla quella chiave.
+- Che la chiave stia nel sensore giusto, nella stanza giusta, lo dice l'inventario, non la crittografia.
+- Che la misura sia corretta non lo dice nessuna firma: il sensore può essere guasto o mal tarato.
 Il permesso deve essere minimo: T17 può *scrivere* nel proprio flusso, non leggere gli altri né comandare impianti. Quando viene sostituito, la vecchia identità si disattiva; non si riusa la stessa per più sensori, altrimenti in un incidente non si distinguono le fonti.
 !t Onboarding :: la procedura con cui un dispositivo o una persona entra nel sistema: verifica, registrazione, chiavi, permessi.
 Vale lo stesso per i programmi che agiscono per conto di qualcuno: devono avere una **propria** identità e una delega limitata, non la password dell'utente. Nel registro si deve poter leggere chi ha chiesto, chi ha eseguito e con quale autorizzazione. Le deleghe sono il tema del capitolo 7.
@@ -135,7 +135,7 @@ La dispensa propone di misurare quanto sono "sparsi" gli accessi di un account t
 ```
 H = −Σ pᵢ · log₂ pᵢ
 ```
-dove pᵢ è la quota di accessi alla categoria i. Un account che usa sempre una sola risorsa ha H = 0; uno che ne usa quattro in parti uguali ha H = 2. Se H cambia di colpo **qualcosa** è cambiato, ma può essere un docente con un corso nuovo. E un attaccante attento può mantenere H normale. Serve quindi unire il numero al **significato**: ruolo, progetto, tipo di operazione.
+dove pᵢ è la quota di accessi alla categoria i. Un account che usa sempre una sola risorsa ha H = 0; uno che ne usa quattro in parti uguali ha H = 2. Se H cambia di colpo **qualcosa** è cambiato, ma può essere un docente con un corso nuovo. E un attaccante attento può mantenere H normale. Serve quindi unire il numero al significato: ruolo, progetto, tipo di operazione.
 !!
 !x Che cosa è stato davvero dimostrato?
 (1) Un aggressore usa una sessione già aperta da una persona che si era autenticata con passkey: la passkey era inutile? (2) Un sensore autentico comunica 80 °C in una stanza a 22 °C: il certificato dice se è vero? (3) Una credenziale firmata dice "Anna è responsabile di P", ma ha due anni: che cosa controlli? (4) L'accesso deve finire entro cinque minuti dalla fine dell'incarico: quali parti verifichi?

@@ -1,5 +1,5 @@
 # Il WAF: un firewall che legge HTTP | Fonti: Arcieri, Giorno 5 (slide 77-90 e 110)
-~ Correggere un'applicazione richiede tempo, e intanto è esposta. Il WAF si mette davanti e blocca le richieste che sembrano attacchi. È utilissimo, a patto di sapere una cosa: vede la forma della richiesta, non il suo significato. Questo capitolo spiega dove si mette, come decide, come si regola e dove è cieco.
+~ Correggere un'applicazione richiede tempo, e intanto è esposta. Il WAF si mette davanti e blocca le richieste che sembrano attacchi. Vede però la forma della richiesta e non il suo significato. Il capitolo spiega dove si mette, come decide, come si regola e che cosa non può vedere.
 ## che-cose | Giorno 5, slide 78-80 | Che cosa vede in più di un firewall
 | | Firewall di rete | WAF |
 | Guarda | indirizzi, porte, stato | indirizzo della pagina, parametri, cookie, corpo |
@@ -15,7 +15,7 @@ Di lato :: Osserva una copia. Non blocca, utile per imparare.
 !t ModSecurity :: motore WAF a codice aperto, usato come modulo di server web.
 !t API Gateway :: ingresso unico per le API: verifica identità, quote, instradamento. Non sostituisce il WAF né il codice sicuro.
 !t RASP :: Runtime Application Self-Protection, protezione che gira dentro l'applicazione stessa.
-**Condizione necessaria**: il WAF deve stare dove il traffico è **in chiaro**. Se TLS viene aperto dopo di lui, non può leggere nulla.
+Il WAF deve stare dove il traffico è in chiaro. Se TLS viene aperto dopo di lui, non può leggere nulla.
 ## crs | Giorno 5, slide 81-82 | Come decide: regole e punteggio
 !t CRS | OWASP Core Rule Set :: raccolta aperta di regole generiche per riconoscere gli attacchi web, per ModSecurity e WAF compatibili. Linea corrente: CRS 4.
 !t Anomaly scoring | punteggio di anomalia :: ogni regola che scatta aggiunge punti; si blocca solo se la somma supera una soglia.
@@ -36,9 +36,9 @@ Una soglia bassa blocca clienti veri; una alta fa passare attacchi. Il compromes
 ## tuning | Giorno 5, slide 83 | Regolarlo senza fermare il lavoro
 1. **Osservare**: si parte in sola registrazione.
 2. **Capire**: quale campo, su quale pagina, fa scattare la regola?
-3. **Escludere in modo preciso**: quel campo, quella pagina, quella regola.
+3. Escludere in modo preciso: quel campo, quella pagina, quella regola.
 4. **Riprovare**: attacchi noti ancora bloccati, uso normale ancora permesso.
-"Disattiva la regola perché rompe l'applicazione" equivale ad aprire tutto sul firewall.
+"Disattiva la regola perché rompe l'applicazione" è l'equivalente di aprire tutto sul firewall. Si restringe l'eccezione al parametro e al percorso che la richiedono.
 ## virtual-patching | Giorno 5, slide 84 | Virtual patching: guadagnare tempo
 !t Virtual patching :: regola del WAF che blocca lo sfruttamento di una vulnerabilità precisa in attesa della correzione vera.
 !f Il ciclo completo
@@ -48,7 +48,7 @@ Osserva :: Qualcuno la aggira? Blocca clienti veri?
 Correzione vera :: Si sistema il codice.
 Rimozione :: La regola si toglie.
 !!
-È una **misura temporanea**: deve avere proprietario, scadenza e collegamento alla correzione. Senza scadenza diventa un debito permanente.
+È una **misura temporanea**: deve avere proprietario, scadenza e collegamento alla correzione. Senza scadenza, di solito resta per sempre.
 ## cieco | Giorno 5, slide 85-90 | Dove il WAF è cieco
 `GET /fatture/1053` è una richiesta **perfettamente normale**. Solo il backend sa se quella fattura è tua.
 | Problema | Il WAF aiuta? | Perché |
@@ -69,10 +69,10 @@ Un utente autenticato cambia l'identificatore nell'URL e apre il documento di un
 Gli eventi del WAF valgono di più se uniti ai registri dell'applicazione tramite un **identificatore di richiesta** comune. Mai registrare password, token o cookie.
 ## iptables | Giorno 5, slide 110 | Un esempio reale di regole di rete
 !t iptables :: strumento Linux per scrivere regole di firewall.
-La lezione chiude con regole `iptables` da saper leggere.
+Le slide chiudono con regole `iptables` da saper leggere.
 | Pezzo | Significato |
-| `-A INPUT` | aggiungi una regola per ciò che arriva **a questa** macchina |
-| `-A FORWARD` | per ciò che **attraversa** la macchina |
+| `-A INPUT` | aggiungi una regola per ciò che arriva a questa macchina |
+| `-A FORWARD` | per ciò che attraversa la macchina |
 | `-t nat -A PREROUTING` | per cambiare destinazione prima di instradare |
 | `-p tcp` | protocollo |
 | `-s` / `-d` | sorgente / destinazione |

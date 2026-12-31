@@ -1,5 +1,5 @@
 # Il fattore umano e i test autorizzati | Fonti: Arcieri, Giorno 12
-~ Barriere, badge e telecamere sono pronti. Funzionano davvero, quando qualcuno arriva con una divisa e dice "è urgente"? Il capitolo risponde in tre passi: come si prova una difesa senza fare danni, come si resiste alla pressione di una persona, e quali limiti pone la legge ai controlli. In fondo c'è un piccolo gioiello crittografico: come far vedere un filmato solo al magistrato.
+~ Barriere, badge e telecamere sono pronti. Funzionano davvero, quando qualcuno arriva con una divisa e dice "è urgente"? Il capitolo risponde in tre passi: come si prova una difesa senza fare danni, come si resiste alla pressione di una persona, e quali limiti pone la legge ai controlli. L'ultima parte mostra un protocollo crittografico della dispensa per far vedere un filmato solo al magistrato.
 ## test | Giorno 12, slide 5-18 | Provare una difesa, con il permesso
 "Una barriera non verificata è un controllo ipotetico; un test non autorizzato è un problema legale."
 !k Quattro parole diverse
@@ -35,7 +35,7 @@ Urgenza :: "Se non entro ora si ferma tutto."
 Familiarità :: "Ci siamo visti la settimana scorsa."
 Cortesia :: Nessuno vuole chiudere la porta in faccia.
 !!
-**La regola**: non si giudica se la storia è *credibile*, si verifica se è *vera*, da un **canale indipendente**. Mai chiamare il numero dato da chi chiede di entrare.
+**La regola**: non si giudica se la storia è *credibile*, si verifica se è *vera*, da un canale indipendente. Mai chiamare il numero dato da chi chiede di entrare.
 !f Quando non torna qualcosa: V.E.R.I.F.Y.
 Verifica :: La richiesta, senza credere né accusare.
 Escalation :: Al referente giusto.
@@ -45,11 +45,11 @@ Fissa :: Dove e per quanto può stare.
 Yield :: Fermati, se non torna.
 !!
 La sigla è un aiuto per la memoria, non uno standard.
-"Posso vedere il suo badge?" deve essere una frase normale. Se la persona diventa aggressiva, non si affronta: si chiama la sicurezza. E **chi verifica va premiato**, non rimproverato per il tempo perso.
+"Posso vedere il suo badge?" deve essere una frase normale. Se la persona diventa aggressiva, non si affronta: si chiama la sicurezza. E chi verifica va premiato, non rimproverato per il tempo perso.
 !x Il tecnico urgente (slide 87)
 Si presenta il tecnico del condizionamento. Conosce il nome del responsabile. Dice che il fermo è imminente. Nel sistema non c'è l'ordine di lavoro.
 !s
-Resta in zona controllata. Si chiama il responsabile **dalla rubrica aziendale**. Nessun accesso fino alla conferma. Se qualcosa è strano, si registra. L'urgenza rende le eccezioni **più** controllate, non meno.
+Resta in zona controllata. Si chiama il responsabile **dalla rubrica aziendale**. Nessun accesso fino alla conferma. Se qualcosa è strano, si registra. L'urgenza rende le eccezioni più controllate, non meno.
 !!
 ## visitatori | Giorno 12, slide 33-50 | Un privilegio che scade
 L'accesso temporaneo è un privilegio temporaneo.
@@ -70,11 +70,11 @@ Quattro segnali da mandare al SIEM: tentativi ripetuti su una zona vietata, badg
 Immagini, orari di accesso e registri dei visitatori sono **dati personali**.
 !t Statuto dei lavoratori | art. 4 :: legge 300 del 1970. L'articolo 4 regola gli strumenti da cui può derivare un controllo a distanza dei lavoratori.
 | Comma | In parole semplici |
-| 1 | telecamere e simili solo per esigenze organizzative, sicurezza o patrimonio, con **accordo sindacale** o autorizzazione dell'Ispettorato |
+| 1 | telecamere e simili solo per esigenze organizzative, sicurezza o patrimonio, con accordo sindacale o autorizzazione dell'Ispettorato |
 | 2 | la procedura del comma 1 non serve per gli strumenti di lavoro e per la registrazione di accessi e presenze |
-| 3 | i dati si possono usare solo se il lavoratore è stato **informato** e nel rispetto della privacy |
+| 3 | i dati si possono usare solo se il lavoratore è stato informato e nel rispetto della privacy |
 Il comma 2 non significa "nessuna regola": il GDPR vale comunque.
-**Quanto tenere i video?** Non c'è una durata generale. Spesso bastano pochi giorni; oltre 72 ore la motivazione deve essere più solida, e anche le 72 ore vanno motivate. La domanda non è "quanto possiamo?" ma "perché ci serve?". "C'è spazio sul disco" non è un motivo.
+**Quanto tenere i video?** Non c'è una durata generale. Spesso bastano pochi giorni; oltre 72 ore la motivazione deve essere più solida, e anche le 72 ore vanno motivate. La durata si giustifica con lo scopo; lo spazio disponibile sul disco non è una giustificazione.
 **Biometria dei lavoratori.** Il consenso di solito non basta, perché tra datore e dipendente non c'è parità. Una fotografia non è di per sé un dato biometrico: lo diventa quando è trattata per identificare qualcuno in modo univoco.
 !x Due proposte della direzione (slide 89-90)
 A. Video conservati 30 giorni "perché c'è spazio"; una telecamera inquadra anche gli uffici. B. Impronta digitale per tutti, per evitare che ci si presti il badge.
@@ -84,7 +84,7 @@ B: il problema è reale, ma non dimostra che serva la biometria. Prima si provan
 !!
 ## filmati | Giorno 12, slide 61-64 | I filmati e il magistrato
 **Il problema.** Le telecamere archiviano filmati cifrati. Un magistrato chiede un certo intervallo. Solo lui deve vederlo in chiaro: né chi gestisce le telecamere, né chi gestisce l'archivio, né chi gestisce le chiavi.
-La soluzione usa un'operazione sola.
+La soluzione usa solo lo XOR.
 !t XOR | OR esclusivo :: operazione tra due bit: vale 1 se sono diversi, 0 se sono uguali. Si scrive ⊕ (nel codice `^`).
 | A | B | A AND B | A OR B | A XOR B |
 | 0 | 0 | 0 | 0 | 0 |
@@ -101,7 +101,7 @@ Se K è una sequenza di bit imprevedibile lunga quanto il filmato F, allora F �
 !f Il protocollo, passo per passo
 Archivio :: Ha **F ⊕ K**. Non conosce K.
 Chiavi :: Il gestore delle chiavi crea una seconda chiave **K'**, solo per l'intervallo richiesto.
-Doppia cifra :: Dà K' all'archivio, che calcola **F ⊕ K ⊕ K'**.
+Doppia cifra :: Dà K' all'archivio, che calcola F ⊕ K ⊕ K'.
 Magistrato :: Riceve dal gestore delle chiavi **K ⊕ K'**.
 Apertura :: (F ⊕ K ⊕ K') ⊕ (K ⊕ K') = **F**.
 !!

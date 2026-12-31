@@ -1,5 +1,5 @@
 # Incidenti, prima parte: riconoscere e decidere | Fonti: Arcieri, Giorno 6
-~ Le difese possono fallire. Il capitolo 19 ha mostrato chi guarda i segnali; qui si vede come un segnale diventa la dichiarazione di un incidente. Il percorso è sempre lo stesso: osservare, verificare, collegare, decidere, scrivere, avvisare chi di dovere. Non si ferma ancora l'attacco: quello è il capitolo 23.
+~ Le difese possono fallire. Il capitolo 19 ha mostrato chi guarda i segnali; questo spiega come un segnale diventa la dichiarazione di un incidente. Il percorso è sempre lo stesso: osservare, verificare, collegare, decidere, scrivere, avvisare chi di dovere. Non si ferma ancora l'attacco: quello è il capitolo 23.
 ## parole | Giorno 6, slide 4-11 | Sei parole da non confondere
 **Assumption of breach** non significa "siamo già compromessi". Significa progettare sapendo che la prevenzione può fallire, e preparare prima strumenti, ruoli e procedure.
 !t Assumption of breach :: principio di pianificazione: ci si prepara come se prima o poi una difesa verrà superata.
@@ -12,7 +12,7 @@ Guasto :: Un disco rotto. Problema informatico, non per forza di sicurezza.
 Incidente :: Compromette, o minaccia seriamente, dati, servizi o regole. Serve una risposta coordinata.
 Crisi :: L'incidente è così grande che decide la direzione.
 !!
-**Il data breach non è solo furto.** Riguarda tutta la triade CIA:
+Il data breach non è solo furto. Riguarda tutta la triade CIA:
 - riservatezza: un file inviato alla persona sbagliata
 - integrità: coordinate bancarie modificate
 - disponibilità: un ransomware rende illeggibili i dati personali, anche senza rubarli
@@ -46,14 +46,14 @@ Detect :: Trovare e analizzare.
 Respond :: Gestire, comunicare, contenere.
 Recover :: Ripristinare in modo controllato.
 !!
-Le prime tre sono la **preparazione**; le ultime tre sono la **risposta vera e propria**. Il miglioramento non è una fase finale: alimenta tutte le altre.
+Le prime tre sono la **preparazione**; le ultime tre sono la risposta vera e propria. Il miglioramento non è una fase finale: alimenta tutte le altre.
 | Vecchio modello (2012) | Oggi |
 | Preparazione | Govern, Identify, Protect |
 | Rilevazione e analisi | Detect, e in parte Respond |
 | Contenimento ed eradicazione | Respond |
 | Ripristino | Recover |
 | Attività dopo l'incidente | miglioramento continuo |
-Il vecchio ciclo si può usare per spiegarsi, ma all'orale va detto che **non è più il riferimento corrente**.
+Il vecchio ciclo si può ancora usare per spiegare le fasi, precisando che non è più il riferimento corrente.
 **ISO/IEC 27035** è la famiglia ISO sullo stesso tema. Cinque momenti: pianificare e prepararsi, rilevare e segnalare, valutare e decidere, rispondere, imparare.
 !t ISO/IEC 27035 :: famiglia di norme ISO sulla gestione degli incidenti di sicurezza.
 ## documenti | Giorno 6, slide 21-23 | Che cosa deve esistere prima
@@ -67,7 +67,7 @@ Checklist :: Un promemoria sotto stress. "Abbiamo scritto orario e responsabile?
 ## ruoli | Giorno 6, slide 25-37 | Chi fa che cosa
 !t CSIRT | CERT :: Computer Security Incident Response Team, la squadra che gestisce e coordina gli incidenti. *CERT* è il nome storico, usato quasi come sinonimo.
 !t NOC :: Network Operations Center, chi tiene in funzione la rete: disponibilità e prestazioni.
-Il SOC **vede**, il CSIRT **coordina la risposta**, il NOC **tiene acceso**. I confini cambiano da azienda ad azienda.
+Il SOC rileva, il CSIRT coordina la risposta, il NOC mantiene i servizi in funzione. I confini cambiano da azienda ad azienda.
 !k La squadra dell'incidente
 Incident Commander :: Coordina, decide le priorità, assegna. Non deve essere il più tecnico.
 Responsabile tecnico :: Guida l'indagine.
@@ -133,42 +133,42 @@ Fin dove? :: Altri computer? L'OT?
 E allora? :: Quale servizio, quali obblighi.
 !!
 !t Scoping | scope :: stabilire l'estensione di un incidente: quali account, sistemi e dati sono coinvolti.
-**Un falso negativo non si vede nel triage**: se non c'è l'allarme non c'è niente da esaminare. Si scopre dopo, per esempio cercando attivamente.
+Un falso negativo non si vede nel triage: se non c'è l'allarme non c'è niente da esaminare. Si scopre dopo, per esempio cercando attivamente.
 **Lo stesso allarme cambia peso** secondo il bersaglio: un PC di prova isolato, il server che gestisce le identità, la postazione che programma i PLC. Qui servono l'inventario (capitolo 18) e le vulnerabilità (capitolo 17).
 ## gravita | Giorno 6, slide 72-83 | Gravità e priorità
 !t Severità | gravità :: quanto è serio un incidente: danno, estensione, dati, sicurezza delle persone.
 !t Priorità :: in che ordine si interviene. Tiene conto anche dell'urgenza e di quanto si può ancora fermare.
 | Livello | Quando | Chi |
-| **P1** critico | azienda o impianti compromessi, attacco diffuso, pericolo per le persone | crisi, subito |
-| **P2** alto | sistemi importanti o privilegi elevati, ma contenibile | CSIRT, urgente |
-| **P3** medio | un solo computer o utente | in orario |
-| **P4** basso | violazione minore | ticket |
-P1-P4 **non sono uno standard**: ogni organizzazione definisce i propri criteri e tempi.
+| P1 critico | azienda o impianti compromessi, attacco diffuso, pericolo per le persone | crisi, subito |
+| P2 alto | sistemi importanti o privilegi elevati, ma contenibile | CSIRT, urgente |
+| P3 medio | un solo computer o utente | in orario |
+| P4 basso | violazione minore | ticket |
+P1-P4 non sono uno standard: ogni organizzazione definisce i propri criteri e tempi.
 !x Che livello dai? (slide 82)
 A. Malware bloccato su un PC di prova isolato.
 B. Account del direttore finanziario rubato, token ancora valido.
 C. Ransomware su 3 PC, si sta diffondendo.
 D. Connessione remota non autorizzata a una postazione OT; la linea funziona.
 !s
-A: P4 o P3. B: P2, può diventare P1; revocare il token è urgente. C: P1 o P2, il tempo è critico. D: possibile P1, da gestire con chi conduce l'impianto. Il numero da solo non basta: va motivato.
+A: P4 o P3. B: P2, può diventare P1; revocare il token è urgente. C: P1 o P2, il tempo è critico. D: possibile P1, da gestire con chi conduce l'impianto. A ogni livello va aggiunta la motivazione.
 !!
 !t MTTC :: Mean Time to Contain, tempo medio per contenere.
 !t SLA | SLO :: SLA è un impegno contrattuale sul livello di servizio; SLO è l'obiettivo misurabile, spesso interno.
-**MTTR è ambiguo**: può voler dire rispondere, rimediare, ripristinare o risolvere. Va sempre dichiarato quale. E se una misura diventa l'obiettivo si guasta: chiudere in fretta fa scendere il tempo medio e fa riaprire i casi.
+**MTTR è ambiguo**: può voler dire rispondere, rimediare, ripristinare o risolvere. Va sempre dichiarato quale. Inoltre, usata come obiettivo, la misura si altera: chiudere in fretta fa scendere il tempo medio e fa riaprire i casi.
 ## legge | Giorno 6, slide 84-92 | Gli orologi della legge
 | | GDPR | NIS2 |
 | Domanda | sono coinvolti dati personali? | siamo soggetti, e l'incidente è significativo? |
 | Entro 24 ore | | preallarme |
 | Entro 72 ore | notifica all'autorità | notifica con prima valutazione |
 | Entro 1 mese | | relazione finale |
-| Alle persone | se il rischio per loro è **elevato** (art. 34) | |
-**Da quando partono le 72 ore del GDPR?** Non dal primo allarme: da quando si ha un **ragionevole grado di certezza** che dei dati personali sono stati compromessi. La notifica si può completare a tappe. Non serve se è improbabile un rischio per le persone.
+| Alle persone | se il rischio per loro è elevato (art. 34) | |
+Da quando partono le 72 ore del GDPR? Non dal primo allarme: da quando si ha un ragionevole grado di certezza che dei dati personali sono stati compromessi. La notifica si può completare a tappe. Non serve se è improbabile un rischio per le persone.
 Lo stesso ransomware può attivare **entrambe** le norme, con destinatari diversi.
 !t Titolare del trattamento | responsabile del trattamento :: nel GDPR il titolare decide perché e come si trattano i dati; il responsabile li tratta per suo conto, e deve avvisarlo subito di una violazione.
 !t Decision log :: registro delle decisioni: ora, decisione, motivo, chi l'ha approvata.
 | Ora | Decisione | Motivo | Chi |
 | 03:14 | isolare il jump host | evita che si sposti | Incident Commander |
-| 03:18 | **non** spegnere l'HMI | sicurezza delle persone | con il responsabile di stabilimento |
+| 03:18 | non spegnere l'HMI | sicurezza delle persone | con il responsabile di stabilimento |
 | 03:24 | revocare i token del fornitore | sessione sospetta attiva | responsabile identità |
 | 03:35 | avvisare legale e DPO | possibili dati personali | Incident Commander |
 ## notte | Giorno 6, slide 93-101 | Laboratorio: una notte in Meccanica Avanzata

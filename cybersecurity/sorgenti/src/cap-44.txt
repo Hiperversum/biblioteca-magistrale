@@ -1,0 +1,223 @@
+# Hyperledger Fabric dal vivo | Fonti: repository BChainGenerator (F. Arcieri), prove eseguite sulla rete del laboratorio il 31 dicembre 2026
+~ Il capitolo precedente spiega che cos'è una blockchain. Qui se ne accende una: la rete Hyperledger Fabric 2.5.15 che il professore distribuisce con il progetto BChainGenerator. Si scrive un dato, si cerca il blocco in cui è finito, si ricalcola a mano la catena degli hash e poi si prova a romperla, con una sola firma, con un nodo spento e con una chiamata senza credenziali. Gli output riportati sono quelli ottenuti davvero, accorciati dove indicato con i puntini.
+## pezzi | README di BChainGenerator | I pezzi della rete
+!t Hyperledger Fabric :: piattaforma per blockchain *permissioned* tra organizzazioni. Il laboratorio usa la versione 2.5.15.
+!t Peer | orderer | canale :: *Peer*: nodo che conserva il ledger ed esegue il chaincode. *Orderer*: nodo che mette in ordine le transazioni e forma i blocchi. *Canale*: gruppo di partecipanti che condivide un ledger, separato dagli altri canali.
+!t Membership Service Provider | MSP di Fabric :: l'elenco delle CA e dei certificati che una rete Fabric riconosce per ogni organizzazione. `Org1MSP` è l'identità collettiva della prima organizzazione.
+!t World state :: l'ultimo valore di ogni chiave, conservato a parte per leggerlo in fretta. La catena dei blocchi conserva invece tutta la storia.
+La rete del laboratorio ha due organizzazioni con un peer ciascuna, un orderer e un canale che si chiama `kvdevel`. Lo decide il file `generatore.json`:
+```
+"num-of-orgs": 2,
+"num-of-orderers": 1,
+"num-of-peers-per-org": 1,
+"channelid": "kvdevel",
+"chaincode": "fabcar",
+"base-port": 7050
+```
+!G {"w":980,"h":420,"cap":"La rete del laboratorio. Le due copie del ledger appartengono a organizzazioni diverse.","nodes":[{"id":"c","t":"Client o API","x":130,"y":210},{"id":"p1","t":"Peer Org1","x":480,"y":80,"k":"cls"},{"id":"p2","t":"Peer Org2","x":480,"y":340,"k":"cls"},{"id":"o","t":"Orderer","x":480,"y":210,"k":"lit"},{"id":"l1","t":"Ledger, copia 1","x":850,"y":80},{"id":"l2","t":"Ledger, copia 2","x":850,"y":340}],"edges":[{"f":"c","t":"p1","l":"1 proposta","s":1},{"f":"c","t":"p2","l":"1 proposta","s":1},{"f":"c","t":"o","l":"2 firme raccolte","s":2},{"f":"o","t":"p1","l":"3 blocco","s":3},{"f":"o","t":"p2","l":"3 blocco","s":3},{"f":"p1","t":"l1","l":"4 scrive","s":4},{"f":"p2","t":"l2","l":"4 scrive","s":4}]}
+!t Endorsement | endorsement policy | approvazione :: firma che un peer mette sul risultato di una transazione dopo averla simulata. La *endorsement policy* dice quali organizzazioni devono firmare. In questa rete serve la maggioranza, quindi entrambe.
+!f Che cosa succede quando si scrive un valore
+Proposta :: Il client firma la richiesta e la manda ai peer delle due organizzazioni.
+Simulazione :: Ogni peer esegue il chaincode senza scrivere nulla, annota quali chiavi ha letto e quali scriverebbe, e firma il risultato.
+Raccolta :: Il client mette insieme le firme e invia la transazione all'orderer.
+Ordine :: L'orderer mette la transazione in fila con le altre e forma un blocco. Non ne valuta il contenuto.
+Verifica :: Ogni peer controlla che le firme bastino e che le chiavi lette non siano cambiate nel frattempo.
+Scrittura :: Il blocco entra nel ledger in ogni caso. Se la verifica è riuscita, si aggiorna anche il world state; altrimenti la transazione resta nel blocco segnata come non valida.
+!!
+## avvio | README di BChainGenerator | Accendere la rete
+Servono Linux, Docker e l'immagine del corso `francoarcieri/dcssf:07.05`. L'immagine è grande: circa 16 GB da scaricare e 45 GB una volta aperta.
+```
+docker run --rm -it --net host --volume "$PWD":/vapps \
+  --user "$(id -u):$(id -g)" -v "$(pwd)":/app -w /app \
+  francoarcieri/dcssf:07.05 \
+  /bin/bash -c "guile -c '(load-compiled \"generabc.go\")(main)'"
+./create_network.sh
+./generate-channel-artifacts.sh
+for i in host*up.sh; do ./$i; done
+./join-channel.sh
+./deploy-chaincode.sh
+```
+| Comando | Che cosa produce |
+| `guile … generabc.go` | certificati di ogni organizzazione e file di configurazione |
+| `create_network.sh` | la rete Docker `kvdevel` |
+| `generate-channel-artifacts.sh` | il primo blocco del canale, `kvdevel.block` |
+| `host1up.sh`, `host2up.sh` | i container di orderer, peer e strumenti |
+| `join-channel.sh` | i due peer entrano nel canale |
+| `deploy-chaincode.sh` | il chaincode installato, approvato dalle due organizzazioni e attivato |
+Alla fine `deploy-chaincode.sh` deve stampare una riga come questa. Finché non compare, l'API non funziona, anche se i container sono accesi:
+```
+Version: 1.0, Sequence: 1, ... Approvals: [Org1MSP: true, Org2MSP: true]
+```
+!t Versione e sequenza del chaincode | ciclo di vita del chaincode :: per attivare un programma in Fabric ogni organizzazione lo installa sul proprio peer e approva la stessa definizione; poi una lo conferma sul canale. Nessuna può sostituirlo da sola. Il numero di *sequenza* cresce a ogni nuova definizione.
+!n Problemi incontrati e rimedi
+**"No such image: hyperledger/fabric-ccenv:2.5"** durante l'installazione del chaincode. Lo script scarica le immagini con il nome `2.5.15`, il peer le cerca come `2.5`. Basta aggiungere il secondo nome:
+```
+docker tag hyperledger/fabric-ccenv:2.5.15 hyperledger/fabric-ccenv:2.5
+docker tag hyperledger/fabric-baseos:2.5.15 hyperledger/fabric-baseos:2.5
+```
+Il chaincode non si impacchetta senza Internet. Le dipendenze sono già nella cartella `vendor`: si usa `docker exec -e GOFLAGS=-mod=vendor cli_org1 peer lifecycle chaincode package …`.
+**`clean-all.sh` cancella più di quanto sembra.** Contiene `docker rm -f $(docker ps -aq)`, che elimina tutti i container del computer, anche quelli di altri progetti, e `docker volume prune -f`. Va usato solo su una macchina dedicata, oppure si toglie quella riga.
+**Dopo un riavvio del PC** la rete non si rigenera: si rilanciano gli script `host*up.sh` e `join-channel.sh`.
+!!
+## scrivere | README e prove eseguite | Scrivere, leggere, cancellare
+!t Chiave composta :: chiave fatta di più pezzi in ordine, per esempio `fiat` e `lancia`. Permette di cercare tutto ciò che comincia con `fiat`.
+L'API riceve un oggetto JSON con un comando. `class` funziona come un cassetto, `key` è l'etichetta in più parti, `value` è il contenuto.
+```
+$ curl -s http://127.0.0.1:32456/api -H 'Content-Type: application/json' \
+  -d '{"cmd":"AddKV","class":"AUTO","key":["fiat","lancia"],
+       "value":{"k":"fedra","cil":2300}}'
+{"success":true,"message":"Ok","answer":true}
+```
+| Comando | Che cosa fa |
+| `AddKV` | aggiunge o sostituisce un valore |
+| `GetKV` | legge il valore corrente |
+| `DelKV` | cancella il valore corrente |
+| `GetKeys`, `GetNumKeys` | elenca o conta le chiavi che iniziano in un certo modo |
+| `GetKeyHistory` | mostra tutta la storia della chiave, dalla più recente |
+| `GetClasses` | elenca le classi |
+Dopo una scrittura con cilindrata 2300, una con 2400 e una cancellazione, `GetKV` risponde `false`, mentre la storia contiene ancora tutto:
+```
+$ ... -d '{"cmd":"GetKeyHistory","class":"AUTO","key":["fiat","lancia"]}'
+[{"isDelete":true,  "timestamp":"2026-12-31T15:01:10.93Z", "txId":"f8e7f9d7…", "data":""},
+ {"isDelete":false, "timestamp":"2026-12-31T15:01:10.90Z", "txId":"1bee4eb8…", "data":"…2400…"},
+ {"isDelete":false, "timestamp":"2026-12-31T15:00:44.69Z", "txId":"f45e329a…", "data":"…2300…"}]
+```
+La cancellazione ha aggiunto un evento. Il valore precedente è sparito dal world state ed è rimasto nella catena.
+!x Un errore facile nel codice che chiama l'API
+Con un comando incompleto l'API risponde `{"success":true,"message":"Ok","answer":false}`. Un programma controlla solo `success`. Che cosa succede?
+!s
+Crede che la scrittura sia riuscita e non lo è. `success` dice che l'API ha risposto, `answer` dice se la blockchain ha accettato. La stessa risposta arriva quando un peer è spento. Il programma deve controllare `answer` e trattare `false` come errore.
+!!
+## blocco | Prove eseguite | Dentro un blocco
+Con gli strumenti di Fabric si estrae un blocco e lo si converte in JSON:
+```
+docker exec cli_org1 bash -c "
+  peer channel fetch 12 /tmp/b12.block -c kvdevel -o orderer.kvdevel.com:7050 \
+    --tls --cafile \$CA_ORDERER
+  configtxlator proto_decode --type common.Block --input /tmp/b12.block" > b12.json
+```
+L'intestazione di tre blocchi consecutivi:
+| Blocco | `previous_hash` | `data_hash` |
+| 11 | `nh/qhWl4JMjd…` | `ksvYtCYezBME…` |
+| 12 | `8LIrMmYdxkY7…` | `51ALH1se+LZj…` |
+| 13 | `BaW4PwYD/Xa/…` | `rWqQnixAKulO…` |
+Dentro la transazione del blocco 13 c'è ciò che i peer hanno firmato, cioè l'elenco delle letture e delle scritture:
+```
+"reads":  [{"key": "…_CLASSES_…ALERT", "version": {"block_num":"12","tx_num":"0"}}],
+"writes": [{"is_delete": false, "key": "…ALERT…tentativi_login…000002",
+            "value": "eyJjbGFzcyI6IkFMRVJUIiwia2V5Ijpb…"}]
+```
+!t Read-write set | MVCC :: elenco delle chiavi lette (con la loro versione) e scritte da una transazione. Al momento di scrivere il peer controlla che le versioni lette siano ancora le ultime; se un'altra transazione le ha cambiate, quella in esame viene scartata con `MVCC_READ_CONFLICT`. MVCC significa *Multi-Version Concurrency Control*.
+Il valore è in Base64, quindi si legge senza alcuna chiave. Chi fa parte del canale vede tutto. Un dato riservato va cifrato prima, oppure lasciato fuori.
+### Rifare i conti a mano
+In Fabric l'hash di un blocco è lo SHA-256 della sua intestazione (numero, hash precedente, hash dei dati) codificata in ASN.1 DER. Bastano poche righe di Python per ricalcolarlo:
+```python
+def der(tag, corpo): return bytes([tag, len(corpo)]) + corpo   # corpi sotto 128 byte
+def intero(n): return der(2, n.to_bytes(n.bit_length() // 8 + 1, "big"))
+
+intestazione = der(0x30, intero(numero) + der(4, precedente) + der(4, dati))
+print(base64.b64encode(hashlib.sha256(intestazione).digest()).decode())
+```
+```
+$ python3 verifica_catena.py b11.json b12.json b13.json
+blocco 11: hash 8LIrMmYdxkY7eqt3hA0Wxlx04UjVjHGG9z9UsGVFmwc=
+  collegamento OK
+blocco 12: hash BaW4PwYD/Xa/ZQh4RuMPlQ4cf9RuiXB2YzZPLtTFWVU=
+  collegamento OK
+blocco 13: hash 03/e94VXK8T1Tfjtf6bCrpbTnqEVYrGzoakpa0hh5us=
+```
+Cambiando un solo carattere di `data_hash` nella copia del blocco 12:
+```
+blocco 12: hash aedn/XsXiLounhiud2ZacZF5zGBNPWkve30mflIB0xI=
+  collegamento ROTTO
+```
+Il programma completo è nella cartella [progetto-esempio](https://github.com/Hiperversum/biblioteca-magistrale/tree/main/cybersecurity/progetto-esempio) di questo libro.
+## rompere | Prove eseguite | Provare a romperla
+### Una sola organizzazione firma
+Org1 vuole scrivere senza chiedere a Org2. Manda la proposta solo al proprio peer e poi all'orderer:
+```
+txid [322744cb…] committed with status (ENDORSEMENT_POLICY_FAILURE)
+Error: transaction invalidated with status (ENDORSEMENT_POLICY_FAILURE)
+```
+La parola *committed* può ingannare: la transazione è finita in un blocco, segnata come non valida, e il world state non è cambiato. Resta la prova che qualcuno ci ha provato. Con le firme delle due organizzazioni la stessa richiesta dà `status (VALID)`.
+### Un peer è spento
+Con il peer di Org2 fermo:
+| Operazione | Risultato |
+| lettura da Org1 | funziona, la copia è locale |
+| scrittura | rifiutata: manca una delle due firme |
+| scrittura tramite l'API | `{"success":true,…,"answer":false}` |
+| dopo la riaccensione | il peer recupera i blocchi mancanti e i due hash finali coincidono |
+Con due organizzazioni la maggioranza è due, quindi basta un nodo fermo per bloccare le scritture. Con tre organizzazioni la maggioranza resta due e il sistema tollera un'assenza.
+### Una chiamata senza credenziali
+Il README dice che le operazioni passano da un controllo JWT. Il file `newarch-utils.scm` del pacchetto distribuito contiene però questo:
+```
+(define-public (CheckJwtToken pbuf secret command-requested)
+  (values #t "Admin")
+)
+```
+La funzione risponde sempre "autorizzato, utente Admin". Il controllo vero c'è, ma è commentato. La configurazione inoltre mette l'API in ascolto su `0.0.0.0`, cioè su tutte le interfacce. Chiunque raggiunga la porta 32456 può scrivere e cancellare:
+```
+$ curl -s http://127.0.0.1:32456/api -H 'Content-Type: application/json' \
+  -d '{"cmd":"DelKV","class":"AUTO","key":["fiat","lancia"]}'
+{"success":true,"message":"Ok","answer":{"result":true,"txid":"f8e7f9d7…"}}
+```
+Per un laboratorio locale è una scelta comprensibile. In un progetto è il primo punto da correggere: la blockchain accetta la richiesta perché l'API la firma con il certificato dell'amministratore, e nella storia risulterà che è stato lui.
+!x Dove si interviene?
+Quali due modifiche chiudono questo accesso, senza toccare la blockchain?
+!s
+La prima è mettere l'API in ascolto solo su `127.0.0.1`. La seconda è una regola che rifiuta le chiamate prive di un segreto noto soltanto all'applicazione. Il capitolo 46 le applica entrambe. La soluzione completa sarebbe un'identità Fabric diversa per ogni utente, così la firma nel blocco indicherebbe la persona.
+!!
+## chaincode | Prove eseguite | Mettere le regole nel chaincode
+Il chaincode `fabcar` del laboratorio è un archivio generico: accetta qualunque valore su qualunque chiave. Le regole del processo restano fuori, nell'applicazione, e chi la aggira scrive ciò che vuole. Un chaincode dedicato le porta dentro. Questo gestisce il passaggio di mano di un campione di laboratorio:
+```go
+var regole = map[string][2]string{      // stato: {stato precedente, chi può}
+    "PRELEVATO":  {"", "Org1MSP"},
+    "IN_VIAGGIO": {"PRELEVATO", "Org1MSP"},
+    "CONSEGNATO": {"IN_VIAGGIO", "Org2MSP"},
+}
+
+func (c *Contratto) Registra(ctx contractapi.TransactionContextInterface,
+                             campione string, stato string) (*Passaggio, error) {
+    regola, esiste := regole[stato]
+    if !esiste { return nil, fmt.Errorf("stato %s sconosciuto", stato) }
+
+    org, err := ctx.GetClientIdentity().GetMSPID()   // dal certificato, non da un campo
+    if err != nil { return nil, err }
+    if org != regola[1] {
+        return nil, fmt.Errorf("%s non puo' registrare %s", org, stato)
+    }
+    // ... legge lo stato attuale con GetState e lo confronta con regola[0]
+    ts, err := ctx.GetStub().GetTxTimestamp()        // uguale su tutti i peer
+    // ... PutState(campione, nuovo passaggio)
+}
+```
+Provato sulla rete, con le due organizzazioni che chiamano a turno:
+| Chi | Richiesta | Risposta |
+| Org1 | CONSEGNATO | `Org1MSP non puo' registrare CONSEGNATO` |
+| Org1 | PRELEVATO | `VALID` |
+| Org2 | IN_VIAGGIO | `Org2MSP non puo' registrare IN_VIAGGIO` |
+| Org1 | IN_VIAGGIO | `VALID` |
+| Org2 | CONSEGNATO | `VALID` |
+| Org2 | CONSEGNATO di nuovo | `stato attuale 'CONSEGNATO', atteso 'IN_VIAGGIO'` |
+| Org1, cinque volte insieme | PRELEVATO, campione nuovo | una `VALID`, quattro rifiutate |
+!x Perché non `time.Now()`?
+Uno studente scrive l'ora del passaggio con `time.Now()`. Sul suo computer, con un solo peer, funziona. Con due peer le transazioni falliscono. Perché?
+!s
+I due peer eseguono il codice in istanti diversi e producono due valori diversi. I risultati firmati non coincidono, quindi le due firme non valgono per la stessa scrittura. `GetTxTimestamp()` legge l'ora scritta nella proposta, uguale per tutti. Quell'ora la mette il client, quindi può essere sbagliata: se conta davvero, va confrontata con un'altra fonte.
+!!
+!c
+- In Fabric i peer eseguono il chaincode e conservano il ledger, l'orderer mette in ordine, il canale delimita chi condivide il registro.
+- Una scrittura richiede le firme previste dalla endorsement policy. Nel laboratorio servono entrambe le organizzazioni.
+- Una transazione non valida entra comunque nel blocco, segnata come tale, e non cambia il world state.
+- Cancellare una chiave aggiunge un evento: la storia resta.
+- `success` indica che l'API ha risposto; l'esito della scrittura è in `answer`.
+- Nel pacchetto distribuito il controllo JWT è disattivato e l'API ascolta su tutte le interfacce: vanno corretti prima dell'uso.
+- Le regole messe nel chaincode valgono anche per chi aggira l'applicazione. L'identità si legge dal certificato.
+!!
+!q Che ruolo hanno peer, orderer e canale in Hyperledger Fabric? || I peer conservano il ledger ed eseguono il chaincode; gli orderer ordinano le transazioni in blocchi; il canale delimita il gruppo che condivide un ledger.
+!q Descrivi una scrittura in Fabric. || Il client manda la proposta ai peer, che simulano il chaincode e firmano letture e scritture; il client raccoglie le firme e le invia all'orderer, che forma il blocco; ogni peer verifica firme e versioni e aggiorna il world state se la transazione è valida.
+!q Che cosa succede se firma una sola organizzazione su due? || La transazione viene inserita nel blocco con stato ENDORSEMENT_POLICY_FAILURE e non modifica il world state.
+!q Che differenza c'è tra world state e ledger? || Il world state contiene l'ultimo valore di ogni chiave; il ledger contiene tutte le transazioni, comprese cancellazioni e transazioni non valide.
+!q Perché conviene mettere le regole nel chaincode? || Perché vengono eseguite da tutti i peer e valgono anche per chi non passa dall'applicazione. Una regola nel solo backend si aggira chiamando direttamente l'API.
+!q Che cos'è un conflitto MVCC? || Due transazioni leggono la stessa versione di una chiave e provano a cambiarla: la prima viene applicata, la seconda è scartata perché la versione letta non è più l'ultima.
+!q Quale debolezza ha l'API del laboratorio così com'è distribuita? || La funzione che dovrebbe controllare il token risponde sempre "autorizzato", e il server ascolta su tutte le interfacce. Chi raggiunge la porta scrive e cancella come Admin.

@@ -118,6 +118,10 @@ def blocks(L,cap):
             fl=s[1]=='f';t=s[3:];it=[x.split(' :: ',1) for x in until() if x.strip()]
             for x in it:
                 if len(x)!=2:raise SystemExit(f'cap {cap}: voce di schema malformata: {x}')
+            # voci brevi: si leggono tutte insieme; il clic resta solo dove c'e' davvero qualcosa da aprire
+            if sum(len(d) for _,d in it)/len(it)<(150 if fl else 125):
+                tg='ol' if fl else 'ul'
+                out.append(f'<div class="defs"><p class="ptit">{inl(t)}</p><{tg}>'+''.join(f'<li><span class="dn">{inl(a)}</span><span class="dd">{inl(d)}</span></li>' for a,d in it)+f'</{tg}></div>');continue
             sep='<i aria-hidden="true">→</i>' if fl else ''
             out.append(f'<div class="pick"><p class="ptit">{inl(t)}</p><div class="flow{"" if fl else " cards"}">'+sep.join(f'<button type="button" data-p="{k}"{" class=on" if k==1 else ""}>{inl(a)}</button>' for k,(a,_) in enumerate(it,1))+'</div><div class="pickout" aria-live="polite"><p class="phint">Clicca i riquadri per aprire le altre spiegazioni.</p>'+''.join(f'<div class="pinfo" data-p="{k}"{" hidden" if k>1 else ""}><h4>{inl(a)}</h4>{inl(d)}</div>' for k,(a,d) in enumerate(it,1))+'</div></div>');continue
         if s.startswith('!tabs'):
@@ -190,13 +194,13 @@ HEAD='''<meta charset="utf-8">
 <title>%s</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Source+Sans+3:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap">'''
-META='<meta name="claude:search" content="Libro di studio in italiano del corso di Cybersecurity: 42 capitoli in ordine, dalle basi alla blockchain. Spiega come studiare e come funziona l\'esame orale, con glossario, schemi cliccabili, esercizi con soluzione e domande a caso per il ripasso.">'
+META='<meta name="claude:search" content="Libro di studio in italiano del corso di Cybersecurity: 47 capitoli in ordine, dalle basi alla blockchain e al progetto d\'esame (WAF DCSSF e Hyperledger Fabric), con glossario, schemi, esercizi con soluzione e domande per discutere il progetto.">'
 def page(title,body,pre,extra=()):
     js=''.join(f'<script src="{pre}js/{x}"></script>' for x in ('glossario.js',)+tuple(extra)+('libro.js',))
     return f'<!DOCTYPE html>\n<html lang="it">\n<head>{HEAD%E(title)}<link rel="stylesheet" href="{pre}css/libro.css">\n{META if not pre else ''}</head>\n<body data-pre="{pre}">\n<div class="layout">{body}</div>\n{js}\n</body>\n</html>\n'
 def drawer(cur,pre):
-    hr=lambda n:(f'{CH[n]["slug"]}.html' if pre else f'capitoli/{CH[n]["slug"]}.html');home=f'{pre}index.html';rip='ripasso-orale.html' if pre else 'capitoli/ripasso-orale.html'
-    o=[f'<aside id="menu" class="drawer" aria-label="Indice del libro" hidden><div class="dtop"><a class="dhome" href="{home}"><span class="dlogo">CY</span><span>Cybersecurity<small>Libro del corso</small></span></a><button type="button" class="dclose" aria-label="Chiudi il menu">✕</button></div><div class="dfind"><input type="search" placeholder="Filtra capitoli e paragrafi" aria-label="Filtra il menu"></div><nav class="dquick" aria-label="Sezioni del libro"><a href="{home}#indice">Indice</a><a href="{home}#esame">Esame</a><a href="{rip}">Ripasso orale</a><a href="{home}#glossario">Glossario</a><a href="{home}#cerca">Cerca</a></nav><nav class="dnav">']
+    hr=lambda n:(f'{CH[n]["slug"]}.html' if pre else f'capitoli/{CH[n]["slug"]}.html');home=f'{pre}index.html';rip='domande.html' if pre else 'capitoli/domande.html'
+    o=[f'<aside id="menu" class="drawer" aria-label="Indice del libro" hidden><div class="dtop"><a class="dhome" href="{home}"><span class="dlogo">CY</span><span>Cybersecurity<small>Libro del corso</small></span></a><button type="button" class="dclose" aria-label="Chiudi il menu">✕</button></div><div class="dfind"><input type="search" placeholder="Filtra capitoli e paragrafi" aria-label="Filtra il menu"></div><nav class="dquick" aria-label="Sezioni del libro"><a href="{home}#indice">Indice</a><a href="{home}#esame">Esame</a><a href="{rip}">Domande</a><a href="{home}#glossario">Glossario</a><a href="{home}#cerca">Cerca</a></nav><nav class="dnav">']
     for p,_,ns in PARTS:
         o.append(f'<section class="dgrp"><h3>{E(p)}</h3><ul>')
         for n in ns:
@@ -224,20 +228,20 @@ for j,n in enumerate(ORD):
     for sid,sl,t,_,h in c['secs']:
         b.append(f'<section class="sec" id="{sid}"><h3><span class="sl">{E(sl)}</span>{inl(t)}</h3>{link(h,n,done)}</section>')
         index.append(dict(u=f'capitoli/{c["slug"]}.html#{sid}',t=t,c=f'Cap. {n}',x=re.sub(r'\s+',' ',html.unescape(re.sub('<[^>]+>',' ',h)))))
-    if c['q']:b.append('<section class="sec" id="c%s-verifica"><h3>Domande da orale</h3><p class="hint">Rispondi ad alta voce prima di aprire la risposta.</p><ul class="quiz">'%n+''.join(f'<li><details><summary>{inl(q)}</summary><div>{inl(a)}</div></details></li>' for q,a in c['q'])+'</ul></section>')
+    if c['q']:b.append('<section class="sec" id="c%s-verifica"><h3>Domande</h3><p class="hint">Prova a rispondere prima di aprire la traccia.</p><ul class="quiz">'%n+''.join(f'<li><details><summary>{inl(q)}</summary><div>{inl(a)}</div></details></li>' for q,a in c['q'])+'</ul></section>')
     for q,a in c['q']:oral.append([n,f'Capitolo {n} · {c["t"]}',re.sub('[*`]','',q),inl(a)])
     toc='<nav class="intoc" aria-label="In questo capitolo"><b>In questo capitolo</b><ol>'+''.join(f'<li><a href="#{s[0]}">{E(s[2])}</a></li>' for s in c['secs'])+'</ol></nav>'
     pv=ORD[j-1] if j else None;nx=ORD[j+1] if j+1<len(ORD) else None
     lk=lambda n,l,st='':f'<a href="{CH[n]["slug"]}.html"{st}><small>{l}</small>{n} · {E(CH[n]["t"])}</a>'
-    pn='<nav class="pn band" aria-label="Pagine vicine"><div class="wrap pn">'+(lk(pv,'Capitolo precedente') if pv else '<a href="../index.html"><small>Torna a</small>Indice</a>')+(lk(nx,'Capitolo successivo',' style="text-align:right"') if nx else '<a href="ripasso-orale.html" style="text-align:right"><small>Vai al</small>Ripasso orale</a>')+'</div></nav>'
+    pn='<nav class="pn band" aria-label="Pagine vicine"><div class="wrap pn">'+(lk(pv,'Capitolo precedente') if pv else '<a href="../index.html"><small>Torna a</small>Indice</a>')+(lk(nx,'Capitolo successivo',' style="text-align:right"') if nx else '<a href="domande.html" style="text-align:right"><small>Vai alle</small>Domande a caso</a>')+'</div></nav>'
     art=f'<article id="cap-{n}" class="chap band"><div class="wrap"><div class="text"><div class="chead"><div><span class="num">Capitolo {n}</span><h2>{E(c["t"])}</h2><span class="deck">{inl(c["src"])}</span></div><label class="check"><input type="checkbox" class="done" data-id="cap-{n}"> Studiato</label></div><p class="filo"><b>Il filo del discorso</b>{inl(c["filo"].strip())}</p>{toc}{"".join(b)}</div></div></article>'
     w(f'capitoli/{c["slug"]}.html',page(f'{c["t"]} · Libro di Cybersecurity',topbar(n,'../')+'<main class="content">'+art+pn+'</main>','../'))
 w('js/glossario.js','window.CY_GLO='+json.dumps([[' · '.join([g['al'][0]]+alt(g['al'])),g['d'],f'capitoli/{CH[g["cap"]]["slug"]}.html',f'Capitolo {g["cap"]}'] for g in GLO],ensure_ascii=False)+';')
 w('js/indice.js','window.CY_INDEX='+json.dumps(index,ensure_ascii=False)+';')
 w('js/orale.js','window.CY_ORAL='+json.dumps(oral,ensure_ascii=False)+';')
 opt=''.join(f'<option value="{n}">{n} · {E(CH[n]["t"])}</option>' for n in ORD if CH[n]['q'])
-rip=f'<section class="band"><div class="wrap"><div class="text"><h2>Ripasso orale</h2><p>L\'esame è orale. Qui il libro estrae una domanda a caso: rispondi ad alta voce, poi confronta con la traccia. Sono {len(oral)} domande, prese dalle verifiche del materiale o costruite sui suoi contenuti.</p><div class="oral"><div class="row"><label>Argomento <select><option value="">Tutto il programma</option>{opt}</select></label></div><p class="hint oc"></p><p class="oq"></p><div class="row"><button type="button" class="or">Mostra o nascondi la traccia</button><button type="button" class="on">Un\'altra domanda</button></div><div class="oa" hidden></div></div><h3>Tutte le domande, capitolo per capitolo</h3>'+''.join(f'<details><summary>{n} · {E(CH[n]["t"])} ({len(CH[n]["q"])})</summary><div><ol class="pts">'+''.join(f'<li>{inl(q)}</li>' for q,_ in CH[n]['q'])+f'</ol><a href="{CH[n]["slug"]}.html#c{n}-verifica">Vai alle risposte</a></div></details>' for n in ORD if CH[n]['q'])+'</div></div></section>'
-w('capitoli/ripasso-orale.html',page('Ripasso orale · Libro di Cybersecurity',topbar(None,'../','Ripasso orale')+'<main class="content">'+rip+'</main>','../',('orale.js',)))
+rip=f'<section class="band"><div class="wrap"><div class="text"><h2>Domande</h2><p>Una domanda a caso, su tutto il libro o su un capitolo. Servono per ripassare e per prepararsi a discutere le scelte del progetto. Sono {len(oral)}, prese dalle verifiche del materiale o costruite sui suoi contenuti.</p><div class="oral"><div class="row"><label>Argomento <select><option value="">Tutto il programma</option>{opt}</select></label></div><p class="hint oc"></p><p class="oq"></p><div class="row"><button type="button" class="or">Mostra o nascondi la traccia</button><button type="button" class="on">Un\'altra domanda</button></div><div class="oa" hidden></div></div><h3>Tutte le domande, capitolo per capitolo</h3>'+''.join(f'<details><summary>{n} · {E(CH[n]["t"])} ({len(CH[n]["q"])})</summary><div><ol class="pts">'+''.join(f'<li>{inl(q)}</li>' for q,_ in CH[n]['q'])+f'</ol><a href="{CH[n]["slug"]}.html#c{n}-verifica">Vai alle risposte</a></div></details>' for n in ORD if CH[n]['q'])+'</div></div></section>'
+w('capitoli/domande.html',page('Domande · Libro di Cybersecurity',topbar(None,'../','Domande')+'<main class="content">'+rip+'</main>','../',('orale.js',)))
 toc=''.join(f'<li class="tgrp"><h3>{E(p)}</h3>'+(f'<p>{inl(it)}</p>' if it else '')+'<ol class="toc">'+''.join(f'<li data-cap="cap-{n}"><div class="tt"><a href="capitoli/{CH[n]["slug"]}.html">{n} · {E(CH[n]["t"])}</a></div><ol>'+''.join(f'<li><a href="capitoli/{CH[n]["slug"]}.html#{s[0]}">{E(s[2])}</a></li>' for s in CH[n]['secs'])+'</ol></li>' for n in ns)+'</ol></li>' for p,it,ns in PARTS)
 gl=''.join(f'<dt>{E(g["al"][0])}{altH(g["al"])}</dt><dd>{E(g["d"])} <a class="hint" href="capitoli/{CH[g["cap"]]["slug"]}.html">cap. {g["cap"]}</a></dd>' for g in sorted(GLO,key=lambda g:g['n'].lower()))
 def frag(f):   # parti dell'indice: html con <!--G json G-->

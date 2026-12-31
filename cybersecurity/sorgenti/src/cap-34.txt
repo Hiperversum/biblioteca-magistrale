@@ -1,5 +1,5 @@
 # Radice hardware, aggiornamenti e gestione remota | Fonti: Arcieri, Giorno 19
-~ Nel capitolo precedente Secure Boot verificava il programma di avvio. Ma **chi verifica il firmware che contiene Secure Boot?** Scendendo di un gradino alla volta si arriva a un punto che nessuno verifica e di cui ci si deve fidare: la radice. Da lì il capitolo risale: come si protegge la memoria, come si aggiorna il firmware senza introdurre rischi, e chi può comandare un server anche quando è spento.
+~ Secure Boot verifica il programma di avvio, ma il firmware che contiene Secure Boot va verificato a sua volta. Scendendo di un livello alla volta si arriva a un componente che non è verificato da nessuno e di cui ci si deve fidare: la radice di fiducia. Il capitolo parte da lì e poi tratta la protezione della memoria, l'aggiornamento del firmware e la gestione remota dei server.
 ## radice | Giorno 19, slide 5-18 | La radice della fiducia
 !t Root of Trust | RoT | radice di fiducia :: insieme minimo di funzioni, chiavi o codice di cui ci si fida senza poterlo verificare, e da cui parte la verifica di tutto il resto.
 !f La catena parte dal basso
@@ -42,14 +42,14 @@ Quando `Distanza` finisce, legge l'ultima annotazione sullo stack e torna lì.
 !x Le tre distanze (slide 21)
 Quanto distano Roma e Ottawa, Roma e Helsinki, Ottawa e Tokyo, con la formula della slide 20?
 !s
-Eseguendo la formula dell'emisenoverso con raggio 6371 km: Roma-Ottawa circa **6731 km**, Roma-Helsinki circa **2202 km**, Ottawa-Tokyo circa **10322 km**.
+Eseguendo la formula dell'emisenoverso con raggio 6371 km: Roma-Ottawa circa **6731 km**, Roma-Helsinki circa 2202 km, Ottawa-Tokyo circa 10322 km.
 !!
-**L'attacco.** L'annotazione sta in memoria, insieme ai dati. Se un difetto permette di scrivere troppo, l'attaccante può **cambiare l'indirizzo di ritorno** e mandare il programma dove vuole lui.
+**L'attacco.** L'annotazione sta in memoria, insieme ai dati. Se un difetto permette di scrivere troppo, l'attaccante può cambiare l'indirizzo di ritorno e mandare il programma dove vuole lui.
 !t ROP | Return-Oriented Programming :: tecnica che concatena pezzi di codice già presenti, falsificando gli indirizzi di ritorno.
 !t Shadow Stack | CET :: seconda copia, protetta dall'hardware, degli indirizzi di ritorno. Se le due copie non coincidono, il programma viene fermato.
 Lo Shadow Stack **non è** una radice di fiducia, e non ferma ogni attacco: solo quelli che falsificano il ritorno.
 ## dma | Giorno 19, slide 28-39 | Le periferiche che leggono la memoria
-Il DMA lascia che una periferica legga la RAM senza passare dalla CPU per ogni byte. È normale e necessario. **Il problema è quali zone può leggere.** L'IOMMU è il controllore: dà a ogni periferica una mappa con le sole zone permesse.
+Il DMA lascia che una periferica legga la RAM senza passare dalla CPU per ogni byte. È normale e necessario. Il problema è quali zone può leggere. L'IOMMU è il controllore: dà a ogni periferica una mappa con le sole zone permesse.
 !k Quattro frasi da correggere
 "Il DMA scavalca tutto" :: No: l'IOMMU può limitarlo.
 "Spengo l'IOMMU per ridurre la superficie" :: È il contrario: togli una difesa.
@@ -59,7 +59,7 @@ Il DMA lascia che una periferica legga la RAM senza passare dalla CPU per ogni b
 !t Kernel DMA Protection :: funzione di Windows che usa l'IOMMU per limitare le periferiche esterne collegate a caldo.
 ## aggiornare | Giorno 19, slide 40-58 | Aggiornare il firmware
 Il firmware non aggiornato è **debito di sicurezza**. E non solo quello del PC: anche dischi, schede di rete e controller ne hanno uno.
-**"Mai aggiornare il BIOS da Windows"** è una regola vecchia. La domanda giusta non è da dove parte, ma **chi lo autorizza e chi lo verifica**.
+**"Mai aggiornare il BIOS da Windows"** è una regola superata. Contano chi autorizza l'aggiornamento e chi ne verifica la firma, non il sistema da cui parte.
 !t UpdateCapsule | capsula :: meccanismo UEFI con cui il sistema operativo consegna un aggiornamento al firmware. È il firmware a verificarlo e installarlo al riavvio.
 !t fwupd | LVFS :: su Linux, il programma che installa gli aggiornamenti firmware e il servizio che li distribuisce.
 !f Un aggiornamento sicuro
@@ -71,30 +71,30 @@ Installa :: Con una copia di riserva.
 Esito :: Registrato e controllato.
 !!
 **HTTPS non basta**: protegge il viaggio, non dice che il firmware è autentico. Servono entrambi.
-!t Anti-rollback | downgrade :: impedire di tornare a una versione vecchia. Serve perché un firmware vecchio può essere **firmato e vulnerabile** allo stesso tempo.
+!t Anti-rollback | downgrade :: impedire di tornare a una versione vecchia. Serve perché un firmware vecchio può essere firmato e vulnerabile allo stesso tempo.
 !x Tornare indietro è vietato? (slide 97)
 L'ultima versione del BIOS crea problemi con una scheda della linea. La versione precedente è sopra la minima ancora supportata. Si può tornare indietro?
 !s
-Sì, se è sopra la **versione minima di sicurezza** e il problema è reale. Si documentano vulnerabilità che tornano, misure compensative, responsabile e **scadenza**. Sotto la minima, no.
+Sì, se è sopra la versione minima di sicurezza e il problema è reale. Si documentano vulnerabilità che tornano, misure compensative, responsabile e scadenza. Sotto la minima, no.
 !!
 Si procede ad anelli: laboratorio, pochi PC, poi tutti. Prima, la chiave di recupero BitLocker.
 ## bmc | Giorno 19, slide 59-81 | Il computer dentro il server
 !t Out-of-Band | OOB | in-band :: *in-band* è la gestione che passa dal sistema operativo; *out-of-band* passa da un controllore separato e funziona anche a server spento.
 !t BMC | iLO | iDRAC | Intel AMT :: Baseboard Management Controller, piccolo computer dentro il server, con proprio firmware e rete. iLO è quello di HPE, iDRAC quello di Dell; AMT è la funzione simile di Intel per i PC.
 !t KVM remoto | Virtual Media :: funzioni del BMC: vedere schermo e tastiera del server a distanza, e collegargli un disco o una chiavetta virtuale.
-Chi controlla il BMC può accendere e spegnere, entrare nelle impostazioni UEFI, avviare il server da un disco virtuale. **Antivirus e permessi del sistema operativo non lo vedono.**
+Chi controlla il BMC può accendere e spegnere, entrare nelle impostazioni UEFI, avviare il server da un disco virtuale. Antivirus e permessi del sistema operativo non lo vedono.
 !t IPMI | Redfish :: IPMI è lo standard storico per gestire l'hardware a distanza; Redfish è quello moderno, basato su API web.
 !G {"w":960,"h":320,"cap":"Al BMC si arriva solo da una rete di gestione, passando da un punto controllato.","nodes":[{"id":"a","t":"Amministratore","x":110,"y":80},{"id":"j","t":"Bastion + MFA","x":390,"y":80,"k":"cls"},{"id":"b","t":"BMC","x":660,"y":80,"k":"lit"},{"id":"s","t":"Server","x":870,"y":80},{"id":"i","t":"Internet","x":390,"y":250},{"id":"u","t":"LAN utenti","x":660,"y":250}],"edges":[{"f":"a","t":"j","l":"VPN"},{"f":"j","t":"b","l":"rete gestione"},{"f":"b","t":"s"},{"f":"i","t":"b","l":"vietato"},{"f":"u","t":"b","l":"vietato"}]}
 !x Il BMC su Internet (slide 98)
 Una scansione esterna trova la pagina web del BMC. Usa HTTPS. Priorità?
 !s
-Alta o critica: HTTPS non cambia il fatto che chiunque può provare a entrare. **Subito**: togliere l'esposizione, cambiare le credenziali, leggere i log, controllare la versione. **Poi**: riportarlo sulla rete di gestione dietro bastion e MFA, e capire quale regola di rete lo ha esposto.
+Alta o critica: HTTPS non cambia il fatto che chiunque può provare a entrare. **Subito**: togliere l'esposizione, cambiare le credenziali, leggere i log, controllare la versione. Poi: riportarlo sulla rete di gestione dietro bastion e MFA, e capire quale regola di rete lo ha esposto.
 !!
 Quella rete può avere uscite controllate (ora, aggiornamenti, log). "Zero collegamenti" non è obbligatorio.
 Il BMC va anche aggiornato, inventariato e registrato: accessi, accensioni, dischi virtuali montati.
 ## baseline | Giorno 19, slide 82-107 | Tenere tutto a posto nel tempo
 - **La baseline è uno stato minimo**, diverso per portatili, server e postazioni di linea.
-- **"Sempre l'ultima versione" non è una regola**: meglio "almeno la versione approvata".
+- "Sempre l'ultima versione" non è una regola: meglio "almeno la versione approvata".
 - **Un PC nuovo non è infetto**, è solo *non ancora verificato*: si controllano versione, Secure Boot, TPM, credenziali.
 - **Ogni eccezione ha una scadenza.** Senza, diventa la nuova regola.
 !x La versione sbagliata (slide 99)

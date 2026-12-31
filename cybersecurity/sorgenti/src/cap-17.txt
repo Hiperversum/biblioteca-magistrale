@@ -3,16 +3,16 @@
 ## nomi | Giorno 2, slide 22-30 | Tre elenchi, tre domande diverse
 Senza nomi comuni, un produttore dice "bug critico di autenticazione", un altro "problema di accesso remoto", uno scanner "plugin 88123". È lo stesso difetto? Non si può sapere. Gli elenchi standard servono a questo.
 !k Chi descrive che cosa
-CWE :: **La classe di errore**: che cosa è sbagliato nel progetto o nel codice. Esempi: CWE-89 SQL Injection, CWE-79 XSS, CWE-787 scrittura fuori dai limiti, CWE-798 credenziali scritte nel codice. Utile a chi sviluppa.
-CVE :: **Il caso concreto**: questa versione di questo prodotto ha questa vulnerabilità. Formato CVE-anno-numero, es. CVE-2021-44228 (Log4Shell). Il numero **non dice** la gravità.
-CAPEC :: **Il modo di attaccare**: uno schema ricorrente, con condizioni, passi, conseguenze e difese.
+CWE :: La classe di errore: che cosa è sbagliato nel progetto o nel codice. Esempi: CWE-89 SQL Injection, CWE-79 XSS, CWE-787 scrittura fuori dai limiti, CWE-798 credenziali scritte nel codice. Utile a chi sviluppa.
+CVE :: **Il caso concreto**: questa versione di questo prodotto ha questa vulnerabilità. Formato CVE-anno-numero, es. CVE-2021-44228 (Log4Shell). Il numero non dice la gravità.
+CAPEC :: Il modo di attaccare: uno schema ricorrente, con condizioni, passi, conseguenze e difese.
 CPE :: **Il prodotto**: un nome standard per software e versioni, usato dagli strumenti per collegare una CVE a ciò che è installato. Il collegamento può sbagliare e va verificato.
 !!
 !t CVE :: Common Vulnerabilities and Exposures, l'identificatore pubblico di una vulnerabilità specifica in un prodotto.
 !t CWE :: Common Weakness Enumeration, il catalogo delle classi di debolezza.
 !t CAPEC :: Common Attack Pattern Enumeration and Classification, il catalogo degli schemi di attacco ricorrenti.
 !t CPE :: Common Platform Enumeration, nomi standard per prodotti e versioni.
-Una metafora utile: CWE è il **tipo di malattia**, CVE è il **paziente** con nome e cognome. Le relazioni non sono una catena obbligatoria uno a uno: una CWE compare in moltissime CVE, e non ogni CVE ha un CAPEC perfetto.
+La CWE è la classe del difetto, la CVE un difetto preciso in un prodotto preciso. Le relazioni non sono una catena obbligatoria uno a uno: una CWE compare in moltissime CVE, e non ogni CVE ha un CAPEC perfetto.
 I numeri CVE sono assegnati dalle **CNA** (CVE Numbering Authority): produttori, centri di coordinamento, organizzazioni di ricerca autorizzate per un certo ambito. Quando si legge una CVE conviene guardare chi è la CNA e quali fonti cita.
 !t CNA :: CVE Numbering Authority, un'organizzazione autorizzata ad assegnare numeri CVE.
 ## sqli | Giorno 2, slide 28 | Un esempio da capire bene: SQL injection
@@ -30,11 +30,11 @@ limit 1 :: Chiede una sola riga, perché il sito considera riuscito il login qua
 --- :: Inizia un commento: ciò che resta della domanda originale viene ignorato.
 Risultato :: Il database restituisce un utente e il sito fa entrare l'attaccante **senza password**.
 !!
-La causa è una sola: il programma ha mescolato **codice e dati**. La classe è CWE-89; ogni prodotto in cui succede ha la sua CVE; gli schemi per sfruttarla sono in CAPEC. La difesa corretta è nel capitolo 13.
+La causa è che il programma ha mescolato **codice e dati**. La classe è CWE-89; ogni prodotto in cui succede ha la sua CVE; gli schemi per sfruttarla sono in CAPEC. La difesa corretta è nel capitolo 13.
 ## fonti | Giorno 2, slide 31-34 | Le fonti e un metodo in sette passi
 !t NVD :: National Vulnerability Database, l'archivio del NIST che arricchisce le CVE con punteggi, classi e prodotti. Completa il bollettino del produttore, non lo sostituisce.
 !t KEV :: Known Exploited Vulnerabilities, il catalogo dell'agenzia statunitense CISA con le vulnerabilità per cui ci sono prove di sfruttamento reale.
-Il **KEV** cambia la domanda: non "è sfruttabile in teoria?" ma "qualcuno lo sta già facendo?".
+Il **KEV** dice se qualcuno sta già sfruttando la vulnerabilità.
 | KEV significa | KEV non significa |
 | ci sono prove di sfruttamento attivo | che la mia azienda è già sotto attacco |
 | devo controllare subito se ho quel prodotto ed è esposto | che le CVE fuori dal catalogo si possano ignorare |
@@ -44,7 +44,7 @@ Il **KEV** cambia la domanda: non "è sfruttabile in teoria?" ma "qualcuno lo st
 3. NVD :: Punteggio, classe, prodotti.
 4. KEV :: È già sfruttata?
 5. CVSS :: Quanto è grave tecnicamente, e perché?
-6. EPSS :: Quanto è probabile lo sfruttamento, **alla data di oggi**?
+6. EPSS :: Quanto è probabile lo sfruttamento, alla data di oggi?
 7. Il tuo asset :: Ce l'ho? È esposto? È critico? Questo passo trasforma un dato in una **decisione**.
 !!
 ## cvss | Giorno 2, slide 36-45 e 70 | CVSS: la gravità tecnica
@@ -59,7 +59,7 @@ CVSS non conosce il valore del tuo asset, la sua esposizione, le tue difese. Qui
 La versione 4.0 è il riferimento; la 3.1 si incontra ancora ovunque, quindi vanno lette entrambe. La 4.0 ha quattro gruppi di metriche.
 !tabs CVSS 4.0
 === Base
-Caratteristiche **fisse** della vulnerabilità. Quanto è difficile: da dove si attacca (AV), quanto è complesso (AC), quali condizioni servono (AT, novità della 4.0), quali privilegi (PR), se serve l'azione di una vittima (UI). Quanto fa danno: su riservatezza, integrità e disponibilità del **sistema vulnerabile** (VC, VI, VA) e dei **sistemi successivi** (SC, SI, SA).
+Caratteristiche **fisse** della vulnerabilità. Quanto è difficile: da dove si attacca (AV), quanto è complesso (AC), quali condizioni servono (AT, novità della 4.0), quali privilegi (PR), se serve l'azione di una vittima (UI). Quanto fa danno: su riservatezza, integrità e disponibilità del sistema vulnerabile (VC, VI, VA) e dei sistemi successivi (SC, SI, SA).
 === Threat
 Cambia nel tempo. La metrica principale è la maturità dell'exploit (E): da "nessuno conosciuto" a "attacchi in corso".
 === Environmental
@@ -67,7 +67,7 @@ Adatta il punteggio al **tuo ambiente**: quanto contano per te C, I e A, quali d
 === Supplemental
 Informazioni in più che **non cambiano** il punteggio: impatto sulla safety, automatizzabilità, facilità di ripristino, urgenza del fornitore, sforzo richiesto.
 !!
-Leggere un vettore vale più che calcolarlo. Esempio in versione 3.1:
+Il vettore si legge campo per campo. Esempio in versione 3.1:
 ```
 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
 ```
@@ -78,15 +78,64 @@ CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
 | UI:N | serve una vittima che clicca? | no |
 | S:U | l'effetto esce dal componente? | no |
 | C:H I:H A:H | impatto | alto su tutte e tre le proprietà |
-Tradotto: chiunque, da lontano, senza account e senza aiuto, può compromettere tutto.
+Chiunque raggiunga il servizio in rete può compromettere riservatezza, integrità e disponibilità, senza account e senza l'aiuto di una vittima.
 | Aspetto | v3.1 | v4.0 |
 | Gruppi | Base, Temporal, Environmental | Base, Threat, Environmental, Supplemental |
 | Effetto su altri sistemi | metrica Scope (S) | impatti separati sui sistemi successivi |
 | Condizioni dell'attacco | tutte in AC | AT separa i requisiti |
 | Safety | non prevista | tra le Supplemental |
+## calcolo-cvss | Osservazione | Prova pratica: calcolare un punteggio CVSS 3.1
+La formula della versione 3.1 è pubblica (specifica di FIRST, sezione 7). Ogni lettera del vettore corrisponde a un peso; dai pesi si ricavano due parti: **sfruttabilità** (AV, AC, PR, UI) e impatto (C, I, A).
+```
+PESI = {
+    "AV": {"N": .85, "A": .62, "L": .55, "P": .2},
+    "AC": {"L": .77, "H": .44},
+    "UI": {"N": .85, "R": .62},
+    "C": {"H": .56, "L": .22, "N": 0},
+}
+PR = {"U": {"N": .85, "L": .62, "H": .27},      # il peso dei privilegi
+      "C": {"N": .85, "L": .68, "H": .5}}       # dipende dallo scope
+
+def arrotonda(x):                               # sempre per eccesso, a 1 decimale
+    n = round(x * 100000)
+    return n / 100000 if n % 10000 == 0 else (n // 10000 + 1) / 10
+
+def base(vettore):
+    m = dict(p.split(":") for p in vettore.split("/"))
+    iss = 1 - (1 - PESI["C"][m["C"]]) * (1 - PESI["C"][m["I"]]) * (1 - PESI["C"][m["A"]])
+    if m["S"] == "U":
+        impatto = 6.42 * iss
+    else:
+        impatto = 7.52 * (iss - .029) - 3.25 * (iss - .02) ** 15
+    sfrutt = 8.22 * PESI["AV"][m["AV"]] * PESI["AC"][m["AC"]] * PR[m["S"]][m["PR"]] * PESI["UI"][m["UI"]]
+    if impatto <= 0:
+        return 0.0
+    somma = impatto + sfrutt
+    return arrotonda(min(somma if m["S"] == "U" else 1.08 * somma, 10))
+
+for v in ["AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+          "AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+          "AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+          "AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+          "AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"]:
+    print(base(v), v)
+```
+Uscita del programma:
+```
+9.8 AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+8.4 AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+7.2 AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H
+6.1 AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+10.0 AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H
+```
+- Le prime tre righe hanno lo stesso impatto: cambia solo quanto è facile arrivarci. Da remoto a locale si perde 1,4; con privilegi alti richiesti si perde 2,6.
+- La quarta riga è il vettore tipico di un XSS riflesso: serve un clic della vittima e l'effetto si vede nel suo browser, cioè in un altro componente (S:C).
+- L'impatto non è una somma: `1 - (1-C)(1-I)(1-A)`. Con C:H da solo vale 0,56, con tutte e tre 0,915.
+- L'arrotondamento è sempre per eccesso al decimo. Il risultato si controlla con il [calcolatore di FIRST](https://www.first.org/cvss/calculator/3.1).
+La versione 4.0 non usa una formula di questo tipo: raggruppa i vettori in classi con un punteggio assegnato da esperti e interpola tra una classe e l'altra.
 ## epss | Giorno 2, slide 46-51 | EPSS e la decisione
 !t EPSS :: Exploit Prediction Scoring System, la stima della probabilità che una CVE venga sfruttata nei prossimi 30 giorni. Va da 0 a 1 e si aggiorna ogni giorno.
-EPSS produce due numeri: la **probabilità** (0,12 vuol dire 12%) e il **percentile** (0,95 vuol dire "più alta del 95% delle altre CVE"). Non vanno confusi. Siccome cambia ogni giorno, un valore EPSS si cita sempre **con la data**.
+EPSS produce due numeri: la **probabilità** (0,12 vuol dire 12%) e il percentile (0,95 vuol dire "più alta del 95% delle altre CVE"). Non vanno confusi. Siccome cambia ogni giorno, un valore EPSS si cita sempre con la data.
 !k Quattro domande, quattro fonti
 CVSS :: Quanto è **grave** tecnicamente?
 EPSS :: Quanto è **probabile** che venga sfruttata a breve?
@@ -94,14 +143,14 @@ KEV :: Sta **già** succedendo?
 Contesto :: Io ce l'ho? È esposto? Quanto mi costerebbe?
 !!
 !x Hai tempo per un solo intervento
-**A**: CVSS 9.8, EPSS 0,1%, non in KEV, file server interno separato con dati aziendali. **B**: CVSS 7.5, EPSS 78%, in KEV, gateway VPN esposto a Internet, con MFA. **C**: CVSS 8.8, EPSS 2%, non in KEV, database di prova con dati finti, non esposto.
+**A**: CVSS 9.8, EPSS 0,1%, non in KEV, file server interno separato con dati aziendali. B: CVSS 7.5, EPSS 78%, in KEV, gateway VPN esposto a Internet, con MFA. C: CVSS 8.8, EPSS 2%, non in KEV, database di prova con dati finti, non esposto.
 !s
-**B, poi A, poi C.** B ha il punteggio più basso ma è già sfruttata, è probabile, è esposta e serve a tutti. La MFA aiuta, ma non neutralizza un difetto del gateway stesso. A è critica ma poco raggiungibile: va trattata presto. C si pianifica con calma, non si ignora. È una priorità motivata, non una verità matematica: se il produttore ha già dato una mitigazione per B, l'ordine può cambiare.
+**B, poi A, poi C.** B ha il punteggio più basso ma è già sfruttata, è probabile, è esposta e serve a tutti. La MFA aiuta, ma non neutralizza un difetto del gateway stesso. A è critica ma poco raggiungibile: va trattata presto. C si pianifica con calma, non si ignora. L'ordine dipende dai dati disponibili: se il produttore ha già dato una mitigazione per B, l'ordine può cambiare.
 !!
 !x Che cosa cambia la priorità?
 Un server interno ha una vulnerabilità. Di' se ogni variante tocca soprattutto la verosimiglianza o l'impatto: (1) viene esposto a Internet "per una settimana"; (2) un firewall lo rende raggiungibile da un solo punto controllato; (3) contiene solo dati finti; (4) alimenta la produzione e il fermo costa 100.000 € l'ora.
 !s
-(1) e (2) la **verosimiglianza**, in su e in giù. (3) e (4) l'**impatto**, in giù e in su.
+(1) e (2) la **verosimiglianza**, in su e in giù. (3) e (4) l'impatto, in giù e in su.
 !!
 ## intelligence | Giorno 2, slide 53-57 | Dal difetto all'avversario: la threat intelligence
 !t CTI | Threat Intelligence | threat intelligence :: Cyber Threat Intelligence, informazioni sulle minacce raccolte, messe in contesto e analizzate per prendere decisioni.
@@ -114,7 +163,7 @@ Un elenco di indirizzi sospetti è un **dato**. Diventa intelligence con contest
 !t IoC :: Indicator of Compromise, una traccia tecnica di un attacco: un indirizzo, un dominio, l'impronta di un file.
 !t TTP :: Tactics, Techniques and Procedures, il modo di operare di un avversario.
 !t C2 | Command and Control :: il canale con cui l'attaccante comanda da lontano i sistemi già compromessi.
-Un dominio si cambia in pochi minuti; un modo di lavorare no. Per questo i **TTP durano più degli IoC** e danno rilevamenti più robusti. Per scambiarsi queste informazioni tra organizzazioni ci sono **STIX** (il formato, leggibile dalle macchine) e **TAXII** (il protocollo che lo trasporta).
+Un dominio si cambia in pochi minuti; un modo di lavorare no. Per questo i TTP durano più degli IoC e danno rilevamenti più robusti. Per scambiarsi queste informazioni tra organizzazioni ci sono STIX (il formato, leggibile dalle macchine) e TAXII (il protocollo che lo trasporta).
 !t STIX | TAXII :: STIX è il linguaggio strutturato per descrivere le minacce, TAXII il protocollo per scambiarle.
 ## attack | Giorno 2, slide 58-65 e 71 | MITRE ATT&CK: come si comportano gli attaccanti
 !t MITRE ATT&CK | ATT&CK :: una base di conoscenza pubblica dei comportamenti osservati negli attacchi, organizzata in tattiche e tecniche. MITRE è il nome dell'organizzazione, non una sigla.
@@ -141,11 +190,11 @@ Dalla versione 19 (aprile 2026) la matrice per le aziende ha **15 tattiche**: la
 14 Exfiltration :: Portare fuori i dati.
 15 Impact :: Cifrare, distruggere, interrompere.
 !!
-ATT&CK **non è una sequenza obbligata**. Molti attacchi saltano fasi o usano accessi già ottenuti. Serve a descrivere, a progettare i rilevamenti e a scoprire i punti ciechi: con il **Navigator** si colorano le tecniche coperte, coperte in parte e scoperte.
+ATT&CK non è una sequenza obbligata. Molti attacchi saltano fasi o usano accessi già ottenuti. Serve a descrivere, a progettare i rilevamenti e a scoprire i punti ciechi: con il Navigator si colorano le tecniche coperte, coperte in parte e scoperte.
 !n Che cosa fa un trojan
 Un trojan è un programma che si finge utile (un gioco, un'immagine) e in realtà obbedisce all'attaccante. Lo schema della lezione:
 1. la vittima lo installa, o qualcuno lo installa sul PC lasciato incustodito;
-2. il trojan **si collega verso l'esterno**, al server dell'attaccante;
+2. il trojan si collega verso l'esterno, al server dell'attaccante;
 3. resta in attesa di comandi;
 4. li esegue: registra i tasti, cifra file, copia dati, partecipa a un DDoS;
 5. manda indietro il risultato.
@@ -160,7 +209,7 @@ La squadra si divide in tre, e il responsabile unisce le risposte:
 - **Vulnerabilità**: la versione è davvero quella? AJP è attivo? su quale porta?
 - **Rischio**: che cosa fa il server? chi lo raggiunge? che cosa succede se si ferma?
 - **Rilevamento**: come ci accorgeremmo di un tentativo? quali log servono?
-La tecnica ATT&CK plausibile è T1190, **se** il contesto corrisponde. Una CVE non ha una tecnica "di fabbrica": dipende da dove e come viene usata.
+La tecnica ATT&CK plausibile è T1190, **se** il contesto corrisponde. L'associazione dipende da dove e come viene usata.
 !c
 - CWE è la classe di errore, CVE il caso concreto, CAPEC lo schema di attacco, CPE il nome del prodotto.
 - CVSS misura la gravità tecnica, EPSS la probabilità di sfruttamento a 30 giorni, KEV lo sfruttamento già osservato; la priorità nasce unendo il contesto.

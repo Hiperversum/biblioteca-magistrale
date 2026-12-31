@@ -1,7 +1,7 @@
 # Zero Trust: l'architettura | Fonti: Talamo, "Zero Trust prima e dopo gli agenti AI" (22 novembre 2026) e Lezione 3; NIST SP 800-207
-~ Nel capitolo 3 Zero Trust era un'idea: smettere di fidarsi di chi è già dentro. Ora che abbiamo identità, token e deleghe, possiamo vedere come si costruisce davvero: sette principi, tre componenti che decidono e applicano, una sequenza di accesso. Poi il caso difficile, che occupa la seconda parte: che cosa cambia quando a chiedere non è una persona ma un agente AI.
+~ Nel capitolo 3 Zero Trust era un'idea: smettere di fidarsi di chi è già dentro. Ora che abbiamo identità, token e deleghe, possiamo vedere come si costruisce davvero: sette principi, tre componenti che decidono e applicano, una sequenza di accesso. La seconda parte affronta un caso più difficile: che cosa cambia quando a chiedere non è una persona ma un agente AI.
 ## idea | Zero Trust, §1-3 | Che cosa dice e che cosa non dice
-Zero Trust è un insieme di principi: nessuna fiducia **implicita** basata sulla posizione nella rete o sulla proprietà del dispositivo. L'accesso si giustifica ogni volta, valutando soggetto, risorsa e condizioni. Il riferimento è **NIST SP 800-207** (2020).
+Zero Trust è un insieme di principi: nessuna fiducia **implicita** basata sulla posizione nella rete o sulla proprietà del dispositivo. L'accesso si giustifica ogni volta, valutando soggetto, risorsa e condizioni. Il riferimento è NIST SP 800-207 (2020).
 !t ZTA | Zero Trust Architecture :: l'organizzazione concreta di componenti, flussi e regole che applica i principi Zero Trust. Non è un prodotto che si compra.
 !t Soggetto e risorsa :: il soggetto chiede un'operazione, la risorsa è ciò su cui avviene. Lo stesso servizio può essere risorsa in una relazione e soggetto in un'altra.
 **Esempio.** Un tecnico è collegato alla rete dell'ospedale per una manutenzione. Il collegamento non lo autorizza a leggere le cartelle cliniche, anche se tecnicamente potrebbe raggiungerle.
@@ -21,18 +21,18 @@ Zero Trust è un insieme di principi: nessuna fiducia **implicita** basata sulla
 7 Raccogliere e migliorare :: I dati sulle richieste servono a correggere le regole. Vanno a loro volta protetti.
 !!
 ## componenti | Zero Trust, §5 | Chi decide e chi applica
-!t Policy Engine :: PE, il componente che **decide** se concedere, negare o revocare.
-!t Policy Administrator :: PA, il componente che **traduce** la decisione in comandi: apre o chiude il percorso, emette il token di sessione.
+!t Policy Engine :: PE, il componente che decide se concedere, negare o revocare.
+!t Policy Administrator :: PA, il componente che traduce la decisione in comandi: apre o chiude il percorso, emette il token di sessione.
 !G {"w":860,"h":360,"cap":"PE e PA insieme formano il PDP. Il PEP è l'unico punto da cui si passa per arrivare alla risorsa.","nodes":[{"id":"s","t":"Soggetto","x":110,"y":270},{"id":"p","t":"PEP: applica","x":420,"y":270,"k":"cls"},{"id":"r","t":"Risorsa","x":740,"y":270,"k":"lit"},{"id":"e","t":"PE: decide","x":250,"y":80},{"id":"a","t":"PA: attua","x":600,"y":80}],"edges":[{"f":"s","t":"p","l":"richiesta","s":1},{"f":"p","t":"e","l":"chiede","s":2},{"f":"e","t":"a","l":"decisione","s":3},{"f":"a","t":"p","l":"apri o chiudi","s":4},{"f":"p","t":"r","l":"solo se ammesso","s":5}]}
-Sono **funzioni**, non tre scatole: possono stare nello stesso prodotto o in molti. Tre condizioni decidono se l'architettura regge:
+Sono funzioni logiche: possono stare nello stesso prodotto o in molti. Tre condizioni decidono se l'architettura regge:
 - **Nessuna strada alternativa**: se la stessa risorsa si raggiunge da un'interfaccia di amministrazione non controllata, il PEP è inutile.
 - **Granularità giusta**: un controllo che vede solo "accesso all'archivio" non distingue leggere da cancellare.
 - **I controlli sono essi stessi bersagli**: chi modifica le regole comanda tutto; se il PE si ferma, si ferma il lavoro. Vanno protetti, tracciati, resi continui.
 ## agenti | Zero Trust, §6 | Che cosa cambia con gli agenti AI
 !t Agente AI :: sistema software che usa un modello di AI per scegliere azioni verso un obiettivo, usando strumenti e altri servizi. Il modello produce risposte; l'agente comprende anche memoria, strumenti, credenziali.
-Non è un problema nato oggi: SP 800-207 parlava già di soggetti non umani. Cambiano **autonomia, velocità e varietà** delle azioni. Chi progetta deve fissare i limiti **prima** di sapere quali passaggi l'agente sceglierà.
-!t Prompt injection :: istruzioni ostili che cercano di cambiare il comportamento di un modello AI. È **indiretta** quando le istruzioni sono nascoste in un documento o in una pagina che l'agente legge.
-Si può chiedere al modello di ignorare le istruzioni sospette. Aiuta, ma non è una barriera: la barriera è fuori dal modello, sugli strumenti che può usare.
+Non è un problema nato oggi: SP 800-207 parlava già di soggetti non umani. Cambiano autonomia, velocità e varietà delle azioni. Chi progetta deve fissare i limiti prima di sapere quali passaggi l'agente sceglierà.
+!t Prompt injection :: istruzioni ostili che cercano di cambiare il comportamento di un modello AI. È indiretta quando le istruzioni sono nascoste in un documento o in una pagina che l'agente legge.
+Si può chiedere al modello di ignorare le istruzioni sospette. Aiuta, ma non dà garanzie. Il limite va messo fuori dal modello, sugli strumenti che può usare.
 !k Tre domande che non coincidono
 È autentico? :: Chi agisce è davvero quell'agente?
 È autorizzato? :: Quell'azione rientra nel mandato?

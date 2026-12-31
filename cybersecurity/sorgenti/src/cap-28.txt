@@ -1,5 +1,5 @@
 # Il cloud: dati, configurazioni e registri | Fonti: Arcieri, Giorno 9
-~ Il capitolo precedente ha progettato identità e confini. Ora la domanda si fa più scomoda: se una credenziale **valida** esegue un comando pericoloso, come ce ne accorgiamo e come limitiamo il danno? Le risposte sono tre: proteggere il dato anche quando il resto cede, controllare di continuo le configurazioni, e conservare registri che permettano di ricostruire i fatti.
+~ Il capitolo precedente ha progettato identità e confini. Resta il caso di una credenziale valida che esegue un comando pericoloso: come accorgersene e come limitare il danno. Servono tre cose: proteggere il dato anche quando gli altri controlli falliscono, controllare di continuo le configurazioni, e conservare registri che permettano di ricostruire i fatti.
 ## dato | Giorno 9, slide 5-35 | Il dato e i suoi tre stati
 !k Dove si trova il dato
 In transito :: Mentre viaggia in rete. Si protegge con TLS o una VPN.
@@ -8,8 +8,8 @@ In uso :: In memoria mentre viene elaborato. È il più difficile da proteggere.
 !!
 !t Dato in transito | a riposo | in uso :: i tre stati in cui può trovarsi un'informazione: mentre viaggia, mentre è conservata, mentre è elaborata.
 La cifratura e le chiavi (DEK, KEK, KMS, HSM) sono spiegate nel capitolo 4. Qui servono due conseguenze:
-- **La cifratura non corregge un permesso sbagliato.** Chi è autorizzato riceve i dati già in chiaro, e lo stesso vale per chi gli ha rubato l'accesso.
-- **TLS protegge un tratto, non tutto il percorso.** Se finisce sul bilanciatore, il pezzo dopo può essere in chiaro. In un disegno va indicato *dove termina*.
+- La cifratura non corregge un permesso sbagliato. Chi è autorizzato riceve i dati già in chiaro, e lo stesso vale per chi gli ha rubato l'accesso.
+- TLS protegge un tratto, non tutto il percorso. Se finisce sul bilanciatore, il pezzo dopo può essere in chiaro. In un disegno va indicato *dove termina*.
 Il GDPR (art. 32) cita la cifratura tra le misure "se del caso", in base al rischio: non è un obbligo identico per tutti.
 ## config | Giorno 9, slide 37-54 | Le configurazioni sbagliate
 !t Misconfiguration | errore di configurazione :: impostazione che dà più accesso o più visibilità del dovuto.
@@ -42,7 +42,7 @@ Un programma può essere pulito (CWPP contento) e comunque esposto a tutti (CSPM
 | di rilevazione | segnala dopo |
 | correttivo | rimette a posto |
 La **correzione automatica** è potente e rischiosa: può chiudere un archivio esposto, ma anche fermare la produzione. Servono prova, confini, ritorno indietro.
-Un'**eccezione** ha responsabile, motivo, rischio accettato e **scadenza**. Senza scadenza, "temporaneo" diventa per sempre.
+Un'**eccezione** ha responsabile, motivo, rischio accettato e scadenza. Senza scadenza, "temporaneo" diventa per sempre.
 !x Quale viene prima? (slide 53)
 A. Archivio pubblico con dati di prova inventati. B. Un ruolo della pipeline con tutti i permessi sulla produzione. C. Una VM non cifrata con dati non sensibili. D. Registri incompleti nell'ambiente di prova.
 !s
@@ -51,12 +51,12 @@ A. Archivio pubblico con dati di prova inventati. B. Un ruolo della pipeline con
 ## registri | Giorno 9, slide 55-80 | I registri del cloud
 Nel cloud creare una rete o spegnere un registro è un **comando a un'API**: chi modifica l'infrastruttura dovrebbe lasciare una traccia.
 | Domanda | Registro |
-| Chi ha **cambiato** la configurazione? | control plane |
-| Chi ha **letto** quel file? | data plane |
+| Chi ha cambiato la configurazione? | control plane |
+| Chi ha letto quel file? | data plane |
 | Chi ha parlato con chi? | flow log |
 | Chi è entrato, con quale MFA? | identità |
 | Chi ha usato o disabilitato la chiave? | KMS |
-**L'errore più comune**: credere che "registri attivi" voglia dire "ogni lettura è registrata". Di solito il control plane è attivo da solo, il **data plane va acceso** e costa.
+**L'errore più comune**: credere che "registri attivi" voglia dire "ogni lettura è registrata". Di solito il control plane è attivo da solo, il data plane va acceso e costa.
 !t CloudTrail :: il servizio di AWS che registra le operazioni sull'account. In automatico mostra gli ultimi 90 giorni di eventi di gestione; per conservare di più o registrare le letture dei dati va configurato.
 !t Flow log :: registro delle connessioni di una rete cloud: indirizzi, porte, quantità, esito. Non contiene il contenuto.
 !tabs Nei tre cloud
@@ -67,9 +67,37 @@ Activity Log per la gestione, più i registri di ogni risorsa. Per la rete si us
 === Google Cloud
 Quattro tipi: attività di amministrazione, accesso ai dati, eventi di sistema, rifiuti per policy. I flow log sono **a campione**: non registrano ogni pacchetto.
 !!
-La slide commenta: i nomi dei servizi cambiano, **il bisogno resta**. Va imparato il bisogno.
+I nomi dei servizi cambiano spesso: conviene ricordare quale tipo di registro serve, e cercare il nome attuale nella documentazione.
 **Proteggere i registri.** Un registro che l'attaccante può cancellare con le stesse credenziali dell'attacco è una prova fragile: si tiene in un account separato, non modificabile, con un avviso se qualcuno prova a spegnerlo.
 Sulla durata non c'è un numero magico: dipende da legge, indagini e costi.
+## jq | Osservazione | Prova pratica: interrogare i registri con jq
+CloudTrail scrive ogni operazione come oggetto JSON. Qui ci sono cinque eventi inventati, con i nomi dei campi reali e solo quelli che servono, uno per riga nel file `eventi.jsonl`:
+```
+{"eventTime":"2026-11-09T02:14:07Z","eventName":"PutBucketPolicy","userIdentity":{"arn":"arn:aws:iam::111122223333:user/pipeline"},"sourceIPAddress":"203.0.113.40","requestParameters":{"bucketName":"disegni-tecnici"}}
+{"eventTime":"2026-11-09T02:15:30Z","eventName":"GetObject","userIdentity":{"arn":"arn:aws:iam::111122223333:user/pipeline"},"sourceIPAddress":"203.0.113.40","requestParameters":{"bucketName":"disegni-tecnici","key":"flangia-22.pdf"}}
+{"eventTime":"2026-11-09T02:15:31Z","eventName":"GetObject","userIdentity":{"arn":"arn:aws:iam::111122223333:user/pipeline"},"sourceIPAddress":"203.0.113.40","requestParameters":{"bucketName":"disegni-tecnici","key":"flangia-23.pdf"}}
+{"eventTime":"2026-11-09T02:16:02Z","eventName":"StopLogging","userIdentity":{"arn":"arn:aws:iam::111122223333:user/pipeline"},"sourceIPAddress":"203.0.113.40","requestParameters":{"name":"registro-principale"}}
+{"eventTime":"2026-11-09T08:30:11Z","eventName":"GetObject","userIdentity":{"arn":"arn:aws:iam::111122223333:role/portale"},"sourceIPAddress":"10.20.4.15","requestParameters":{"bucketName":"disegni-tecnici","key":"flangia-22.pdf"}}
+```
+!t jq :: programma da riga di comando che filtra e trasforma dati JSON.
+**Prima domanda: qualcuno ha modificato permessi o registri?** Si cercano i nomi delle operazioni delicate.
+```
+jq -r 'select(.eventName | IN("StopLogging","DeleteTrail","PutBucketPolicy","CreateAccessKey"))
+       | [.eventTime, .eventName, .userIdentity.arn, .sourceIPAddress] | @tsv' eventi.jsonl
+
+2026-11-09T02:14:07Z  PutBucketPolicy  arn:aws:iam::111122223333:user/pipeline  203.0.113.40
+2026-11-09T02:16:02Z  StopLogging      arn:aws:iam::111122223333:user/pipeline  203.0.113.40
+```
+**Seconda domanda: chi ha letto i disegni, da dove e quante volte?** Si raggruppano le letture.
+```
+jq -s -r 'map(select(.eventName=="GetObject")) | group_by(.userIdentity.arn, .sourceIPAddress)[]
+          | [length, .[0].userIdentity.arn, .[0].sourceIPAddress] | @tsv' eventi.jsonl
+
+1  arn:aws:iam::111122223333:role/portale   10.20.4.15
+2  arn:aws:iam::111122223333:user/pipeline  203.0.113.40
+```
+Ricostruzione: l'utente `pipeline`, da un indirizzo esterno, apre l'archivio (02:14), scarica due disegni (02:15), spegne il registro (02:16). Il ruolo `portale` legge un disegno di giorno dalla rete interna, come previsto.
+Due limiti di questa ricerca. `GetObject` compare solo se gli eventi del data plane erano stati attivati. Dopo `StopLogging` non c'è più niente: l'assenza di letture dopo le 02:16 non dimostra che non ci siano state.
 ## scoprire | Giorno 9, slide 81-87 | Collegare i registri
 !f Cinque fatti spiegabili, una storia che non lo è
 Accesso :: Amministratore da un dispositivo insolito.
@@ -79,9 +107,9 @@ Copia :: Esporta il database.
 Uscita :: Molti dati verso una destinazione nuova.
 !!
 Tre avvisi da avere sempre:
-- qualcuno **spegne o riduce i registri**
-- qualcosa diventa **pubblico** all'improvviso
-- una **chiave** viene disabilitata, programmata per la cancellazione o usata in massa
+- qualcuno spegne o riduce i registri
+- qualcosa diventa pubblico all'improvviso
+- una chiave viene disabilitata, programmata per la cancellazione o usata in massa
 !x Quale registro serve? (slide 86)
 A. Un amministratore assegna un ruolo globale. B. Un'app legge 50 000 file in 3 minuti. C. Un database invia 20 GB verso Internet. D. Cambia la regola di una chiave.
 !s
@@ -89,7 +117,7 @@ A: identità e control plane. B: accesso ai dati (**data plane**). C: flow log e
 !!
 ## capital | Giorno 9, slide 88-97 | Un caso vero: Capital One, 2019
 Secondo il Dipartimento di Giustizia statunitense, l'intrusione passò da un **WAF configurato male**, che permise di arrivare ai dati.
-La lezione non è "il cloud è insicuro", ma la **catena**: un componente esposto, un'identità con troppi permessi, dati raggiungibili, accessi massivi non notati. Spezzarne uno qualsiasi avrebbe ridotto il danno.
+Il danno è venuto da una **catena**: un componente esposto, un'identità con troppi permessi, dati raggiungibili, accessi massivi non notati. Spezzarne uno qualsiasi avrebbe ridotto il danno.
 !o Il caso è ricordato di solito come esempio di SSRF verso il servizio dei metadati, cioè l'attacco descritto nel capitolo 27: il componente esposto fu indotto a chiedere le credenziali della propria identità cloud.
 !k I controlli nel percorso del codice
 Proposta di modifica :: Controllo delle regole e dei segreti nel codice.
@@ -104,9 +132,9 @@ Portale e API nel cloud, ERP in sede. L'archivio contiene i disegni tecnici in P
 === 1. Pubblico per 20 minuti
 "L'abbiamo aperto solo per un test." **Richiuderlo non basta**: quali dati? chi ha cambiato la regola? qualcuno li ha letti?
 === 2. Troppa chiave
-L'applicazione può decifrare con **tutte** le chiavi del progetto. Le basterebbe una.
+L'applicazione può decifrare con **tutte** le chiavi del progetto. Gliene serve una sola.
 === 3. Un registro mancante
-Il control plane era attivo, la lettura dei dati no. Sappiamo **chi ha aperto** l'archivio, non **chi ha scaricato** i disegni.
+Il control plane era attivo, la lettura dei dati no. Sappiamo **chi ha aperto** l'archivio, non chi ha scaricato i disegni.
 !!
 La terza notizia cambia la certezza: "nessuna prova di lettura" non è "prova di nessuna lettura".
 !x Che cosa fai, in ordine?

@@ -1,7 +1,7 @@
 # Grafi e raggiungibilità: si può arrivare a uno stato pericoloso? | Fonti: Talamo, "Grafi computazionali" (2 dicembre 2026) e "Raggiungibilità nei grafi computazionali"
-~ È il capitolo più teorico del corso, ma la domanda è concreta: possiamo **dimostrare** che un sistema non finirà mai in una situazione vietata? Per rispondere si descrive il sistema come un insieme di situazioni possibili e di passi tra una e l'altra. Poi si fanno tre domande diverse: ci si può arrivare? si può vedere che è successo? si può impedire? Ognuna ha una risposta e un costo.
+~ È il capitolo più teorico del corso. Il problema è questo: possiamo dimostrare che un sistema non finirà mai in una situazione vietata? Per rispondere si descrive il sistema come un insieme di situazioni possibili e di passi tra una e l'altra. Poi si fanno tre domande diverse: ci si può arrivare? si può vedere che è successo? si può impedire? Ognuna ha una risposta e un costo.
 ## prima | Prerequisiti | Le quattro parole che servono prima
-!t Grafo :: un insieme di punti (nodi) collegati da linee (archi). Se gli archi hanno un verso è un grafo **diretto**.
+!t Grafo :: un insieme di punti (nodi) collegati da linee (archi). Se gli archi hanno un verso è un grafo diretto.
 !t Notazione O grande | O(n) :: un modo per dire quanto cresce al massimo il lavoro di un algoritmo quando cresce il problema. O(n): cresce in proporzione. Le costanti si ignorano.
 !t Predicato :: una domanda con risposta sì o no su uno stato. Esempio: "il documento riservato è in un nodo non autorizzato?".
 !t Cammino :: una sequenza di archi consecutivi in un grafo.
@@ -16,7 +16,7 @@ Ogni punto è una **fotografia dell'intero sistema** in un istante: memoria di t
 !t Configurazione globale | configurazione :: la fotografia completa del sistema in un istante, sufficiente a sapere che cosa può accadere dopo.
 !t Transizione :: un singolo passo che porta da una configurazione a un'altra.
 !t Esecuzione :: una sequenza di transizioni a partire dalla configurazione iniziale.
-!t Raggiungibilità | raggiungibile :: una configurazione è raggiungibile se esiste **almeno una** esecuzione che ci arriva.
+!t Raggiungibilità | raggiungibile :: una configurazione è raggiungibile se esiste almeno una esecuzione che ci arriva.
 Un nodo si descrive con la sua memoria (z), i suoi dati (D) e la sua regola (F). A ogni attivazione riceve dati locali e messaggi e produce nuova memoria, nuovi dati, nuovi messaggi:
 ```
 (z', D', messaggi in uscita) = F(z, D, dati locali, messaggi ricevuti)
@@ -41,14 +41,14 @@ Cinque nodi, ciascuno con 4 stati e 4 bit modificabili. Quattro canali, ciascuno
 3. Cinque nodi: 64⁵ = 1 073 741 824.
 4. Un canale: vuoto, oppure messaggio di tipo 1, oppure di tipo 2 = **3**.
 5. Quattro canali: 3⁴ = 81.
-6. Totale: 1 073 741 824 × 81 = **86 973 087 744**, circa 87 miliardi.
+6. Totale: 1 073 741 824 × 81 = 86 973 087 744, circa 87 miliardi.
 !!
 !t Esplosione dello spazio degli stati :: il fenomeno per cui pochi componenti piccoli generano un numero enorme di situazioni complessive.
 È un **limite massimo**: molte combinazioni potrebbero non essere raggiungibili. R indica quelle davvero raggiungibili.
 !x Conta tu
 (1) Due nodi con 3 stati e 2 bit modificabili ciascuno; un canale con al massimo un messaggio di 3 tipi. Quante configurazioni al massimo? (2) Una base contiene 100 record che non cambiano mai: quanto vale d?
 !s
-(1) Un nodo: 3 × 2² = 12. Due nodi: 12² = 144. Canale: 1 + 3 = 4. Totale 144 × 4 = **576**. (2) d = **1**: è grande, ma ha un solo contenuto possibile. Grande non vuol dire variabile.
+(1) Un nodo: 3 × 2² = 12. Due nodi: 12² = 144. Canale: 1 + 3 = 4. Totale 144 × 4 = **576**. (2) d = 1: è grande, ma ha un solo contenuto possibile. Grande non vuol dire variabile.
 !!
 ## cercare | Grafi computazionali, §5 | Prima domanda: ci si può arrivare?
 Si parte dalla situazione iniziale e si visitano tutte quelle raggiungibili, segnando quelle già viste.
@@ -57,27 +57,27 @@ Il costo è proporzionale a situazioni più passi: **O(R + E)**. Se i passi vann
 **Perché non serve seguire percorsi infiniti?** Se un percorso passa due volte dalla stessa situazione, il giro in mezzo si può tagliare: la situazione contiene già tutta la memoria utile. Quindi, se esiste un percorso, ne esiste uno lungo al massimo R − 1 passi.
 ## classi | Grafi computazionali, §6; Raggiungibilità, §3-6 | Quanto è difficile? Le classi di complessità
 !t P :: problemi risolvibili in tempo polinomiale, cioè "ragionevole", rispetto alla lunghezza della descrizione.
-!t NP :: problemi in cui, se la risposta è sì, esiste una prova breve che si **controlla** in fretta. Trovarla può essere difficile.
-!t PSPACE :: problemi risolvibili con una quantità di **memoria** polinomiale, senza limiti sul tempo.
+!t NP :: problemi in cui, se la risposta è sì, esiste una prova breve che si controlla in fretta. Trovarla può essere difficile.
+!t PSPACE :: problemi risolvibili con una quantità di memoria polinomiale, senza limiti sul tempo.
 !t EXPTIME :: problemi risolvibili in tempo esponenziale.
 !t Completo | NP-completo | PSPACE-completo | EXPTIME-completo :: un problema è completo per una classe se vi appartiene ed è difficile almeno quanto ogni altro problema della classe.
 !t Riduzione :: trasformare in tempo polinomiale un problema A in un problema B mantenendo la risposta. Serve a dimostrare che B è difficile almeno quanto A.
-Il risultato centrale della seconda dispensa: **la stessa rete, tre domande, tre difficoltà**.
+La seconda dispensa confronta tre domande sulla stessa rete e ne ricava la difficoltà.
 !k Tre domande su un grafo computazionale
 Un passo da s a t? :: **NP-completo**. Ogni nodo sceglie una regola. La prova è l'elenco delle scelte: si controlla in fretta, ma le combinazioni sono tantissime.
 Un cammino da s a t? :: **PSPACE-completo**. Il percorso può essere lunghissimo, ma si può seguire ricordando solo la situazione corrente e un contatore.
-Una strategia vincente per arrivare a t? :: **EXPTIME-completo**. C'è un avversario che risponde: serve un piano che funzioni **contro tutte** le sue mosse.
+Una strategia vincente per arrivare a t? :: **EXPTIME-completo**. C'è un avversario che risponde: serve un piano che funzioni contro tutte le sue mosse.
 !!
 !n L'idea delle dimostrazioni, senza i dettagli
-**NP, un passo.** Si parte da 3-SAT, il problema di decidere se una formula logica può essere vera. Ogni variabile diventa un nodo che sceglie vero o falso; ogni parte della formula diventa un nodo che si accende se almeno una scelta la soddisfa. Esiste un passo che accende tutto **se e solo se** la formula è soddisfacibile.
+**NP, un passo.** Si parte da 3-SAT, il problema di decidere se una formula logica può essere vera. Ogni variabile diventa un nodo che sceglie vero o falso; ogni parte della formula diventa un nodo che si accende se almeno una scelta la soddisfa. Esiste un passo che accende tutto se e solo se la formula è soddisfacibile.
 
 **PSPACE, un cammino.** Si costruisce una fila di nodi, uno per ogni casella del nastro di una macchina di Turing. Ogni passo della rete imita un'istruzione della macchina. Arrivare alla configurazione finale equivale a dire che la macchina accetta. Al contrario, la ricerca del cammino sta in PSPACE perché basta tenere la configurazione corrente; per il teorema di Savitch la versione non deterministica e quella deterministica coincidono (NPSPACE = PSPACE).
 
 **EXPTIME, il gioco.** Come sopra, ma con una macchina *alternante*: in alcune situazioni sceglie chi vuole arrivare, in altre chi vuole impedirlo. Un teorema (Chandra, Kozen, Stockmeyer) dice che la memoria polinomiale con alternanza equivale al tempo esponenziale.
 !!
 !t Macchina di Turing :: modello astratto di calcolatore: un nastro di caselle, una testina che legge e scrive, un elenco di istruzioni.
-**Non è una contraddizione?** Prima si è detto "lineare", ora "PSPACE-completo". Cambia che cosa si misura: lineare rispetto al numero di **situazioni**, che però può essere esponenziale rispetto alla **descrizione** del sistema. Con B bit si descrive una variabile che ha 2ᴮ valori.
-**Attenzione alle conclusioni.** PSPACE-completo **non** significa che ogni verifica richieda tempo esponenziale. Dice che non si conosce, e probabilmente non esiste, un metodo sempre veloce per tutti i casi. Molti sistemi reali sono più semplici.
+**Non è una contraddizione?** Prima si è detto "lineare", ora "PSPACE-completo". Cambia che cosa si misura: lineare rispetto al numero di situazioni, che però può essere esponenziale rispetto alla descrizione del sistema. Con B bit si descrive una variabile che ha 2ᴮ valori.
+**Che cosa non si può concludere.** PSPACE-completo non significa che ogni verifica richieda tempo esponenziale. Dice che non si conosce, e probabilmente non esiste, un metodo sempre veloce per tutti i casi. Molti sistemi reali sono più semplici.
 ## osservare | Grafi computazionali, §7 e §11 | Seconda domanda: ce ne accorgiamo?
 Chi sorveglia vede solo una parte: i log. Dopo aver visto una certa sequenza, le situazioni compatibili possono essere **molte**. Si chiama insieme delle situazioni compatibili, B(w).
 !t Osservabilità | osservabile :: la possibilità di decidere se una proprietà è vera usando solo ciò che si può osservare.
@@ -86,15 +86,15 @@ Tutte vietate :: La violazione c'è, con certezza. Non serve sapere quale situaz
 Nessuna vietata :: Tutto a posto, con certezza.
 Alcune sì e alcune no :: **Informazioni insufficienti.** È la risposta corretta, non un fallimento.
 !!
-**L'esempio da ricordare.** Il log dice "documento inviato a C". Nel primo caso la delega era valida, nel secondo era stata revocata. Il log è **identico**. Nessun algoritmo, per quanto potente, può distinguerli usando solo quel log.
-**Proposizione**: una proprietà si può riconoscere esattamente dalle osservazioni **se e solo se** due esecuzioni con le stesse osservazioni finiscono sempre in situazioni con lo stesso valore della proprietà.
-La lezione pratica: quando manca informazione non serve un computer più veloce, serve un **log migliore**. È il motivo per cui il capitolo 19 insiste tanto su che cosa registrare.
+**Esempio.** Il log dice "documento inviato a C". Nel primo caso la delega era valida, nel secondo era stata revocata. Il log è identico. Nessun algoritmo, per quanto potente, può distinguerli usando solo quel log.
+**Proposizione**: una proprietà si può riconoscere esattamente dalle osservazioni se e solo se due esecuzioni con le stesse osservazioni finiscono sempre in situazioni con lo stesso valore della proprietà.
+In pratica, quando manca informazione bisogna migliorare il **log**, non la potenza di calcolo. È il motivo per cui il capitolo 19 insiste tanto su che cosa registrare.
 ## sicurezza | Grafi computazionali, §8-9 | Che cosa vuol dire "sicuro"
 !t Safety (proprietà) | vincolo di safety :: in questo contesto, "una certa cosa brutta non accade mai". La sua violazione si vede in un tempo finito. (Altrove safety indica l'incolumità delle persone.)
-"Sicuro" non è un aggettivo assoluto: si è sicuri **rispetto a un vincolo**. Si dividono le situazioni in ammesse (K) e vietate (Bad).
+Un sistema è sicuro rispetto a un vincolo preciso. Si dividono le situazioni in ammesse (K) e vietate (Bad).
 Un trucco utile: se la violazione è un evento, come un invio non autorizzato, si aggiunge un **bit di violazione** che passa a 1 e non torna più a 0. Così un ritorno alla normalità non cancella ciò che è successo.
 !n Teorema 1, verifica della sicurezza
-**Enunciato.** Un sistema finito, con inizio noto e regole calcolabili, è sicuro rispetto al vincolo **se e solo se nessuna situazione vietata è raggiungibile**.
+**Enunciato.** Un sistema finito, con inizio noto e regole calcolabili, è sicuro rispetto al vincolo se e solo se nessuna situazione vietata è raggiungibile.
 
 **Dimostrazione.** Se una situazione vietata è raggiungibile, il percorso che ci arriva è un'esecuzione che viola il vincolo. Viceversa, se esiste una violazione, l'esecuzione che la produce raggiunge una situazione vietata. Le due cose sono la stessa.
 
@@ -111,23 +111,23 @@ La logica è: *esiste un'azione tale che **tutti** i suoi esiti sono accettabili
 3. Si ripete con l'insieme rimasto.
 4. Quando non si toglie più nulla, l'insieme è **W\***, la regione sicura.
 
-**Teorema 2.** Una politica che mantiene il sistema sicuro, senza bloccarlo, esiste **se e solo se** la situazione iniziale sta in W\*. Quando esiste, basta guardare la situazione corrente: in ognuna si sceglie un'azione che resta in W\*.
+**Teorema 2.** Una politica che mantiene il sistema sicuro, senza bloccarlo, esiste se e solo se la situazione iniziale sta in W\*. Quando esiste, basta guardare la situazione corrente: in ognuna si sceglie un'azione che resta in W\*.
 !!
 **L'esempio della dispensa.** Quattro situazioni: s (inizio), p, d, b (vietata).
 !G {"w":860,"h":330,"cap":"Da p l'ambiente può scegliere b, quindi p va scartata. Da s si sceglie la strada verificata.","nodes":[{"id":"s","t":"s","x":100,"y":165,"k":"cls"},{"id":"p","t":"p","x":400,"y":70},{"id":"d","t":"d","x":400,"y":260,"k":"iri"},{"id":"b","t":"b vietato","x":720,"y":70,"k":"lit"}],"edges":[{"f":"s","t":"p","l":"diretta"},{"f":"s","t":"d","l":"verificata"},{"f":"p","t":"b","l":"invia"},{"f":"p","t":"d","l":"invia"}]}
 - W₀ = {s, p, d}: tutte tranne b.
-- Da p l'azione "invia" può finire in d **oppure** in b: non è una garanzia. Si toglie p.
+- Da p l'azione "invia" può finire in d oppure in b: non è una garanzia. Si toglie p.
 - W₁ = {s, d}. Da s l'azione "verificata" porta in d, da d si resta in d. Non si toglie altro: W\* = {s, d}.
-- Politica: in s scegliere **verificata**.
+- Politica: in s scegliere verificata.
 !x E se...
 (1) Da p è raggiungibile d, che è sicura. Allora p è controllabile? (2) Se l'azione "verificata" non esistesse, che cosa succederebbe? (3) Perché il teorema non accetta la soluzione "vietare tutto e fermarsi"?
 !s
 (1) No: l'ambiente può scegliere b. Un esito buono possibile non è una garanzia. (2) Verrebbe tolta anche s: nessuna politica sicura esiste, e il teorema lo **dimostra**. (3) Perché chiede che un passo successivo ci sia sempre: un servizio bloccato non è una soluzione. Non garantisce però che il lavoro venga completato; quello va richiesto a parte.
 !!
 ## limiti | Grafi computazionali, §12 | Che cosa si può affermare
-- La prova vale **per il modello**: se manca un comando o un'azione dell'avversario, la conclusione non lo copre.
+- La prova vale per il modello: se manca un comando o un'azione dell'avversario, la conclusione non lo copre.
 - Se due casi sono indistinguibili e i requisiti chiedono azioni opposte, nessun controllore può soddisfarli entrambi. Più calcolo non crea l'informazione mancante.
-- Un'architettura può **semplificare** il problema: meno memoria, code più corte, meno privilegi, meno interazioni. È un motivo teorico per il minimo privilegio.
+- Un'architettura può semplificare il problema: meno memoria, code più corte, meno privilegi, meno interazioni. È un motivo teorico per il minimo privilegio.
 !t Invariante :: una condizione vera all'inizio e conservata da ogni passo. Se implica il vincolo, dimostra la sicurezza senza visitare tutte le situazioni.
 !c
 - Il grafo della rete ha un nodo per componente; il grafo delle configurazioni ha un nodo per ogni fotografia dell'intero sistema.

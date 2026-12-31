@@ -2,7 +2,9 @@
 
 Libro di studio del corso di Cybersecurity (prof. Maurizio Talamo e Franco Arcieri), Laurea Magistrale in Informatica, Tor Vergata.
 
-Apri **[index.html](index.html)**: contiene come studiare, com'è l'esame, l'indice, la ricerca e il glossario. Il [ripasso orale](capitoli/ripasso-orale.html) propone domande a caso.
+Apri **[index.html](index.html)**: contiene come studiare, com'è l'esame, l'indice, la ricerca e il glossario. La pagina delle [domande](capitoli/domande.html) ne propone una a caso.
+
+L'esame è un progetto: i capitoli 45-47 spiegano come sceglierlo, costruirlo e presentarlo, e [progetto-esempio](progetto-esempio/) contiene un esempio completo con WAF DCSSF e Hyperledger Fabric.
 
 Il libro parte da zero e riordina in un percorso unico le lezioni, le dispense e i laboratori del corso. Ciò che non viene dal materiale del corso è segnato come "Osservazione".
 
@@ -19,7 +21,8 @@ Il libro parte da zero e riordina in un percorso unico le lezioni, le dispense e
 | Cloud | [27 Il cloud: chi protegge che cosa](capitoli/27-cloud-fondamenti.html), [28 Il cloud: dati, configurazioni e registri](capitoli/28-cloud-dati-chiavi-log.html) |
 | Sicurezza fisica | [29 La sicurezza fisica](capitoli/29-sicurezza-fisica.html), [30 Il fattore umano e i test autorizzati](capitoli/30-fattore-umano.html), [31 L'armadio rack](capitoli/31-rack.html) |
 | Postazioni e dispositivi | [32 Cifrare dischi e file](capitoli/32-cifratura-dei-dischi.html), [33 Prima del sistema operativo: firmware e avvio sicuro](capitoli/33-firmware-e-avvio-sicuro.html), [34 Radice hardware, aggiornamenti e gestione remota](capitoli/34-radice-hardware-e-gestione-remota.html), [35 Active Directory e regole centralizzate](capitoli/35-active-directory.html), [36 Che cosa può girare, che cosa resta scritto](capitoli/36-controllo-applicazioni-e-audit.html), [37 Backup e ripartenza](capitoli/37-backup.html), [38 Entrare da lontano senza aprire la porta a tutti](capitoli/38-accesso-remoto.html), [39 Cancellare davvero](capitoli/39-cancellare-e-distruggere.html), [40 Il telefono in tasca](capitoli/40-dispositivi-mobili.html), [41 Regole che le persone possono seguire](capitoli/41-regole-per-le-persone.html) |
-| Sistemi cooperativi e blockchain | [42 Sistemi senza un capo: cooperativi e blockchain](capitoli/42-cooperativi-e-blockchain.html) |
+| Sistemi cooperativi e blockchain | [42 Sistemi cooperativi e analisi delle relazioni](capitoli/42-sistemi-cooperativi.html), [43 Blockchain: come funziona e quando serve](capitoli/43-blockchain.html), [44 Hyperledger Fabric dal vivo](capitoli/44-hyperledger-fabric.html) |
+| Il progetto d'esame | [45 Scegliere e progettare il progetto d'esame](capitoli/45-scegliere-il-progetto.html), [46 Costruire il progetto: applicazione, WAF e blockchain](capitoli/46-costruire-il-progetto.html), [47 Provare, attaccare e presentare il progetto](capitoli/47-provare-e-presentare.html) |
 
 ## Rigenerare il libro
 

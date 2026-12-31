@@ -1,32 +1,48 @@
 # Cancellare davvero | Fonti: Arcieri, Giorni 24 e 26
-~ Il capitolo sul backup proteggeva la possibilità di recuperare un dato. Qui il problema è l'opposto: **quando un dato non serve più, come faccio in modo che nessuno lo recuperi?** Si parte da una scoperta scomoda, cioè che "elimina" non elimina quasi niente. Poi si vedono i tre metodi ufficiali, perché i dischi moderni li complicano, come si dimostra il risultato, e che fine fa l'oggetto.
+~ Il backup serve a recuperare un dato; la dismissione serve a renderlo irrecuperabile. Il comando "elimina" toglie solo il riferimento al file, non il contenuto. Il capitolo spiega perché, presenta i tre metodi dello standard NIST SP 800-88 (Clear, Purge, Destroy), perché sugli SSD la sovrascrittura non basta e come si documenta la distruzione.
 ## file | Giorno 24, slide 5-9 | Che cosa fa davvero "Elimina"
 Il professore parte da come un file sta sul disco.
 !t Blocco :: unità minima di spazio su disco, per esempio 4 KB. Un file occupa più blocchi, anche non vicini.
 !f La vita di un file da 400 KB
-Scrivo :: Servono 100 blocchi da 4 KB. Il sistema li prende da un **elenco di blocchi liberi**.
+Scrivo :: Servono 100 blocchi da 4 KB. Il sistema li prende da un elenco di blocchi liberi.
 Indice :: Un blocco iniziale annota nome e posizioni: 100, 101, 102, 1000...
 Leggo :: Si apre l'indice e si seguono le posizioni.
 Elimino :: Le posizioni tornano nell'elenco dei liberi.
 E i dati? :: **Sono ancora lì.**
 !!
-È come togliere la scheda dal catalogo di una biblioteca: il libro resta sullo scaffale, finché qualcuno non ci mette un altro libro.
+I blocchi con il contenuto restano sul disco finché un altro file non li occupa.
 !o La slide 8 dice "fino a elencare 400 indirizzi": con blocchi da 4 KB un file da 400 KB ne occupa 100, come scrive la slide stessa poco prima.
 La *formattazione veloce* fa la stessa cosa con tutto il catalogo.
+## recupero | Osservazione | Prova pratica: ritrovare un file eliminato
+Si crea un piccolo disco in un file, lo si formatta e ci si scrive dentro un documento. `debugfs` lavora direttamente sul file system ext4, senza bisogno di montarlo.
+```
+truncate -s 8M disco.img
+mkfs.ext4 -q -b 1024 disco.img
+echo "IBAN IT60X0542811101000000123456 cliente Rossi" > segreto.txt
+
+debugfs -w -R "write segreto.txt segreto.txt" disco.img    # copia il file nel disco
+debugfs -w -R "rm segreto.txt" disco.img                   # lo elimina
+debugfs -R "ls -l" disco.img                               # resta solo lost+found
+grep -a -o "IBAN IT[0-9A-Z]*" disco.img
+
+IBAN IT60X0542811101000000123456
+```
+La cartella non contiene più il file, ma `grep`, che legge il disco byte per byte, trova ancora il testo. I programmi di recupero fanno la stessa ricerca riconoscendo l'inizio dei formati noti (JPEG, PDF, ZIP): la tecnica si chiama *file carving*.
+La stessa prova su un SSD reale può dare un risultato diverso: con il comando TRIM il sistema segnala i blocchi liberi e il disco può azzerarli da solo, in un momento che l'utente non controlla. Per questo il mancato ritrovamento su un SSD non dimostra che le celle siano state cancellate.
 ## metodi | Giorno 24, slide 10-16, 23-33 | Clear, Purge, Destroy
 !t Sanitizzazione dei supporti | media sanitization :: rendere irrecuperabili i dati di un supporto, rispetto a un certo livello di sforzo di chi li cerca.
 !t NIST SP 800-88 :: la guida di riferimento sulla sanitizzazione dei supporti. La versione corrente è la Rev. 2, del settembre 2025.
 | | Clear | Purge | Destroy |
 | Resiste a | tentativi semplici | un laboratorio | un laboratorio |
 | Come | sovrascrittura, ripristino | comandi del dispositivo, chiavi distrutte | triturazione, fusione |
-| Il supporto si riusa? | sì | spesso sì | **no** |
+| Il supporto si riusa? | sì | spesso sì | no |
 !f Prima di scegliere, quattro domande
 Obblighi? :: C'è un vincolo a conservare?
 Quali dati? :: Quanto sono sensibili?
 Dove va? :: Riuso interno, vendita, rottame?
 Funziona? :: Se è guasto, i comandi non bastano.
 !!
-**Prima il metodo, poi la tecnica, alla fine il programma.** Non il contrario.
+Si sceglie prima il metodo, poi la tecnica, infine il programma.
 !t Diritto alla cancellazione | articolo 17 GDPR :: diritto di una persona a far cancellare i propri dati, quando ricorrono certe condizioni.
 Il diritto alla cancellazione **non è assoluto**: se una legge obbliga a conservare una fattura, quella resta. "Distruggiamo subito tutti i backup" è una risposta sbagliata.
 ## ssd | Giorno 24, slide 34-53 | Perché gli SSD complicano tutto
@@ -34,7 +50,7 @@ Su un disco magnetico, se scrivo sul blocco 100 scrivo lì. Su un SSD **no**.
 !t HDD | SSD | NVMe | memoria flash :: HDD è il disco con piatti magnetici; SSD e NVMe usano memoria flash, chip senza parti in movimento.
 !t FTL | wear leveling :: il controllore di un SSD traduce gli indirizzi (FTL) e distribuisce le scritture su celle diverse per non consumarne alcune (wear leveling).
 !G {"w":940,"h":330,"cap":"Sovrascrivere lo stesso indirizzo scrive in un'altra cella: la vecchia resta piena.","nodes":[{"id":"i","t":"Indirizzo 100","x":120,"y":160},{"id":"f","t":"Controllore (FTL)","x":420,"y":160,"k":"cls"},{"id":"n","t":"Cella B: zeri","x":790,"y":70},{"id":"o","t":"Cella A: dato vecchio","x":790,"y":260,"k":"lit"}],"edges":[{"f":"i","t":"f","l":"scrivo zeri"},{"f":"f","t":"n","l":"scrive qui"},{"f":"f","t":"o","l":"non più usata"}]}
-In più ci sono celle di riserva che il computer non vede. Quindi **"ho scritto zeri su tutto" non dimostra nulla su un SSD**.
+In più ci sono celle di riserva che il computer non vede. Quindi "ho scritto zeri su tutto" non dimostra nulla su un SSD.
 !k Miti da lasciare
 35 passaggi :: Pensati per dischi degli anni '90.
 "Tre passaggi, standard DoD" :: Citato dalla pubblicità, non è il riferimento attuale.
@@ -51,8 +67,8 @@ Un tecnico passa `shred` sull'NVMe, poi `blkdiscard`, controlla che il primo gig
 !t Sanitize | NVMe Sanitize | ATA Secure Erase :: comandi eseguiti dal disco stesso per cancellare anche le zone che il computer non vede.
 !t Cryptographic Erase | CE | SED :: cancellare un disco cifrato distruggendo la chiave. SED sono i dischi che si cifrano da soli.
 Se tutto è cifrato, basta distruggere la chiave: i dati restano, ma sono rumore. È velocissimo, **a tre condizioni**:
-- i dati sono stati cifrati **da sempre**, non da ieri;
-- non esistono **altre copie** della chiave;
+- i dati sono stati cifrati da sempre, non da ieri;
+- non esistono altre copie della chiave;
 - la cifratura è fatta bene.
 !x Cifrato da sei mesi (slide 96-97)
 Un portatile è stato in chiaro per anni; la cifratura è attiva da sei mesi. Una chiave di recupero è anche in un KMS. Basta distruggere la chiave sul disco?
@@ -67,7 +83,7 @@ No, per due motivi. I vecchi dati **in chiaro** possono essere ancora in celle n
 !t Degaussing | smagnetizzazione | coercività :: applicare un forte campo magnetico a un supporto magnetico. La coercività è la resistenza del supporto a essere smagnetizzato: la macchina deve essere abbastanza forte.
 !k Quattro correzioni
 Un buco nel disco non basta :: Il resto può essere leggibile.
-Degaussing non è Destroy :: Può valere come Purge, **solo su supporti magnetici**.
+Degaussing non è Destroy :: Può valere come Purge, solo su supporti magnetici.
 Su un SSD non fa nulla :: I dati non sono magnetici.
 "Meno di 2 mm² sempre" :: Non è una regola universale del NIST.
 !!

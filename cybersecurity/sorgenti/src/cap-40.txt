@@ -1,5 +1,5 @@
 # Il telefono in tasca | Fonti: Arcieri, Giorni 27, 28 e 29
-~ Un server sta chiuso in un rack. Un telefono sta in tasca, cambia rete dieci volte al giorno, contiene la posta aziendale e le foto dei figli. Il capitolo segue questa tensione: **come proteggere i dati dell'azienda su un oggetto che spesso è della persona?** Si parte dai rischi, si decide quanto controllo è giusto avere, si passa dal telefono alla singola app, e si finisce con il caso peggiore: il telefono perso.
+~ Un telefono cambia rete molte volte al giorno e contiene insieme posta aziendale e dati privati, spesso su un apparecchio che appartiene alla persona. Il capitolo parte dai rischi, stabilisce quanto controllo può avere l'azienda, poi vede gli strumenti (MDM, profilo di lavoro, attestazione, VPN per app) e la procedura in caso di furto.
 ## rischi | Giorno 27, slide 4-43 | I rischi veri e quelli immaginari
 Spesso la cosa più preziosa sul telefono non è un file: sono le **sessioni aperte** verso posta e cloud.
 !k Cinque frasi da correggere
@@ -26,17 +26,17 @@ La regola misura la cosa sbagliata: serve anche la **data delle patch** e un mod
 ## modelli | Giorno 27, slide 44-60 | Di chi è il telefono?
 !t BYOD | COPE | COBO | kiosk :: *BYOD*: telefono personale usato anche per lavoro. *COPE*: aziendale, con uso personale ammesso. *COBO*: aziendale, solo lavoro. *Kiosk*: dedicato a un solo compito.
 | Modello | Di chi è | Controllo | Cancellare tutto? |
-| BYOD | della persona | solo sui dati di lavoro | **no** |
+| BYOD | della persona | solo sui dati di lavoro | no |
 | COPE | dell'azienda | ampio, dichiarato | con cautela |
 | Solo lavoro | dell'azienda | esteso | sì |
 | Kiosk | dell'azienda | totale sul compito | sì |
-**Possedere il telefono non dà il diritto di guardare tutto.**
+Possedere il telefono non dà il diritto di guardare tutto.
 !t Work Profile | User Enrollment :: *Work Profile* è lo spazio di lavoro separato di Android. *User Enrollment* è la modalità Apple per telefoni personali. Raggiungono uno scopo simile in modi diversi.
 !t Supervisione | supervised | Lockdown Mode :: *supervisione*: stato dei dispositivi Apple aziendali che permette più controlli. *Lockdown Mode*: protezione estrema per persone ad alto rischio.
 !x Tre richieste (slide 110-111)
 1. "Un dipendente se ne va: cancelliamo il suo telefono personale." 2. "I telefoni sono nostri: tracciamo il GPS sempre." 3. Che cosa proponi per ciascuna?
 !s
-1. No: si tolgono **solo i dati di lavoro**. È possibile se si è usato dall'inizio uno spazio separato.
+1. No: si tolgono solo i dati di lavoro. È possibile se si è usato dall'inizio uno spazio separato.
 2. Possibile non vuol dire lecito: servono scopo, proporzione, informazione ai lavoratori e rispetto dell'articolo 4 dello Statuto. La posizione si usa per un telefono **perso**.
 3. Regole scritte prima, non dopo.
 !!
@@ -52,14 +52,14 @@ Uscita :: Si toglie, si cancella, **si libera l'associazione**.
 !t Automated Device Enrollment | Zero-touch :: iscrizione automatica al primo avvio, per Apple e per Android. Il vecchio nome Apple era DEP.
 !t Conformità | compliance del dispositivo :: verifica che un dispositivo rispetti le regole: aggiornato, cifrato, bloccato, non manomesso.
 !t Conditional Access | accesso condizionato :: regola che concede l'accesso solo se identità, dispositivo e contesto vanno bene.
-Se non è conforme **non si cancella subito**: si avvisa, si dà tempo, si blocca l'accesso. La cancellazione è l'ultimo passo.
-**La console UEM è un bene critico**: chi la prende può inviare app o cancellare migliaia di telefoni.
+Se non è conforme non si cancella subito: si avvisa, si dà tempo, si blocca l'accesso. La cancellazione è l'ultimo passo.
+La console UEM è un bene critico: chi la prende può inviare app o cancellare migliaia di telefoni.
 ## app | Giorno 28, slide 5-31 | Proteggere l'app, non il telefono
 !t MAM | Mobile Application Management | DLP :: *MAM*: gestione delle singole app e dei dati aziendali che contengono, anche senza gestire il telefono. *DLP*: controlli per evitare la fuga di dati.
 !G {"w":940,"h":340,"cap":"Con la MAM il dato di lavoro circola solo tra app gestite.","nodes":[{"id":"m","t":"Posta aziendale","x":130,"y":80,"k":"cls"},{"id":"w","t":"Word gestito","x":480,"y":80,"k":"cls"},{"id":"o","t":"Archivio aziendale","x":810,"y":80,"k":"cls"},{"id":"c","t":"Chat personale","x":290,"y":270,"k":"lit"},{"id":"d","t":"Cloud personale","x":680,"y":270,"k":"lit"}],"edges":[{"f":"m","t":"w","l":"permesso"},{"f":"w","t":"o","l":"permesso"},{"f":"m","t":"c","l":"bloccato"},{"f":"w","t":"d","l":"bloccato"}]}
 | | MDM | MAM |
 | Protegge | il telefono | app e dati di lavoro |
-| Serve iscrivere il telefono? | sì | **non sempre** |
+| Serve iscrivere il telefono? | sì | non sempre |
 | Può configurare Wi-Fi e VPN? | sì | no |
 !x Incolla bloccato, ma... (slide 115)
 Non si può incollare in WhatsApp, però si può fotografare lo schermo. La protezione è fallita?
@@ -67,19 +67,19 @@ Non si può incollare in WhatsApp, però si può fotografare lo schermo. La prot
 No: ha chiuso la strada più comune e gli errori involontari. **Riduce** il rischio, non lo azzera. Per i dati più delicati servono altri controlli.
 !!
 ## cifra | Giorno 28, slide 32-62 | Cifratura e telefoni manomessi
-Sui telefoni moderni **ogni file ha la sua protezione**, non c'è una sola chiave per tutto.
+Sui telefoni moderni ogni file ha la sua protezione, non c'è una sola chiave per tutto.
 !t Secure Enclave | TEE | StrongBox :: zone hardware separate che custodiscono le chiavi. Secure Enclave è di Apple; TEE è la zona protetta di molti chip Android; StrongBox è un chip dedicato, non sempre presente.
 !t FBE | Data Protection | File-Based Encryption :: cifratura per file: FBE su Android, Data Protection su Apple. Alcuni file si aprono solo a telefono sbloccato, altri dopo il primo sblocco.
-**Il codice di sblocco non è solo una porta**: serve a costruire le chiavi. Per questo Face ID non lo sostituisce del tutto.
+Il codice di sblocco non è solo una porta: serve a costruire le chiavi. Per questo Face ID non lo sostituisce del tutto.
 E se il telefono viene rubato **già sbloccato**, la cifratura non aiuta.
 !t Root | jailbreak | bootloader sbloccato :: modifiche che danno all'utente poteri non previsti, su Android (root) e su iPhone (jailbreak). Indeboliscono le garanzie del sistema.
 Il controllo del jailbreak non è infallibile: "non rilevato" **non vuol dire** "integro". È un indizio, da unire ad altri.
 !t MTD | Mobile Threat Defense | Play Integrity :: *MTD*: prodotti che cercano minacce sui telefoni. *Play Integrity*: servizio Google che dice a un'app se il dispositivo sembra integro.
 ## rete | Giorno 29, slide 5-70 | Dal telefono alle risorse
 | | Che cosa passa | Privacy | Se si rompe |
-| VPN sempre attiva | **tutto** il traffico | bassa | può bloccare tutti |
+| VPN sempre attiva | tutto il traffico | bassa | può bloccare tutti |
 | VPN per app | solo le app di lavoro | buona | si fermano quelle app |
-| ZTNA | l'accesso a **una** applicazione | buona | si ferma quell'accesso |
+| ZTNA | l'accesso a una applicazione | buona | si ferma quell'accesso |
 | Solo HTTPS | la sessione | buona | non raggiunge reti private |
 !t VPN per app | Always-On VPN :: *per app*: nel tunnel passano solo le app scelte. *Always-On*: il tunnel resta attivo per tutto il traffico e, se impostato, senza tunnel non passa niente.
 !x La VPN che blocca tutti (slide 110)
@@ -93,11 +93,11 @@ Non tutte le funzioni di un'app di riunioni sono E2EE: si controlla caso per cas
 ## perso | Giorno 28, slide 70-89 e Giorno 29, slide 91-133 | Il telefono è perso
 !k Tre modi di intervenire
 Blocco e Lost Mode :: Si blocca e si mostra un messaggio. I dati restano.
-Selective wipe :: Si cancellano **solo i dati di lavoro**.
+Selective wipe :: Si cancellano solo i dati di lavoro.
 Full wipe :: Si cancella tutto. Quasi mai su un telefono personale.
 !!
 !t Selective wipe | full wipe | Lost Mode :: cancellazione dei soli dati aziendali; cancellazione completa; modalità "smarrito", che blocca il dispositivo.
-**Se il telefono è spento, nessun comando arriva.** Per questo si agisce *subito dal lato del server*.
+Se il telefono è spento, nessun comando arriva. Per questo si agisce *subito dal lato del server*.
 !f La risposta giusta
 Verifica :: Chi segnala? Quale telefono? Che dati?
 Identità :: Si revocano **sessioni, token, certificati**.
@@ -118,7 +118,7 @@ Non per forza. **Subito**: revocare sessioni e certificati, che non dipende dal 
 2. No: cancella solo ciò che è ancora gestito.
 3. No: sono due sistemi diversi. Vanno revocati entrambi.
 !!
-!t SIM swap | TOTP :: *SIM swap*: l'attaccante convince l'operatore a trasferirgli il numero, e riceve i tuoi SMS. *TOTP*: codice che cambia ogni 30 secondi, generato da un'app: resiste al SIM swap, **non** al phishing.
+!t SIM swap | TOTP :: *SIM swap*: l'attaccante convince l'operatore a trasferirgli il numero, e riceve i tuoi SMS. *TOTP*: codice che cambia ogni 30 secondi, generato da un'app: resiste al SIM swap, non al phishing.
 !c
 - Il bene più prezioso su un telefono sono spesso le sessioni verso i servizi.
 - HTTPS valido protegge anche su Wi-Fi pubblico. Non si installano certificati proposti da una rete.

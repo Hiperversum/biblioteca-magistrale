@@ -1,10 +1,10 @@
 # Che cosa può girare, che cosa resta scritto | Fonti: Arcieri, Giorni 21 e 22
-~ Ora sappiamo far arrivare una regola a tutti i computer. Quali regole conviene mandare? Il capitolo ne segue sei, in ordine: quali **programmi** possono partire, quali **comportamenti** vietare, chi può essere **amministratore**, come parlano i PC **in rete**, che cosa si può collegare via **USB**, che cosa si **registra**. Alla fine la domanda che dà senso a tutte: come dimostro che la regola è davvero applicata?
+~ Il capitolo precedente ha spiegato come far arrivare una regola a tutti i computer. Questo ne esamina sei gruppi: quali programmi possono partire, quali comportamenti vietare, chi può essere amministratore, come parlano i PC in rete, che cosa si può collegare via USB, che cosa si registra. L'ultima parte spiega come verificare che le regole siano davvero applicate.
 ## applicazioni | Giorno 21, slide 5-41 | Quali programmi possono partire
 !t Application control | allowlist | denylist :: decidere quali programmi possono essere eseguiti. *Denylist*: vieto quelli cattivi. *Allowlist*: permetto solo quelli scelti.
 L'antivirus riconosce ciò che è cattivo; il controllo applicazioni decide ciò che è **autorizzato**. Si completano, perché un programma autorizzato può avere difetti.
 !k Tre modi di riconoscere un programma
-Percorso :: "Tutto ciò che sta in `C:\Program Files`". Facile. **Cade se l'utente può scrivere in quella cartella.**
+Percorso :: "Tutto ciò che sta in `C:\Program Files`". Facile. Cade se l'utente può scrivere in quella cartella.
 Hash :: "Esattamente questo file". Preciso, ma cambia a ogni aggiornamento.
 Editore :: "Firmato da questo produttore". Regge gli aggiornamenti, ma può essere **troppo largo**.
 !!
@@ -12,7 +12,7 @@ Editore :: "Firmato da questo produttore". Regge gli aggiornamenti, ma può esse
 1. È permesso `C:\Tools\*`, dove gli utenti possono scrivere. 2. È permesso "tutto ciò che firma VendorX", che produce anche un programma di controllo remoto. Come correggi?
 !s
 1. Il problema è il **permesso di scrittura**: si toglie, oppure si passa a editore o hash.
-2. Si restringe: editore **+ prodotto + file + versione**. La firma dice chi l'ha fatto, non che ti serve.
+2. Si restringe: editore + prodotto + file + versione. La firma dice chi l'ha fatto, non che ti serve.
 !!
 !t AppLocker | App Control for Business | WDAC :: due tecnologie Windows per il controllo delle applicazioni. AppLocker distingue per utente ed è una difesa aggiuntiva; App Control (prima chiamato WDAC) è più robusto e controlla anche i driver.
 !t Driver :: programma che fa dialogare il sistema operativo con una periferica. Gira con privilegi altissimi.
@@ -28,18 +28,18 @@ E prima di bloccare: come si torna indietro se si ferma un programma vitale?
 !t ASR | Attack Surface Reduction :: regole di Microsoft Defender che bloccano comportamenti tipici degli attacchi, a prescindere dal file.
 !k Quattro regole tipiche
 Office non avvia programmi :: Word non ha motivo di aprire PowerShell.
-Nessuno legge LSASS :: Lì ci sono le credenziali. **Blocca l'accesso alla memoria, non il programma.**
+Nessuno legge LSASS :: Lì ci sono le credenziali. Blocca l'accesso alla memoria, non il programma.
 Limiti a WMI e PsExec :: Usati per eseguire comandi su altri PC. Anche dall'IT: attenzione.
 Driver vulnerabili :: Firmati, ma con un difetto noto.
 !!
 !t BYOVD :: "porta il tuo driver vulnerabile": l'attaccante installa un driver legittimo ma difettoso per entrare nel kernel.
 !t LSA protection | Credential Guard :: protezioni di Windows per le credenziali in memoria. Con LSA protection attiva, la regola ASR su LSASS è superflua.
-Le modalità: spenta, **audit**, **warn** (avvisa, l'utente può proseguire; non per tutte), **block**.
+Le modalità: spenta, **audit**, warn (avvisa, l'utente può proseguire; non per tutte), block.
 "Blocca il 90% del phishing" non è un dato dimostrato: la slide 48 invita a spiegare il meccanismo, non a inventare percentuali.
 !x L'eccezione troppo larga (slide 96)
 Un componente dell'ERP non funziona più. Proposta: escludere `C:\Program Files\ERP\*` da **tutte** le regole. Meglio?
 !s
-Trovare l'eseguibile e il comportamento bloccati, ed escluderli **solo per quella regola**, con responsabile e scadenza.
+Trovare l'eseguibile e il comportamento bloccati, ed escluderli solo per quella regola, con responsabile e scadenza.
 !!
 ## amministratori | Giorno 21, slide 59-85 | Chi è amministratore del PC
 !t Amministratore locale | local admin :: account con pieni poteri su un singolo computer.
@@ -56,7 +56,7 @@ Ruota :: Dopo l'uso o alla scadenza.
 !x Chi può leggere? (slide 98)
 Il gruppo di tutto l'help desk, esterni compresi, legge le password di PC **e server**. E un collega dice: "le limitiamo con il Security Filtering". Che cosa non va?
 !s
-Accesso troppo largo: dividere per tipo di macchina, togliere gli esterni, controllare le letture. E il Security Filtering decide **a chi arriva la regola**, non chi legge il segreto: per quello servono i **permessi** in AD o i ruoli in Entra.
+Accesso troppo largo: dividere per tipo di macchina, togliere gli esterni, controllare le letture. E il Security Filtering decide a chi arriva la regola, non chi legge il segreto: per quello servono i permessi in AD o i ruoli in Entra.
 !!
 ## smb | Giorno 22, slide 5-34 | Come parlano i PC in rete
 !t SMB :: protocollo Windows per condividere file e stampanti, di solito sulla porta TCP 445.
@@ -71,13 +71,13 @@ Trappola :: Il PC prova ad autenticarsi con lui.
 !!
 | | Firma SMB | Cifratura SMB |
 | Protegge da | modifiche e inoltro (*relay*) | anche dalla lettura |
-| Il contenuto si vede? | **sì** | no |
+| Il contenuto si vede? | sì | no |
 | Richiede | server compatibile | SMB 3 |
 !t Relay :: attacco in cui chi sta in mezzo inoltra a un altro server l'autenticazione di una vittima.
 !x Due apparecchi vecchi (slide 91-92)
 1. Un NAS parla solo SMBv1: si propone di riattivarlo su tutti i PC. 2. Una multifunzione non supporta la firma: il fornitore dice di spegnerla sul server.
 !s
-1. No: si sostituisce il NAS, o lo si isola in un segmento con una data di fine. **Un apparecchio non decide per tutti.**
+1. No: si sostituisce il NAS, o lo si isola in un segmento con una data di fine. Un apparecchio non decide per tutti.
 2. No: si aggiorna la multifunzione o si usa un servizio di scansione separato.
 !!
 **Firewall sui PC**: utile anche in ufficio, perché limita il movimento laterale. In entrata si blocca tutto tranne il necessario. In uscita, bloccare tutto è possibile ma costa molta manutenzione.
@@ -87,30 +87,30 @@ Trappola :: Il PC prova ad autenticarsi con lui.
 | che si copino dati fuori | negare la scrittura |
 | che parta un programma dalla chiavetta | negare l'esecuzione |
 | che si usino chiavette non aziendali | elenco dei dispositivi permessi |
-| che una finta tastiera digiti comandi | controllo dei **dispositivi**, non dello storage |
+| che una finta tastiera digiti comandi | controllo dei dispositivi, non dello storage |
 !x "Le chiavette sono in sola lettura" (slide 93-94)
 Perché un malware è entrato lo stesso? E perché una finta tastiera USB funziona?
 !s
-Sola lettura vieta di **scrivere** sulla chiavetta, non di **leggere** un file infetto. La finta tastiera non è una memoria: la regola sullo storage non la riguarda.
+Sola lettura vieta di **scrivere** sulla chiavetta, non di leggere un file infetto. La finta tastiera non è una memoria: la regola sullo storage non la riguarda.
 !!
 In fabbrica le chiavette a volte servono: dedicate, cifrate, controllate su una postazione apposita. Da evitare la leggenda di Stuxnet e delle chiavette nel parcheggio: non è documentata.
 !t Stuxnet :: malware scoperto nel 2010 che sabotò impianti industriali isolati, diffondendosi anche con supporti rimovibili.
 ## audit | Giorno 22, slide 49-70 | Che cosa si registra
-**Un buon log nasce da una domanda precisa.** Registrare tutto costa, fa rumore e raccoglie dati personali.
+Un buon log nasce da una domanda precisa. Registrare tutto costa, fa rumore e raccoglie dati personali.
 !t Event ID | registro eventi :: numero che identifica il tipo di evento nei registri di Windows.
 | Domanda | Evento |
 | Chi è entrato? Chi ci ha provato? | 4624, 4625 |
-| Quale programma è partito? | **4688** |
-| Quale script PowerShell? | **4104** |
+| Quale programma è partito? | 4688 |
+| Quale script PowerShell? | 4104 |
 | Chi è diventato amministratore? | 4728, 4732, 4756 |
-Tre trappole:
-- **4688 non contiene la riga di comando**, se non la si attiva.
+Tre errori frequenti:
+- 4688 non contiene la riga di comando, se non la si attiva.
 - **4104 non sta nel registro Sicurezza**, ma in quello di PowerShell.
-- **Un accesso fallito non è un attacco**: conta l'andamento.
+- Un accesso fallito non è un attacco: conta l'andamento.
 !x La password nel log (slide 95)
 Nel SIEM compare `--password SuperSegreta!`. Che si fa?
 !s
-**Subito**: cambiare quella password, limitare chi legge i log, cercare copie. **Poi**: correggere il programma, perché non passi segreti sulla riga di comando. Il log ha fatto il suo lavoro, e ha creato una nuova esposizione.
+**Subito**: cambiare quella password, limitare chi legge i log, cercare copie. Poi: correggere il programma, perché non passi segreti sulla riga di comando. Il log ha fatto il suo lavoro, e ha creato una nuova esposizione.
 !!
 !t WEF | Windows Event Forwarding :: funzione di Windows che invia gli eventi a un server di raccolta.
 Non esiste un unico periodo di conservazione valido per legge per tutti i log.

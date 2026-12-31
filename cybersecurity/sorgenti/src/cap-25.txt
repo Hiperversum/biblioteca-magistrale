@@ -1,17 +1,17 @@
 # Il multigrafo delle vulnerabilità | Fonti: Talamo, dispensa "Multigrafo" (10 novembre 2026)
-~ Il capitolo precedente ha dato la teoria: sicurezza vuol dire che gli stati vietati non sono raggiungibili. Qui la si applica a vulnerabilità concrete. L'idea è semplice: una vulnerabilità è una **strada non prevista** tra ciò che un soggetto può fare e ciò che non dovrebbe poter fare. Dieci casi mostrano che lo stesso schema descrive problemi molto diversi.
+~ Il capitolo precedente ha dato la teoria: sicurezza vuol dire che gli stati vietati non sono raggiungibili. Qui la si applica a vulnerabilità concrete. Una vulnerabilità è una strada non prevista tra ciò che un soggetto può fare e ciò che non dovrebbe poter fare. Dieci casi mostrano che lo stesso schema descrive problemi molto diversi.
 ## idea | Multigrafo, §1-3 | Una risorsa, tanti modi di arrivarci
 Un'applicazione può essere consultata, modificata, amministrata. Se la disegno come un punto con una sola freccia, perdo la differenza. Se la disegno come tre punti, sembra che siano tre applicazioni.
 !t Multigrafo :: grafo in cui tra gli stessi due nodi possono esserci più archi. Qui: più modi diversi di accedere alla stessa risorsa.
 !G {"w":820,"h":260,"cap":"Una sola applicazione, due archi: lettura e gestione hanno condizioni diverse.","nodes":[{"id":"u","t":"Utente","x":130,"y":130},{"id":"b","t":"Applicazione B","x":660,"y":130,"k":"cls"}],"edges":[{"f":"u","t":"b","l":"consultazione","c":-70},{"f":"u","t":"b","l":"gestione","c":70}]}
-La sola topologia, però, non basta. Due sistemi possono avere lo stesso disegno: nel primo chi legge non tocca l'amministrazione, nel secondo la pagina di lettura mostra per errore anche una password. Per vedere la differenza servono **condizioni** ed **effetti** su ogni arco.
+La sola topologia, però, non basta. Due sistemi possono avere lo stesso disegno: nel primo chi legge non tocca l'amministrazione, nel secondo la pagina di lettura mostra per errore anche una password. Per vedere la differenza servono **condizioni** ed effetti su ogni arco.
 | Elemento | Significato |
 | Nodo | una risorsa con la sua identità |
 | Arco | un tipo di flusso: chi, quale operazione, su che cosa, a quali condizioni, con quale effetto |
 | Transizione | un cambiamento di capacità, conoscenze o stato |
 | Confine di fiducia | il punto in cui cambia il controllo richiesto |
 !t Confine di fiducia | trust boundary :: il punto in cui si passa da una zona con certe regole a una con regole diverse, e dove serve un controllo.
-**I privilegi non sono una scala.** Anna modifica i documenti del gruppo X, Bruno quelli del gruppo Y: nessuno dei due è "più in alto". I privilegi sono **insiemi**: azione, oggetto, ambito, durata.
+**I privilegi non sono una scala.** Anna modifica i documenti del gruppo X, Bruno quelli del gruppo Y: nessuno dei due è "più in alto". I privilegi sono insiemi: azione, oggetto, ambito, durata.
 **Diritto e capacità.** Il *diritto* è ciò che la regola concede; la *capacità* è ciò che il sistema lascia fare davvero. La vulnerabilità sta nella differenza.
 ## notazione | Multigrafo, §4-6 | La notazione
 ```
@@ -22,21 +22,21 @@ M = (G, Π, S, T)    il modello completo
 | Π | la politica: che cosa è permesso |
 | S | gli stati: capacità, credenziali note, sessioni, configurazione, tempo |
 | T | le transizioni: s → s′, con precondizioni ed effetto |
-Due viste collegate: quella dell'**infrastruttura**, dove B è un solo punto, e quella degli **stati**, dove B compare più volte ("Anna con accesso in lettura a B", "Anna con accesso di gestione a B").
+Due viste collegate: quella dell'**infrastruttura**, dove B è un solo punto, e quella degli stati, dove B compare più volte ("Anna con accesso in lettura a B", "Anna con accesso di gestione a B").
 !t Precondizione :: ciò che deve essere vero perché un'azione sia possibile.
-!t Percorso eseguibile :: sequenza di passi in cui ogni azione trova vere le proprie precondizioni **nello stato lasciato dai passi precedenti**. Un percorso solo disegnato può non esserlo.
+!t Percorso eseguibile :: sequenza di passi in cui ogni azione trova vere le proprie precondizioni nello stato lasciato dai passi precedenti. Un percorso solo disegnato può non esserlo.
 !x Il percorso esiste davvero?
 Una funzione espone un token alle 10. Il servizio che lo accetta diventa raggiungibile alle 12. Il token scade alle 11. Sul disegno la catena è completa. L'attacco è possibile?
 !s
-**No**, in queste condizioni: validità del token e raggiungibilità del servizio non si sovrappongono nel tempo. Mettere insieme fatti veri in momenti diversi crea un attacco immaginario. Per questo lo stato deve contenere il **tempo**.
+**No**, in queste condizioni: validità del token e raggiungibilità del servizio non si sovrappongono nel tempo. Mettere insieme fatti veri in momenti diversi crea un attacco immaginario. Per questo lo stato deve contenere il tempo.
 !!
-Definizione finale: **una vulnerabilità è una sequenza eseguibile che porta da uno stato iniziale lecito a un obiettivo vietato dalla politica**. La sequenza trovata si chiama testimone.
+Definizione finale: una vulnerabilità è una sequenza eseguibile che porta da uno stato iniziale lecito a un obiettivo vietato dalla politica. La sequenza trovata si chiama testimone.
 !t Attack graph | grafo di attacco :: grafo che mostra come più passi, anche piccoli, si combinano fino a un obiettivo dell'attaccante.
 ## casi | Multigrafo, §7-16 | Dieci casi, una sola domanda
 Per ogni caso: qual è la regola, quale controllo manca, che cosa si guadagna. Le sigle CWE sono quelle del capitolo 17.
 !k Clicca un caso
-1 Dalla lettura alla gestione :: CWE-522. Una pagina di diagnostica, visibile a chi può solo leggere, contiene un **token di gestione** valido. *Correzione*: togliere il segreto **e revocare** quello già esposto. *Verifica*: il lettore non lo vede più, il vecchio non funziona, la lettura normale resta.
-2 I dati di un altro utente :: CWE-639. Anna è autenticata, ma basta cambiare il numero del documento per leggere quelli del gruppo Y. **Il ruolo non cambia, cambia l'oggetto.** *Correzione*: controllare soggetto, operazione e oggetto. Numeri difficili da indovinare non bastano.
+1 Dalla lettura alla gestione :: CWE-522. Una pagina di diagnostica, visibile a chi può solo leggere, contiene un **token di gestione** valido. *Correzione*: togliere il segreto e revocare quello già esposto. *Verifica*: il lettore non lo vede più, il vecchio non funziona, la lettura normale resta.
+2 I dati di un altro utente :: CWE-639. Anna è autenticata, ma basta cambiare il numero del documento per leggere quelli del gruppo Y. Il ruolo non cambia, cambia l'oggetto. *Correzione*: controllare soggetto, operazione e oggetto. Numeri difficili da indovinare non bastano.
 3 Un dato diventa comando :: CWE-78. Un parametro del report finisce dentro un comando del sistema operativo. Il danno dipende dai **permessi del processo**, non diventa automaticamente "amministratore". *Correzione*: non passare dall'interprete di comandi, processo con pochi permessi.
 4 Il servizio carica un file modificabile :: CWE-427. Un utente comune scrive in una cartella; un servizio privilegiato cerca lì i propri moduli e li esegue. *Correzione*: separare ciò che gli utenti modificano da ciò che i servizi eseguono.
 5 Delega oltre il mandato :: CWE-441. U chiede a B un'esportazione; B usa un account tecnico che vede **tutto** e non verifica i limiti di U. È il *confused deputy*. *Correzione*: far viaggiare il mandato, non solo l'identità di B.
@@ -65,7 +65,7 @@ Processo :: Il processo può leggere un segreto tecnico.
 Segreto :: Il segreto è valido e l'archivio D è raggiungibile (caso 1).
 Archivio :: L'attaccante modifica dati in D.
 !!
-Correggere l'input spezza **questa** catena. Ma se lo stesso segreto è visibile anche nella diagnostica, resta un'altra strada. Vanno cercate le correzioni che tagliano **tutti** i percorsi, e vanno combinate: togliere l'esposizione, revocare il segreto, limitare il processo.
+Correggere l'input spezza **questa** catena. Ma se lo stesso segreto è visibile anche nella diagnostica, resta un'altra strada. Vanno cercate le correzioni che tagliano tutti i percorsi, e vanno combinate: togliere l'esposizione, revocare il segreto, limitare il processo.
 Le condizioni unite da "e" servono tutte; quelle unite da "o" sono alternative. Confonderle fa inventare attacchi o ne nasconde. E non si calcola una probabilità moltiplicando numeri a caso: i passi possono dipendere dallo stesso errore.
 ## procedura | Multigrafo, §18-19 | La procedura
 !f Dall'idea alla verifica
@@ -84,11 +84,11 @@ Verifica :: Prova negativa (l'abuso fallisce) **e** positiva (l'uso legittimo fu
 | Effetto | U può usare una funzione di gestione |
 | Evidenza | prova controllata sulla versione indicata |
 | Correzione | togliere l'esposizione e revocare il token |
-**Che cosa il modello non dice.** Il numero di archi non misura la vulnerabilità; un nodo centrale non è per forza sfruttabile; se nel modello non c'è un percorso, non ce n'è uno **in ciò che è stato modellato**.
+**Che cosa il modello non dice.** Il numero di archi non misura la vulnerabilità; un nodo centrale non è per forza sfruttabile; se nel modello non c'è un percorso, non ce n'è uno in ciò che è stato modellato.
 !x Cinque domande della dispensa
 (1) B ha accessi di lettura e di amministrazione, senza transizioni note tra i due: è vulnerabile? (2) Anna legge il documento di Bruno senza cambiare ruolo: che cosa mancava nel modello "utente autorizzato a leggere B"? (3) Un token è leggibile da diagnostica e da un processo compromettibile; si corregge solo la diagnostica: che cosa manca? (4) Un documento induce l'agente a proporre una modifica vietata, il connettore rifiuta: che cosa è dimostrato? (5) L'assenza di eventi nei log prova che un percorso è impossibile?
 !s
-(1) Non è dimostrato: serve una transizione verso un effetto vietato. Ma non è dimostrata nemmeno la sicurezza. (2) L'**oggetto**: ambito e proprietario. (3) Revocare il token esposto, proteggere quello nuovo, verificare **entrambi** i percorsi. (4) L'influenza sulla proposta e il rifiuto. Non una modifica. (5) No: prova solo che non è stato osservato.
+(1) Non è dimostrato: serve una transizione verso un effetto vietato. Ma non è dimostrata nemmeno la sicurezza. (2) L'**oggetto**: ambito e proprietario. (3) Revocare il token esposto, proteggere quello nuovo, verificare entrambi i percorsi. (4) L'influenza sulla proposta e il rifiuto. Non una modifica. (5) No: prova solo che non è stato osservato.
 !!
 !c
 - Nel multigrafo il nodo è la risorsa, gli archi paralleli sono i diversi modi di accedervi con condizioni ed effetti propri.

@@ -1,10 +1,10 @@
 # Prima del sistema operativo: firmware e avvio sicuro | Fonti: Arcieri, Giorni 17 e 18
-~ Antivirus e regole partono con il sistema operativo. Ma chi controlla quello che parte **prima**? Se un attaccante si mette lì, può mentire a tutto ciò che viene dopo. Il capitolo segue l'accensione di un computer passo per passo, vede dove si nasconde il malware più profondo, e poi spiega due idee facili da confondere: Secure Boot, che **decide** che cosa può partire, e Measured Boot, che **registra** che cosa è partito.
+~ Prima del sistema operativo partono il firmware e il programma di avvio. Un attaccante che si inserisce lì viene eseguito prima di ogni antivirus e può nascondersi a tutto ciò che parte dopo. Il capitolo segue l'accensione di un computer passo per passo, indica dove si installa il malware di basso livello e distingue Secure Boot, che blocca i programmi non firmati, da Measured Boot, che registra che cosa è partito.
 ## accensione | Giorno 17, slide 5-7 | Che cosa succede quando si accende
 !t BIOS | UEFI :: il primo programma di un computer, conservato in una memoria della scheda madre. Prepara l'hardware e avvia il sistema operativo. UEFI è lo standard moderno, BIOS quello storico.
 !t Bootloader | boot :: il boot è l'avvio del computer; il bootloader è il programma che carica il sistema operativo.
 !t ROM | flash SPI :: ROM è una memoria che conserva i dati senza corrente. La flash SPI è il chip della scheda madre che contiene il firmware, riscrivibile.
-La slide 6 parte da un processore semplicissimo, lo **Z80**, per rispondere a una domanda ingenua: appena accesa, la RAM è vuota; quale istruzione esegue la CPU?
+La slide 6 parte da un processore semplicissimo, lo **Z80**, per spiegare che cosa esegue la CPU appena accesa, quando la RAM è ancora vuota.
 !f L'accensione di uno Z80
 Reset :: La CPU legge **sempre** l'indirizzo 0.
 Tre byte :: Lì c'è una piccola ROM: `C3 C8 AF`.
@@ -15,7 +15,7 @@ Avvio :: A 45000 comincia il vero programma di avvio.
 45000 in esadecimale è AFC8. Lo Z80 scrive prima il byte meno importante: C8, poi AF. Si chiama ordine *little-endian*.
 !!
 !t Interrupt | NMI :: segnale che interrompe la CPU per farle gestire un evento. Lo Z80 salta all'indirizzo 56 per un interrupt normale e a 102 per uno che non si può ignorare (NMI).
-La lezione vale ancora oggi: **tutto parte da un punto fisso, in una memoria che resta**. Chi controlla quel punto controlla tutto il resto.
+Anche i processori attuali partono da un indirizzo fisso in una memoria non volatile. Chi può modificare quel contenuto controlla tutto ciò che viene eseguito dopo.
 ## uefi | Giorno 17, slide 8-27 | Da BIOS a UEFI
 | | BIOS | UEFI |
 | Tabella del disco | MBR, fino a circa 2 TB | GPT, molto oltre |
@@ -39,10 +39,10 @@ La fase si chiama SEC, *security*, ma il nome non garantisce che verifichi tutto
 !t Bootkit :: malware che si esegue durante l'avvio, prima o insieme al sistema operativo.
 !t Firmware implant :: codice malevolo inserito nel firmware. Sopravvive alla reinstallazione del sistema e al cambio del disco.
 | Caso | Dove vive | Lezione |
-| **MoonBounce** (2022) | firmware, flash SPI | reinstallare Windows non basta |
-| **CosmicStrand** (2022) | firmware di schede con chipset H81 | anche le parti di compatibilità sono attaccabili |
-| **BlackLotus** (2023) | partizione ESP | una **firma valida** non basta |
-**BlackLotus nel dettaglio**: usava un vecchio programma di avvio Microsoft, vulnerabile ma **ancora firmato**. Secure Boot lo accettava. La patch esisteva, ma la versione vecchia non era stata *revocata*.
+| MoonBounce (2022) | firmware, flash SPI | reinstallare Windows non basta |
+| CosmicStrand (2022) | firmware di schede con chipset H81 | anche le parti di compatibilità sono attaccabili |
+| BlackLotus (2023) | partizione ESP | una firma valida non basta |
+**BlackLotus nel dettaglio**: usava un vecchio programma di avvio Microsoft, vulnerabile ma ancora firmato. Secure Boot lo accettava. La patch esisteva, ma la versione vecchia non era stata *revocata*.
 Questi attacchi richiedono già privilegi alti o accesso fisico: servono a **restare**, più che a entrare. E "l'antivirus è cieco" è esagerato: restano tracce in file, configurazioni e comportamento.
 !x Dove vive? (slide 46)
 1. Un file `.efi` inatteso. 2. Un modulo DXE del firmware modificato. 3. L'MBR alterato. 4. Un driver nascosto nel kernel.
@@ -52,17 +52,17 @@ Questi attacchi richiedono già privilegi alti o accesso fisico: servono a **res
 !t NIST SP 800-193 :: guida sulla resilienza del firmware: proteggere, rilevare, ripristinare.
 ## hardening | Giorno 17, slide 47-90 | Mettere in sicurezza le impostazioni
 !k Che cosa si imposta
-Password di configurazione :: Impedisce di cambiare le impostazioni. **Non cifra il disco.**
+Password di configurazione :: Impedisce di cambiare le impostazioni. Non cifra il disco.
 Avvio da USB :: Spento di norma, con una procedura per riaccenderlo quando serve.
 Menu di avvio rapido :: Se resta libero, l'ordine di avvio non basta.
 Avvio da rete :: Solo dove si installano PC, su rete dedicata.
 Virtualizzazione e IOMMU :: **Non spegnerle**: servono ad altre protezioni.
 !!
-**"Disabilita tutto ciò che non usi" può fare danni**: ogni impostazione ha un responsabile, un motivo, una via di ritorno.
+"Disabilita tutto ciò che non usi" può fare danni: ogni impostazione ha un responsabile, un motivo, una via di ritorno.
 !x Il file .efi inatteso (slide 84)
 Su un portatile: un file `.efi` sconosciuto nella ESP, BitLocker sospeso, ordine di avvio cambiato. È un bootkit?
 !s
-**Fatti**: le tre osservazioni. **Ipotesi**: bootkit, oppure un lavoro di manutenzione lasciato a metà. **Non si sa**: origine, firma, chi ha fatto la modifica. Si isola, si copiano ESP e variabili, si confrontano i ticket. **Prima di cancellare.**
+**Fatti**: le tre osservazioni. Ipotesi: bootkit, oppure un lavoro di manutenzione lasciato a metà. Non si sa: origine, firma, chi ha fatto la modifica. Si isola, si copiano ESP e variabili, si confrontano i ticket. Prima di cancellare.
 !!
 Per guardare senza modificare: `msinfo32` su Windows; su Linux la cartella `/sys/firmware/efi` esiste solo se si è partiti in UEFI, ed `efibootmgr -v` mostra l'ordine di avvio.
 ## secureboot | Giorno 18, slide 5-34 | Secure Boot: chi può partire
@@ -83,8 +83,8 @@ dbx :: Che cosa è **revocato**.
 !!
 !t PK | KEK (Secure Boot) | db | dbx :: Platform Key, Key Exchange Key, elenco delle firme autorizzate ed elenco di quelle revocate. La KEK di Secure Boot non è la KEK che cifra altre chiavi.
 !G {"w":900,"h":330,"cap":"Un programma parte se è autorizzato da db e non è vietato da dbx.","nodes":[{"id":"p","t":"PK","x":100,"y":70,"k":"cls"},{"id":"k","t":"KEK","x":330,"y":70,"k":"cls"},{"id":"d","t":"db: autorizzati","x":600,"y":70,"k":"lit"},{"id":"x","t":"dbx: revocati","x":330,"y":250,"k":"lit"},{"id":"i","t":"Programma di avvio","x":740,"y":250}],"edges":[{"f":"p","t":"k","l":"autorizza"},{"f":"k","t":"d","l":"aggiorna"},{"f":"k","t":"x","l":"aggiorna"},{"f":"d","t":"i","l":"ammette"},{"f":"x","t":"i","l":"blocca"}]}
-**Firma valida non vuol dire senza difetti.** Secure Boot non analizza il comportamento: per questo esiste `dbx`.
-**Il problema del 2026.** I certificati Microsoft del 2011 scadono nel 2026 e vanno sostituiti con quelli del 2023. Un PC non aggiornato **continua ad accendersi**, ma può non ricevere più le revoche future. Prima si aggiunge il nuovo, si prova, e solo dopo si toglie il vecchio.
+Firma valida non vuol dire senza difetti. Secure Boot non analizza il comportamento: per questo esiste `dbx`.
+**Il problema del 2026.** I certificati Microsoft del 2011 scadono nel 2026 e vanno sostituiti con quelli del 2023. Un PC non aggiornato continua ad accendersi, ma può non ricevere più le revoche future. Prima si aggiunge il nuovo, si prova, e solo dopo si toglie il vecchio.
 !x La chiavetta di emergenza non parte più (slide 82)
 Dopo un aggiornamento di `dbx`, la vecchia chiavetta diagnostica viene bloccata. Secure Boot ha sbagliato?
 !s
@@ -161,3 +161,23 @@ Cancellare le chiavi di Secure Boot o azzerare il TPM "per provare": si può per
 !q Come funziona l'estensione di un PCR? || Il nuovo valore è l'hash del vecchio concatenato alla misura: dipende da tutte le misure e dal loro ordine e non si può riportare indietro.
 !q A che serve il nonce nell'attestazione? || A dimostrare che la risposta è attuale, impedendo di riutilizzarne una vecchia.
 !q Un PCR diverso significa malware? || No: può dipendere da un aggiornamento legittimo. Si confrontano elenco degli eventi e modifiche autorizzate.
+## pcr | Osservazione | Prova pratica: ricalcolare un PCR
+L'operazione *extend* sono due righe di Python. Il registro parte da 32 byte a zero e ogni componente viene misurato prima di essere eseguito.
+```
+import hashlib
+
+def estendi(pcr, componente):
+    misura = hashlib.sha256(componente).digest()
+    return hashlib.sha256(pcr + misura).digest()
+
+pcr = bytes(32)
+for c in [b"firmware 1.4", b"bootloader 2.12", b"kernel 6.8"]:
+    pcr = estendi(pcr, c)
+    print(c.decode().ljust(24), pcr.hex()[:16])
+```
+Tre esecuzioni: normale, con il bootloader modificato, con gli stessi componenti in ordine diverso.
+| Passo | Normale | Bootloader modificato | Ordine diverso |
+| 1 | firmware: `ee9f7254c11fa20b` | firmware: `ee9f7254c11fa20b` | firmware: `ee9f7254c11fa20b` |
+| 2 | bootloader: `edc9472a0a287bd1` | bootloader: `692bec58c5a81c7a` | kernel: `d7e3a81ae16eb82b` |
+| 3 | kernel: `ee044f10a04828fd` | kernel: `ac55f93dbf1c6bbe` | bootloader: `80b2240bd6f5eb30` |
+Il kernel della seconda colonna è identico a quello della prima, ma il valore finale è diverso perché dipende da tutta la storia precedente. Confrontando i due elenchi di eventi si trova il primo passo in cui i valori divergono: è lì che è avvenuto il cambiamento. Lo stesso principio, un hash che contiene il precedente, si ritrova nella catena di blocchi del capitolo 43.

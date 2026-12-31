@@ -1,5 +1,5 @@
 # Che cos'è la cybersecurity | Fonti: Talamo, Lezione 1 (2025); Arcieri, Giorno 1, slide 6-13
-~ Si parte da zero. Prima di parlare di attacchi serve capire perché questa materia sembra così disordinata: non è nata come una scienza unica, ma come una somma di risposte a problemi diversi, arrivati uno dopo l'altro. Vediamo quindi la storia in breve, poi le tre proprietà che si vogliono difendere (riservatezza, integrità, disponibilità), poi i due mondi in cui si applicano, quello delle informazioni e quello delle macchine fisiche. Si chiude con il motivo per cui il corso comincia dall'identità.
+~ Si parte da zero. La materia sembra disordinata perché è cresciuta come somma di risposte a problemi diversi, arrivati uno dopo l'altro. Vediamo quindi la storia in breve, poi le tre proprietà che si vogliono difendere (riservatezza, integrità, disponibilità), poi i due mondi in cui si applicano, quello delle informazioni e quello delle macchine fisiche. Si chiude con il motivo per cui il corso comincia dall'identità.
 ## definizione | Talamo, Lezione 1 | Una prima definizione
 La cybersecurity è l'insieme di tecniche, regole e organizzazione che protegge sistemi, reti, dati e persone da chi vuole danneggiarli o usarli senza permesso. Non è solo tecnica: un ottimo firewall non serve se chi lo gestisce non sa quali collegamenti deve permettere.
 !t Sistema informatico :: l'insieme di computer, programmi, reti, dati e persone che insieme svolgono un servizio, per esempio il portale di un'università.
@@ -7,13 +7,13 @@ La cybersecurity è l'insieme di tecniche, regole e organizzazione che protegge 
 !t Rete :: un insieme di dispositivi collegati che si scambiano dati. Internet è una rete di reti.
 !t Server :: un programma (e per estensione il computer che lo ospita) che aspetta richieste e risponde.
 !t Client :: il programma che fa la richiesta. Il browser è il client, il sito è il server.
-La lezione di apertura insiste su un punto: la sicurezza è spesso trattata come un **accessorio** aggiunto alla fine, mentre dovrebbe essere una **proprietà strutturale** del sistema, decisa mentre lo si progetta. Molti problemi di questo libro nascono da qui.
+La lezione di apertura insiste su un punto: la sicurezza è spesso trattata come un **accessorio** aggiunto alla fine, mentre dovrebbe essere una proprietà strutturale del sistema, decisa mentre lo si progetta. 
 ## storia | Talamo, Lezione 1 | Perché la materia è così frammentata
-Ogni epoca ha avuto un problema nuovo e ha prodotto una soluzione nuova. Le soluzioni vecchie non sono sparite: si sono sommate.
+Ogni epoca ha avuto un problema nuovo e ha prodotto una soluzione nuova. Le soluzioni vecchie sono rimaste in uso accanto a quelle nuove.
 !f Cinquant'anni di problemi
-Anni '60 e '70 :: Il computer è uno solo, enorme (**mainframe**), usato da militari e scienziati. Il problema è controllare **chi può accedervi** e con quali privilegi.
+Anni '60 e '70 :: Il computer è uno solo, enorme (**mainframe**), usato da militari e scienziati. Il problema è controllare chi può accedervi e con quali privilegi.
 Anni '80 :: Arrivano i personal computer e le reti locali. I dati non stanno più in un posto solo, quindi si proteggono i **sistemi operativi** e i dati sparsi.
-Anni '90 :: Internet e i protocolli TCP/IP collegano tutti con tutti. Nascono **firewall**, **antivirus** e i primi sistemi che rilevano le intrusioni (**IDS**).
+Anni '90 :: Internet e i protocolli TCP/IP collegano tutti con tutti. Nascono **firewall**, antivirus e i primi sistemi che rilevano le intrusioni (IDS).
 Anni 2000 :: Commercio elettronico e servizi online: servono **transazioni protette**, crittografia, gestione delle identità, tutela dei dati personali.
 Dal 2010 :: Telefoni, cloud e oggetti connessi. La superficie esposta diventa planetaria e il problema tocca infrastrutture critiche, economia e geopolitica.
 !!
@@ -29,7 +29,7 @@ Il risultato è un **ecosistema eterogeneo**: molti standard tecnici (ISO/IEC 27
 !t NIST :: National Institute of Standards and Technology, l'ente statunitense che pubblica molte delle guide usate in questo corso. La sigla SP 800-qualcosa indica una sua Special Publication.
 !t ISO/IEC 27001 :: lo standard internazionale su come organizzare la gestione della sicurezza delle informazioni. Capitolo 16.
 !t ENISA :: l'agenzia dell'Unione europea per la cybersecurity.
-Le debolezze di oggi vengono in gran parte da scelte di ieri: protocolli nati **senza requisiti di sicurezza**, modelli di **fiducia implicita** ("se sei nella rete interna sei dei nostri"), soluzioni locali poi estese a tutto il mondo. Si aggiungono la complessità crescente, la dipendenza da fornitori e la scarsità di persone con competenze trasversali.
+Le debolezze di oggi vengono in gran parte da scelte di ieri: protocolli nati senza requisiti di sicurezza, modelli di fiducia implicita ("se sei nella rete interna sei dei nostri"), soluzioni locali poi estese a tutto il mondo. Si aggiungono la complessità crescente, la dipendenza da fornitori e la scarsità di persone con competenze trasversali.
 ## discipline | Talamo, Lezione 1 | Cinque discipline, un problema solo
 !k Chi porta che cosa
 Informatica e ingegneria :: Gli strumenti: come si costruiscono e si proteggono sistemi e reti.
@@ -42,16 +42,16 @@ Economia e gestione del rischio :: Le priorità: quanto costa un danno, quanto c
 !t NIS2 :: la direttiva europea che impone misure di sicurezza e notifica degli incidenti a chi fornisce servizi importanti (energia, sanità, trasporti, digitale e altri).
 !t Ingegneria sociale :: convincere una persona a fare qualcosa che aiuta l'attaccante, invece di forzare una macchina.
 !t Governance :: il modo in cui un'organizzazione decide, assegna responsabilità e controlla che le decisioni siano rispettate.
-Questa ricchezza ha un prezzo: manca un **linguaggio comune** e una teoria unificata. Per lo studio la conseguenza è pratica: la stessa parola può avere significati diversi in due capitoli, e conviene sempre chiedersi in quale contesto è usata.
+Mancano però un linguaggio comune e una teoria unificata. In questo libro la stessa parola può avere significati diversi in due capitoli: quando succede, viene segnalato.
 ## cia | Arcieri, Giorno 1, slide 10 | Che cosa si difende: la triade CIA
-Quando si dice che un sistema è "sicuro", bisogna dire **rispetto a che cosa**. Le proprietà fondamentali sono tre.
+Quando si dice che un sistema è "sicuro", bisogna dire rispetto a che cosa. Le proprietà fondamentali sono tre.
 | Proprietà | Significa | Esempio di violazione |
-| **C**onfidentiality, riservatezza | solo chi è autorizzato può conoscere l'informazione | un estraneo legge il database dei clienti |
-| **I**ntegrity, integrità | dati e configurazioni non cambiano senza autorizzazione | in un bonifico viene cambiato il beneficiario |
-| **A**vailability, disponibilità | informazioni e servizi sono accessibili quando servono | il gestionale degli ordini è fermo durante la produzione |
+| Confidentiality, riservatezza | solo chi è autorizzato può conoscere l'informazione | un estraneo legge il database dei clienti |
+| Integrity, integrità | dati e configurazioni non cambiano senza autorizzazione | in un bonifico viene cambiato il beneficiario |
+| Availability, disponibilità | informazioni e servizi sono accessibili quando servono | il gestionale degli ordini è fermo durante la produzione |
 !t Triade CIA | CIA | triade CIA :: le tre proprietà di base della sicurezza: riservatezza, integrità, disponibilità.
 !t Database :: un archivio organizzato di dati che i programmi possono interrogare e modificare.
-Attenzione a un errore frequente: la triade **non stabilisce un ordine fisso**. Il peso di C, I e A dipende dal processo. In una banca può dominare l'integrità; in un sito di vendite la disponibilità; in un archivio sanitario la riservatezza.
+La triade non stabilisce un ordine fisso. Il peso di C, I e A dipende dal processo. In una banca può dominare l'integrità; in un sito di vendite la disponibilità; in un archivio sanitario la riservatezza.
 !x Prova subito
 Per ogni caso di' quale proprietà è colpita per prima: (a) un hacker copia le cartelle cliniche; (b) un temporale spegne il server per due giorni; (c) uno studente si cambia un voto nel sistema; (d) un ransomware cifra tutti i file.
 !s
@@ -61,8 +61,8 @@ Per ogni caso di' quale proprietà è colpita per prima: (a) un hacker copia le 
 Il programma ufficiale del corso cita anche l'**autenticazione** tra gli obiettivi della sicurezza: essere certi di chi c'è dall'altra parte. È il tema della Parte 2.
 ## it-ot | Arcieri, Giorno 1, slide 6-13 | Due mondi: informazioni e processi fisici
 La stessa triade cambia peso secondo il mondo in cui si lavora.
-**IT** (Information Technology) è la tecnologia che elabora e trasmette **informazioni**: server, database, computer portatili, gestionali, servizi cloud. Un attacco qui di solito fa perdere, alterare o bloccare dati.
-**OT** (Operational Technology) è la tecnologia che **controlla un processo fisico**: una fabbrica, un acquedotto, una centrale. Un attacco qui può fermare una pompa o aprire una valvola.
+**IT** (Information Technology) è la tecnologia che elabora e trasmette informazioni: server, database, computer portatili, gestionali, servizi cloud. Un attacco qui di solito fa perdere, alterare o bloccare dati.
+**OT** (Operational Technology) è la tecnologia che controlla un processo fisico: una fabbrica, un acquedotto, una centrale. Un attacco qui può fermare una pompa o aprire una valvola.
 !t IT :: Information Technology, i sistemi che gestiscono informazioni.
 !t OT :: Operational Technology, i sistemi che osservano o comandano un processo fisico.
 !t PLC :: Programmable Logic Controller, il piccolo computer industriale che legge i sensori e comanda le macchine.
@@ -83,9 +83,9 @@ Nell'OT la triade resta, ma entra in gioco la **safety**: un comando malevolo o 
 | Aggiornamenti | frequenti | da validare e pianificare |
 | Fermo del sistema | spesso pianificabile | può essere costoso o pericoloso |
 | Safety | di solito indiretta | può essere il primo requisito |
-Sono **tendenze, non regole**: anche un servizio Internet può avere bisogno di disponibilità quasi continua. Il capitolo 16 riprende il tema con le architetture industriali.
+Sono tendenze generali: anche un servizio Internet può avere bisogno di disponibilità quasi continua. Il capitolo 16 riprende il tema con le architetture industriali.
 ## identita | Talamo, Lezione 1 | Perché il corso parte dall'identità
-Tra tutti i punti di partenza possibili, il corso sceglie l'**identità digitale**. Il motivo è che quasi ogni decisione di sicurezza si riduce a tre domande: **chi** sta chiedendo, **che cosa** può fare, **a chi** si attribuisce ciò che è successo. Se la risposta alla prima è sbagliata, le altre due crollano.
+Tra tutti i punti di partenza possibili, il corso sceglie l'**identità digitale**. Il motivo è che quasi ogni decisione di sicurezza si riduce a tre domande: chi sta chiedendo, che cosa può fare, a chi si attribuisce ciò che è successo. Un errore sulla prima rende inutili le altre due.
 L'identità è anche il punto in cui si toccano le discipline viste sopra: tecnologia (come si verifica), diritto (chi risponde), società (di chi ci si fida). Prima di arrivarci servono però altri tre strumenti: il vocabolario del rischio, l'idea di perimetro e un po' di crittografia. Sono i prossimi capitoli.
 !c
 - La cybersecurity è cresciuta come somma di risposte a problemi successivi, per questo è frammentata in standard e prodotti diversi.

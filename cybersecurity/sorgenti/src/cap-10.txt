@@ -1,16 +1,16 @@
 # Segmentare e filtrare: VLAN, DMZ, firewall | Fonti: Arcieri, Giorno 4 (slide 44-84, 100-116)
-~ Ora sappiamo che cosa viaggia in rete. La domanda successiva è: chi deve poter parlare con chi? In una rete dove tutti raggiungono tutti, un solo PC infetto basta per arrivare ovunque. La risposta è dividere in zone (segmentazione) e mettere un controllo tra una zona e l'altra (firewall). Il punto da non dimenticare: prima si decide quali flussi servono, poi si configura.
+~ Ora sappiamo che cosa viaggia in rete. Ora si decide chi deve poter parlare con chi. In una rete dove tutti raggiungono tutti, da un solo PC infetto si arriva ovunque; per questo si divide in zone (segmentazione) e si mette un controllo tra una zona e l'altra (firewall). Prima si decide quali flussi servono, poi si configura.
 ## piatta | Giorno 4, slide 4 e 45-47 | La rete piatta e perché è pericolosa
 !t Rete piatta | flat network :: rete senza divisioni interne, in cui ogni dispositivo può raggiungere tutti gli altri.
 !t Blast radius | raggio d'azione :: quanto si può allargare il danno partendo da un singolo sistema compromesso.
 !t Traffico east-west | north-south :: north-south è il traffico tra interno ed esterno; east-west è quello tra sistemi interni.
-Una rete piatta è comoda e invisibilmente rischiosa: il PC di un ufficio può contattare un impianto che non dovrebbe nemmeno sapere che esiste. **Segmentare significa togliere la fiducia automatica data dalla posizione.**
+In una rete piatta il PC di un ufficio può contattare un impianto che non dovrebbe nemmeno sapere che esiste. Segmentare significa togliere la fiducia automatica data dalla posizione.
 | Livello di divisione | Che cosa separa |
 | Macro-segmentazione | grandi gruppi: utenti, server, ospiti, impianti, amministrazione |
 | Microsegmentazione | singole applicazioni o servizi, anche dentro lo stesso ambiente |
 !t Segmentazione | segmentazione di rete :: dividere la rete in parti e far passare il traffico tra una e l'altra attraverso un controllo.
 !t Microsegmentazione :: segmentazione molto fine, fino al singolo servizio o alla singola macchina.
-Il percorso logico è sempre questo: quali **asset** esistono, da che cosa **dipendono**, quali **flussi** servono, dove mettere il **confine**, come **verificare** che funzioni.
+Il percorso logico è sempre questo: quali **asset** esistono, da che cosa dipendono, quali flussi servono, dove mettere il confine, come verificare che funzioni.
 ## vlan | Giorno 4, slide 48-52 | VLAN: dividere uno switch
 !t VLAN :: Virtual LAN, una rete locale separata creata via configurazione dentro uno o più switch. Due PC sullo stesso switch ma in VLAN diverse non si raggiungono direttamente.
 !t Porta access | trunk :: *access*: porta di uno switch a cui si collega un dispositivo, assegnata a una VLAN. *Trunk*: collegamento che trasporta molte VLAN tra apparati.
@@ -23,7 +23,7 @@ Zona di sicurezza :: Concetto di **progetto**: asset con gli stessi requisiti. �
 Microsegmento :: Unità di **regola** molto piccola, fino al singolo servizio.
 !!
 !t Zona di sicurezza | security zone :: gruppo di asset con requisiti di protezione e livello di fiducia simili. Si può realizzare con una o più VLAN.
-**L'errore più citato del corso: "abbiamo le VLAN, quindi siamo sicuri".** La VLAN separa, ma se il router tra le VLAN lascia passare tutto non è cambiato nulla.
+Il corso insiste su un errore frequente: "abbiamo le VLAN, quindi siamo sicuri". Se il router tra le VLAN lascia passare tutto, la separazione non ha effetto.
 !n VLAN hopping: due modi storici di saltare da una VLAN all'altra
 - **Switch spoofing**: un PC si finge uno switch e negozia un trunk, ottenendo tutte le VLAN. Si evita impostando le porte utente come *access* e spegnendo la negoziazione automatica.
 - **Double tagging**: un frame con due tag; il primo switch toglie il primo, il secondo legge l'altro. Funziona solo in condizioni particolari, legate alla *VLAN nativa*.
@@ -31,7 +31,7 @@ Non è vero che "ogni VLAN si può scavalcare": sono rischi di configurazione, c
 !!
 !t VLAN nativa :: la VLAN a cui un trunk assegna i frame senza tag. Va gestita in modo esplicito, non usata per sistemi importanti.
 ## switch | Giorno 4, slide 36 e 53-54 | Chi può collegarsi: hardening e 802.1X
-!t 802.1X :: standard che fa autenticare un dispositivo o un utente **prima** di dargli accesso alla rete, via cavo o Wi-Fi.
+!t 802.1X :: standard che fa autenticare un dispositivo o un utente prima di dargli accesso alla rete, via cavo o Wi-Fi.
 !t NAC :: Network Access Control, l'insieme di regole che decide chi entra in rete e dove finisce.
 !t RADIUS :: protocollo e server a cui gli apparati di rete chiedono se un utente o un dispositivo può entrare.
 !t AAA :: Authentication, Authorization, Accounting: sapere chi entra, che cosa può fare, e lasciarne traccia.
@@ -50,7 +50,7 @@ Un sito pubblico deve essere raggiungibile da Internet. Se sta nella rete intern
 !t iDMZ :: Industrial DMZ, la zona intermedia tra la rete degli uffici (IT) e quella degli impianti (OT).
 !t Jump host :: computer controllato da cui si passa per amministrare sistemi delicati. Nessuno li raggiunge direttamente.
 !G {"w":900,"h":230,"cap":"Se il server in DMZ cade, resta un secondo controllo prima dei dati.","nodes":[{"id":"i","t":"Internet","x":80,"y":110},{"id":"f","t":"Firewall esterno","x":270,"y":110,"k":"cls"},{"id":"d","t":"DMZ: sito","x":460,"y":110,"k":"lit"},{"id":"g","t":"Firewall interno","x":650,"y":110,"k":"cls"},{"id":"c","t":"Rete interna","x":830,"y":110}],"edges":[{"f":"i","t":"f"},{"f":"f","t":"d"},{"f":"d","t":"g"},{"f":"g","t":"c"}]}
-La DMZ **non rende sicuro il server**: limita dove può arrivare chi lo viola. E la regola non è "dalla DMZ non esce mai niente", perché il sito ha bisogno del suo database, del DNS, dell'ora esatta. La regola è: **solo i flussi necessari, uno per uno, motivati**.
+La DMZ limita dove può arrivare chi viola il server. Dalla DMZ qualcosa deve comunque uscire, perché il sito ha bisogno del suo database, del DNS e dell'ora esatta: si permettono solo questi flussi, uno per uno e con un motivo scritto.
 !x Il sito e il database
 Un'applicazione in DMZ deve interrogare un database interno. (A) Bloccare sempre DMZ verso interno. (B) Permettere tutto, altrimenti non funziona. (C) Permettere solo quel flusso, da quella sorgente a quella destinazione, con registrazione. (D) Spostare il database in DMZ.
 !s
@@ -69,14 +69,14 @@ Un'applicazione in DMZ deve interrogare un database interno. (A) Bloccare sempre
 !t RDP :: Remote Desktop Protocol, per usare a distanza lo schermo di un computer Windows. Porta 3389.
 !t SSH :: Secure Shell, per comandare a distanza un sistema via testo in un canale cifrato. Porta 22.
 !t JIT | Just-in-Time :: permesso concesso solo quando serve e per un tempo limitato.
-Ogni "permetti" deve avere un **proprietario**, un **motivo** e possibilmente una **data di revisione**.
+Ogni "permetti" deve avere un **proprietario**, un motivo e possibilmente una data di revisione.
 ## firewall | Giorno 4, slide 56, 63-66, 72-73 | Come decide un firewall
 !t ACL :: Access Control List, elenco ordinato di regole permetti/nega applicate da un router o uno switch.
 !t 5-tupla | 5-tuple :: i cinque dati che identificano un flusso: IP sorgente, IP destinazione, protocollo, porta sorgente, porta destinazione.
 !k Dal più semplice al più ricco
-Senza stato :: Guarda **ogni pacchetto da solo**: indirizzi, porte, direzione. Velocissimo, ma non sa se quel pacchetto è una risposta attesa.
+Senza stato :: Guarda ogni pacchetto da solo: indirizzi, porte, direzione. Velocissimo, ma non sa se quel pacchetto è una risposta attesa.
 Con stato :: Ricorda le **conversazioni aperte** in una tabella. Se l'utente ha aperto una connessione, la risposta passa senza bisogno di una regola apposta.
-NGFW :: Aggiunge **applicazione** e **identità**: non "porta 443", ma "il gruppo Contabilità può usare il programma contabile". Spesso include rilevamento di intrusioni.
+NGFW :: Aggiunge **applicazione** e identità: non "porta 443", ma "il gruppo Contabilità può usare il programma contabile". Spesso include rilevamento di intrusioni.
 Sulla macchina o nel cloud :: Regole vicine al singolo sistema. Ottime per la microsegmentazione, difficili da tenere coerenti.
 !!
 !t Stateful firewall | firewall stateful | stateless :: firewall che tiene memoria delle connessioni in corso. Quello *stateless* valuta ogni pacchetto da solo.
@@ -86,10 +86,55 @@ Esempio di riga della tabella: `10.10.20.15:51844 → 203.0.113.20:443 · TCP ·
 !x Senza stato e con stato
 Un utente apre un sito. La risposta arriva dalla porta 443 del server alla porta 51844 del PC. Quale problema ha un firewall senza stato? Come lo risolve uno con stato?
 !s
-Quello senza stato vede un pacchetto da Internet verso una porta alta del PC e non sa se è una risposta: serve una regola esplicita, più larga del necessario. Quello con stato trova la connessione nella tabella e lascia passare **solo** la risposta a quella conversazione. Attenzione: "con stato" non vuol dire sicuro, conta sempre la regola.
+Quello senza stato vede un pacchetto da Internet verso una porta alta del PC e non sa se è una risposta: serve una regola esplicita, più larga del necessario. Quello con stato trova la connessione nella tabella e lascia passare **solo** la risposta a quella conversazione. Anche un firewall con stato è efficace solo se le regole sono scritte bene.
 !!
 **Default deny.** Si parte da "tutto vietato" e si aggiunge solo ciò che serve. L'alternativa, "apriamo tutto e vediamo", non viene mai richiusa.
 !t Default deny :: tutto ciò che non è esplicitamente permesso è vietato.
+## nftables | Osservazione | Prova pratica: una DMZ con nftables
+Le regole di questo capitolo si possono provare su un solo computer Linux. Il kernel permette di creare reti separate, chiamate *network namespace*, ognuna con le proprie interfacce e la propria tabella di routing. Qui sono quattro: `fuori` (Internet, 10.9.1.10), `dmz` (il sito, 10.9.2.10), `interna` (il database, 10.9.3.10) e `fw`, il firewall che le collega.
+!t nftables :: il sistema di filtraggio dei pacchetti di Linux che ha sostituito iptables. Il comando è `nft`.
+!t Network namespace :: copia separata della rete dentro lo stesso kernel Linux. È anche il meccanismo con cui Docker isola la rete dei container.
+```
+set -e
+for z in fuori dmz interna fw; do ip netns add $z; ip -n $z link set lo up; done
+n=1; for z in fuori dmz interna; do
+  ip link add v$z netns $z type veth peer name f$z netns fw
+  ip -n $z addr add 10.9.$n.10/24 dev v$z; ip -n $z link set v$z up
+  ip -n fw addr add 10.9.$n.1/24 dev f$z; ip -n fw link set f$z up
+  ip -n $z route add default via 10.9.$n.1; n=$((n+1)); done
+ip netns exec fw sysctl -qw net.ipv4.ip_forward=1
+```
+Ogni coppia `veth` è un cavo virtuale con due capi: uno nella zona, uno nel firewall. Senza regole il firewall inoltra tutto, quindi la rete è piatta. Le regole sono queste:
+```
+table inet filtro {
+  chain inoltro {
+    type filter hook forward priority 0; policy drop;
+    ct state established,related accept
+    ip saddr 10.9.1.0/24 ip daddr 10.9.2.10 tcp dport 443 accept
+    ip saddr 10.9.2.10 ip daddr 10.9.3.10 tcp dport 5432 accept
+    counter log prefix "NEGATO " drop
+  }
+}
+```
+| Riga | Effetto |
+| `hook forward` | la catena riguarda i pacchetti che attraversano il firewall, non quelli diretti a lui |
+| `policy drop` | ciò che nessuna regola accetta viene scartato (default deny) |
+| `ct state established,related` | passano le risposte alle connessioni già permesse: è il controllo con stato |
+| le due righe `accept` | i soli flussi della matrice: da fuori al sito sulla 443, dal sito al database sulla 5432 |
+| `counter log` | conta e registra ciò che viene negato |
+Si caricano con `ip netns exec fw nft -f dmz.nft`. Il tentativo di connessione si fa da ogni zona con `nc -z -w1 indirizzo porta`. Risultati ottenuti prima e dopo:
+| Da | Verso | Senza regole | Con le regole |
+| fuori | sito, porta 443 | aperto | aperto |
+| fuori | sito, porta 22 | aperto | **bloccato** |
+| fuori | database, porta 5432 | aperto | **bloccato** |
+| sito | database, porta 5432 | aperto | aperto |
+| interna | sito, porta 443 | aperto | **bloccato** |
+L'ultima riga mostra che una matrice incompleta blocca anche il lavoro legittimo: se gli impiegati devono aprire il sito, manca una regola. `nft list ruleset` riporta 3 pacchetti negati, uno per ciascuna prova bloccata.
+!x Il firewall va riavviato?
+Si aggiunge la regola per gli impiegati e la si toglie il giorno dopo. Le connessioni aperte nel frattempo si chiudono?
+!s
+No. La regola `established` continua ad accettarle, perché il firewall ricorda la connessione. Per chiuderle si cancella la voce dalla tabella delle connessioni (`conntrack -D` con l'indirizzo interessato). Lo stesso vale durante un incidente: aggiungere un blocco non interrompe, da solo, una sessione già aperta se la regola `established` viene prima.
+!!
 ## proxy | Giorno 4, slide 67-71 | Proxy e reverse proxy
 !t Proxy | forward proxy :: intermediario che fa le richieste al posto dei client verso Internet.
 !t Reverse proxy :: intermediario davanti ai server: riceve le richieste da Internet e le passa al server interno giusto.
@@ -100,7 +145,7 @@ Client :: Chiede www.due.it. Il DNS risponde 10.10.10.1, lo stesso di www.uno.it
 Reverse proxy :: Legge `Host: www.due.it`.
 Server interno :: Riceve la richiesta quello giusto, che da Internet non è visibile.
 !!
-È anche un ottimo punto di controllo: lì si termina TLS, si limitano le richieste, si mette il WAF (capitolo 14). Il prezzo: diventa un componente critico.
+È anche un ottimo punto di controllo: lì si termina TLS, si limitano le richieste, si mette il WAF (capitolo 14). Diventa però un componente critico: se si ferma, si ferma tutto.
 ## tls-inspection | Giorno 4, slide 74-77 | Guardare dentro il traffico cifrato
 !t TLS inspection | ispezione TLS :: un apparato aziendale apre il traffico cifrato, lo controlla e lo cifra di nuovo verso il server.
 !f Come funziona
@@ -126,8 +171,8 @@ Senza registro :: Nessuno sa se vengono usate.
 !t High Availability | alta disponibilità | failover :: più apparati che si coprono a vicenda; il *failover* è il passaggio dall'uno all'altro.
 - *Attivo/passivo*: uno lavora, l'altro subentra. *Attivo/attivo*: lavorano entrambi.
 - Se i due non condividono la tabella di stato, al passaggio le connessioni cadono.
-- Se andata e ritorno passano da firewall diversi (**percorso asimmetrico**), il secondo non riconosce la conversazione e la blocca.
-- Due firewall sulla stessa presa elettrica restano un punto unico. E il passaggio va **provato**.
+- Se andata e ritorno passano da firewall diversi (percorso asimmetrico), il secondo non riconosce la conversazione e la blocca.
+- Due firewall sulla stessa presa elettrica restano un punto unico. E il passaggio va provato.
 ## laboratorio | Giorno 4, slide 100-112 | Laboratorio: ridisegnare Meccanica Avanzata
 !t Purdue :: modello che ordina la fabbrica in livelli, dai sensori fino agli uffici. Spiegato nel capitolo 16.
 30 postazioni d'ufficio, 12 PLC, 2 pannelli HMI vecchi, un manutentore che entra da remoto, tutto troppo collegato. Vincolo: la produzione non si ferma.

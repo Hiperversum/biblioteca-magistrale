@@ -1,7 +1,7 @@
 # Perimetro e superficie di attacco | Fonti: Talamo, Lezione 2, esercitazione svolta e Lezione 3 (2025)
-~ Abbiamo le parole del rischio. Ora serve una mappa del sistema da difendere, e la mappa ha due linee. La prima è il perimetro: dove valgono le nostre regole. La seconda è la superficie di attacco: in quali punti qualcuno può provare a entrare. Per decenni il perimetro è stato un muro intorno alla rete aziendale; con cloud, lavoro da casa e identità condivise il muro non basta più. Vediamo come è cambiato, poi applichiamo tutto a un negozio online.
+~ Abbiamo le parole del rischio. Ora serve una mappa del sistema da difendere, e la mappa ha due linee. La prima è il perimetro: dove valgono le nostre regole. La seconda è la superficie di attacco: in quali punti qualcuno può provare a entrare. Per decenni il perimetro è stato la rete aziendale con il suo firewall; con cloud, lavoro da casa e identità condivise quel confine non descrive più il sistema. Vediamo come è cambiato, poi applichiamo tutto a un negozio online.
 ## superficie | Talamo, Lezione 2 | La superficie di attacco
-La **superficie di attacco** è l'insieme di tutti i punti, le interfacce e i processi attraverso cui un attaccante può tentare di compromettere il sistema. Un'immagine utile: in una casa sono porte, finestre, camino, ma anche la persona che apre a chi suona dicendo di essere il tecnico.
+La **superficie di attacco** è l'insieme di tutti i punti, le interfacce e i processi attraverso cui un attaccante può tentare di compromettere il sistema. In una casa sarebbero porte, finestre e camino, ma anche la persona che apre a chi suona dicendo di essere il tecnico.
 !t Superficie di attacco :: l'insieme dei punti attraverso cui qualcuno può tentare di compromettere un sistema: tecnici, logici e umani.
 !k Tre tipi di superficie
 Tecnica :: Servizi in ascolto sulla rete, protocolli, dispositivi IoT, firmware. Esempio: un server con l'accesso remoto aperto a tutta Internet.
@@ -14,13 +14,13 @@ Umana :: Utenti, errori, procedure, ingegneria sociale. Esempio: un operatore de
 La superficie cresce con la complessità: ogni servizio, account o collegamento in più è un punto in più. Ridurla si chiama **hardening**.
 !t Hardening :: "irrobustimento": spegnere ciò che non serve, chiudere le porte inutili, separare gli ambienti, togliere configurazioni predefinite.
 ## perimetro-classico | Talamo, Lezione 2 | Il perimetro classico e perché non basta
-Il **perimetro di sicurezza** è il confine entro cui un'organizzazione controlla le proprie risorse e applica le proprie regole. Nel modello tradizionale coincideva con la **rete interna** protetta da un firewall. L'idea era quella del castello: fuori i nemici, dentro gli amici.
+Il **perimetro di sicurezza** è il confine entro cui un'organizzazione controlla le proprie risorse e applica le proprie regole. Nel modello tradizionale coincideva con la rete interna protetta da un firewall.
 !t Perimetro :: il confine, fisico o logico, entro cui si applicano le regole di fiducia e controllo.
-Il modello si basava su un'assunzione: **chi è dentro è fidato**. Oggi l'assunzione cade per tre motivi:
+Il modello si basava su un'assunzione: chi è dentro è fidato. Oggi l'assunzione cade per tre motivi:
 - gli utenti lavorano da casa, da reti che nessuno controlla;
 - i dati stanno su piattaforme di terzi, nel cloud;
 - le identità sono condivise tra organizzazioni (SPID, accesso unico).
-C'è poi un problema più grave: un attaccante che riesce a entrare una volta trova la strada libera. Passare da un computer compromesso agli altri si chiama **movimento laterale**.
+Inoltre un attaccante che riesce a entrare una volta non incontra altri controlli. Passare da un computer compromesso agli altri si chiama **movimento laterale**.
 !t Movimento laterale | lateral movement :: il passaggio dell'attaccante da un sistema già compromesso ad altri della stessa rete.
 !t SPID :: il sistema italiano di identità digitale: fornitori diversi riconoscono la persona e i servizi pubblici si fidano di loro.
 !t VPN :: Virtual Private Network, un canale cifrato che collega un dispositivo lontano alla rete aziendale come se fosse in ufficio.
@@ -36,7 +36,7 @@ Decisione :: Consenti, nega, oppure chiedi una prova in più.
 !t Contesto di accesso :: le condizioni di una richiesta: ora, luogo, rete, dispositivo, rischio stimato.
 !t Zero Trust :: modello in cui nessun accesso è fidato in partenza per il solo fatto di venire dalla rete interna; ogni richiesta va verificata. Capitolo 8.
 !t Micro-perimetro :: un confine piccolo, costruito intorno a una singola risorsa o identità invece che a tutta la rete.
-Esempio della lezione: un docente accede da casa al portale didattico. L'identità è verificata con SPID, il dispositivo è registrato, l'orario è ammesso. Il perimetro, in quel momento, passa da lì.
+Esempio della lezione: un docente accede da casa al portale didattico. L'identità è verificata con SPID, il dispositivo è registrato, l'orario è ammesso.
 | | Perimetro tradizionale | Modello Zero Trust |
 | Confine | firewall o rete interna | identità e contesto |
 | Accesso dall'interno | implicitamente fidato | sempre verificato |
@@ -45,12 +45,12 @@ Esempio della lezione: un docente accede da casa al portale didattico. L'identit
 | Che cosa si vede | il perimetro fisico | utenti, dispositivi, sessioni |
 !o Il firewall non sparisce. La dispensa sull'identità (capitolo 5) lo precisa: segmentazione e protezioni di rete continuano a servire, ma non bastano più da sole a stabilire la fiducia.
 ## relazione | Talamo, Lezione 2 | Come stanno insieme i due concetti
-- Il **perimetro** dice **dove** si esercita la sicurezza: fin dove valgono le mie regole.
-- La **superficie di attacco** dice **quanto** il sistema è esposto: quanti punti può toccare un avversario.
-- L'**hardening** riduce la superficie.
-- La **gestione delle identità** definisce i micro-perimetri.
+- Il perimetro dice dove si esercita la sicurezza: fin dove valgono le mie regole.
+- La superficie di attacco dice quanto il sistema è esposto: quanti punti può toccare un avversario.
+- L'hardening riduce la superficie.
+- La gestione delle identità definisce i micro-perimetri.
 ## caso | Talamo, esercitazione svolta | Esercizio guidato: il negozio "trova compra"
-È l'esercitazione svolta dal docente, quindi un buon modello di risposta all'orale. Il sistema è un e-commerce con: un sito e un'app, un server applicativo che espone API, un database nel cloud, un servizio di pagamento esterno, un accesso degli utenti tramite un fornitore di identità, un'area di amministrazione raggiungibile via VPN con doppia autenticazione.
+È l'esercitazione svolta dal docente, quindi un buon modello per l'analisi del proprio progetto. Il sistema è un e-commerce con: un sito e un'app, un server applicativo che espone API, un database nel cloud, un servizio di pagamento esterno, un accesso degli utenti tramite un fornitore di identità, un'area di amministrazione raggiungibile via VPN con doppia autenticazione.
 !t Front-end | front-end :: la parte che l'utente vede e usa: pagine web e app.
 !t MFA | autenticazione a più fattori :: Multi-Factor Authentication, accesso che richiede prove di tipo diverso, per esempio una password e una chiave fisica.
 !t Token :: un oggetto digitale che rappresenta un permesso o un'identità per un certo tempo. Il significato esatto va sempre precisato: capitolo 6.
@@ -62,15 +62,15 @@ Esempio della lezione: un docente accede da casa al portale didattico. L'identit
 | API | verifica di origine, token, durata della sessione, ruolo |
 | Amministrazione | solo via VPN con MFA e controllo continuo |
 | Dati | solo i servizi applicativi autorizzati, con minimo privilegio |
-Ogni accesso è bloccato o lasciato passare da un componente chiamato **PEP** (Policy Enforcement Point), che esegue la decisione presa da un altro componente, il **PDP** (Policy Decision Point). Il primo è il buttafuori, il secondo chi tiene la lista.
+Ogni accesso è bloccato o lasciato passare da un componente chiamato **PEP** (Policy Enforcement Point), che esegue la decisione presa da un altro componente, il PDP (Policy Decision Point). Per esempio: il PEP è il proxy che blocca la richiesta, il PDP è il servizio che consulta le regole.
 !t PEP | Policy Enforcement Point :: il componente che fa rispettare la decisione sul percorso verso la risorsa.
 !t PDP | Policy Decision Point :: il componente logico che decide se una richiesta è ammessa.
-**Passo 3. Elencare la superficie e i rischi.**
+Passo 3. Elencare la superficie e i rischi.
 !tabs Superficie di attacco di "trova compra"
 === Rete
 Porte HTTPS del sito e delle API, ingresso della VPN. Rischi: **DDoS**, scansioni, debolezze nella cifratura del canale.
 === Applicazione
-Login, registrazione, API. Rischi: **SQL injection**, **XSS**, furto di sessione.
+Login, registrazione, API. Rischi: **SQL injection**, XSS, furto di sessione.
 === Logica
 Token, sessioni, ruoli. Rischi: riuso di un token rubato, escalation di privilegi, configurazioni errate.
 === Dati
@@ -84,7 +84,7 @@ Password deboli, phishing, errori. Rischio: compromissione dell'account di un am
 !t Phishing :: messaggi o siti falsi che imitano qualcuno di fidato per farsi consegnare credenziali o dati.
 !t Escalation di privilegi :: ottenere permessi più alti di quelli assegnati, per esempio passare da utente ad amministratore.
 **Passo 4. Ridurla.**
-- Sito: un **WAF** e regole sul codice che il browser può eseguire; librerie sempre aggiornate.
+- Sito: un WAF e regole sul codice che il browser può eseguire; librerie sempre aggiornate.
 - Applicazione: controllo degli input, registro degli eventi separato, limite al numero di richieste.
 - Database: solo rete privata, dati cifrati quando sono fermi (AES-256) e quando viaggiano (TLS 1.3).
 - Identità: più fattori e token che scadono presto.
@@ -98,7 +98,7 @@ Password deboli, phishing, errori. Rischio: compromissione dell'account di un am
 | Attacchi web | SI-10, RA-5 | validazione dell'input, WAF, test periodici |
 | Violazione dell'amministratore | IA-5, AC-6 | ruoli separati, registrazione continua |
 | Interruzione del servizio | CP-10, SI-4 | backup, monitoraggio, allarmi |
-!o Le sigle seguono la famiglia del controllo: AC = Access Control, IA = Identification and Authentication, SC = System and Communications Protection, SI = System and Information Integrity, RA = Risk Assessment, CP = Contingency Planning. All'orale conta il collegamento tra rischio e misura, più che il numero.
+!o Le sigle seguono la famiglia del controllo: AC = Access Control, IA = Identification and Authentication, SC = System and Communications Protection, SI = System and Information Integrity, RA = Risk Assessment, CP = Contingency Planning. È più importante il collegamento tra rischio e misura che il numero.
 ## valutazione | Talamo, Lezione 3 | Valutare un'architettura intera
 La Lezione 3 applica lo stesso ragionamento a un'organizzazione di medie dimensioni, in parte in sede e in parte nel cloud, e ne valuta la maturità rispetto ai sette principi Zero Trust.
 !f L'architettura, dall'utente al backup
@@ -106,7 +106,7 @@ Utenti e dispositivi :: Gestiti dall'azienda, con MFA e controllo dello stato de
 Identità :: Un fornitore di identità con la directory aziendale; sopra, il motore che decide e la gestione degli account privilegiati (**PAM**).
 Accesso alla rete :: Firewall di nuova generazione e servizi di accesso sicuro erogati dal cloud (**SASE**).
 Risorse :: Servizi cloud, data center interno, zona esposta con WAF e gateway delle API.
-Osservazione :: Raccolta e correlazione dei log (**SIEM**), risposte automatiche (**SOAR**), squadra di analisti (**SOC**).
+Osservazione :: Raccolta e correlazione dei log (**SIEM**), risposte automatiche (SOAR), squadra di analisti (SOC).
 Ripristino :: Backup non modificabili e sede di emergenza.
 !!
 !t SIEM :: Security Information and Event Management, il sistema che raccoglie i log da molte fonti e li mette in relazione. Capitolo 19.
@@ -123,7 +123,7 @@ Ripristino :: Backup non modificabili e sede di emergenza.
 | Autenticazione e autorizzazione dinamiche | MFA, PAM, ruoli e attributi | avanzata |
 | Dati usati per migliorare | telemetria correlata | buona |
 Le raccomandazioni finali: cifrare anche il traffico interno, estendere le regole dinamiche alle applicazioni vecchie, usare analisi predittive, coprire meglio IoT, OT e fornitori.
-La lezione nota poi un limite: in questa valutazione **mancano procedure, ruoli e responsabilità**. La tecnica c'è, l'organizzazione no. L'Europa risponde con le norme.
+La lezione nota poi un limite: in questa valutazione mancano procedure, ruoli e responsabilità. Sono i temi di cui si occupano le norme europee.
 ## norme | Talamo, Lezioni 2 e 3 | Le norme europee e il questionario NIS2
 | Norma | Che cosa chiede sull'identità |
 | eIDAS 2 | introduce il portafoglio europeo di identità digitale e la fiducia tra Paesi |
@@ -131,7 +131,7 @@ La lezione nota poi un limite: in questa valutazione **mancano procedure, ruoli 
 | NIST SP 800-63 | definisce i livelli di garanzia IAL, AAL, FAL (capitolo 5) |
 | GDPR | obbliga a usare solo i dati necessari e a essere trasparenti |
 !o La Lezione 2 cita la revisione 3 di SP 800-63. La dispensa del 29 settembre 2026 usa la revisione 4, pubblicata nel 2025: all'esame conviene riferirsi a quella.
-La Lezione 3 propone un modulo per verificare un e-commerce rispetto a NIS2. Il metodo conta più delle singole domande: **domanda, evidenza richiesta, azione correttiva**.
+La Lezione 3 propone un modulo per verificare un e-commerce rispetto a NIS2. Ogni riga ha la stessa struttura: domanda, evidenza richiesta, azione correttiva.
 | Area | Domanda tipo | Evidenza | Se manca |
 | Governo | c'è un responsabile della sicurezza? | nomina, organigramma | definire ruoli per iscritto |
 | Beni e fornitori | esiste un inventario? | elenco aggiornato | creare un inventario centrale |
@@ -139,7 +139,7 @@ La Lezione 3 propone un modulo per verificare un e-commerce rispetto a NIS2. Il 
 | Incidenti | c'è un piano di risposta? notifica entro 24 ore? | procedura, modello | scrivere il piano con ruoli e tempi |
 | Crittografia | dati cifrati fermi e in viaggio? | configurazioni | cifrare e ruotare le chiavi |
 | Persone | formazione e prove di phishing? | calendario, report | avviare un programma |
-Il giudizio del docente: NIS2 aiuta a **formalizzare le procedure**, al prezzo di maggiore rigidità e burocrazia. E la conclusione generale: non esiste il modello perfetto; le scelte dipendono da dimensione, organizzazione e bisogno di far parlare sistemi diversi.
+Il giudizio del docente: NIS2 aiuta a **formalizzare le procedure**, al prezzo di maggiore rigidità e burocrazia. In generale le scelte dipendono da dimensione, organizzazione e bisogno di far parlare sistemi diversi.
 !c
 - La superficie di attacco è l'insieme dei punti da cui si può tentare di compromettere un sistema: tecnici, logici, umani.
 - Il perimetro è il confine entro cui si applicano regole di fiducia e controllo; oggi è logico, segue identità e contesto.

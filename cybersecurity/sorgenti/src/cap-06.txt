@@ -1,7 +1,7 @@
 # Token e asserzioni: proteggere il lasciapassare | Fonti: Talamo, dispensa e rapporto NIST IR 8587 (settembre 2026)
-~ Il login è finito bene. Da quel momento però non si usa più la password: si usa un oggetto che la sostituisce, il token. Chi ha il token entra. Quindi la domanda si sposta: come si costruisce un token che non si possa falsificare, che valga solo dove deve, per poco tempo, e che si possa annullare? Il rapporto NIST IR 8587 risponde in tre blocchi: le chiavi che firmano, i controlli di chi riceve, il ciclo di vita.
+~ Dopo il login non si usa più la password ma un oggetto che la sostituisce, il token, e chi lo ha entra. Come si costruisce un token che non si possa falsificare, che valga solo dove deve, per poco tempo, e che si possa annullare? Il rapporto NIST IR 8587 risponde in tre blocchi: le chiavi che firmano, i controlli di chi riceve, il ciclo di vita.
 ## perche | Dispensa IR 8587, §1-4 | Perché rubare un token è meglio che rubare una password
-Il token è come il braccialetto di un concerto: il controllo dei documenti si fa una volta all'ingresso, poi basta mostrare il braccialetto. Se qualcuno lo copia, entra senza rifare il controllo. È il motivo per cui la MFA **non basta**: protegge l'ingresso, non il braccialetto.
+Il token è come il braccialetto di un concerto: il controllo dei documenti si fa una volta all'ingresso, poi basta mostrare il braccialetto. Se qualcuno lo copia, entra senza rifare il controllo. Per questo la MFA, che protegge l'ingresso, non protegge da chi ruba il token.
 !f Che cosa succede in un accesso
 1. Richiesta :: L'utente, attraverso un programma (il *client*), chiede una risorsa.
 2. Rinvio :: Il sistema lo manda al servizio di identità.
@@ -18,17 +18,17 @@ Ci sono due confini di fiducia: chi emette decide se creare il token, chi riceve
 ## tipi | Dispensa IR 8587, §3 e §5 | Tre oggetti da non confondere
 !k Token diversi per scopi diversi
 ID Token o asserzione :: Dice **chi sei** e quando ti sei autenticato. È destinato all'applicazione che ti ha fatto accedere. Non è un permesso generale.
-Access token :: Dice **che cosa puoi fare** su una risorsa. Si presenta al servizio protetto a ogni richiesta. Dura poco.
-Refresh token :: Serve a **ottenere altri access token** senza rifare il login. Si presenta solo al servizio di rinnovo. È il più prezioso: chi lo ruba prolunga l'accesso.
+Access token :: Dice che cosa puoi fare su una risorsa. Si presenta al servizio protetto a ogni richiesta. Dura poco.
+Refresh token :: Serve a ottenere altri access token senza rifare il login. Si presenta solo al servizio di rinnovo. È il più prezioso: chi lo ruba prolunga l'accesso.
 !!
 !t ID Token | identity token :: token che comunica identità e autenticazione dell'utente all'applicazione che lo ha richiesto.
 !t Access token :: token che rappresenta un'autorizzazione verso certe risorse.
 !t Refresh token :: token usato per chiedere nuovi access token.
 | Nome | Che cos'è | Da ricordare |
-| OAuth | quadro per dare a un programma un accesso limitato a una risorsa | parla di **autorizzazione**, non di chi sei |
-| OpenID Connect (OIDC) | livello di **identità** costruito sopra OAuth 2.0 | introduce l'ID Token |
+| OAuth | quadro per dare a un programma un accesso limitato a una risorsa | parla di autorizzazione, non di chi sei |
+| OpenID Connect (OIDC) | livello di identità costruito sopra OAuth 2.0 | introduce l'ID Token |
 | SAML | standard più anziano per scambiare asserzioni, in formato XML | molto usato tra aziende |
-| JWT | un **formato**: dati più firma | non è un protocollo né una garanzia |
+| JWT | un formato: dati più firma | non è un protocollo né una garanzia |
 | JWKS | l'elenco pubblico delle chiavi di verifica | si usa per sapere con quale chiave controllare |
 !t OAuth :: quadro di autorizzazione che permette a un client di avere accesso limitato a risorse protette.
 !t OpenID Connect | OIDC :: livello di identità sopra OAuth 2.0.
@@ -52,7 +52,7 @@ Il contenuto **si può leggere**: è codificato, non cifrato. La firma impedisce
 !!
 !o L'esempio di JWT non è nella dispensa, che elenca le informazioni minime senza mostrarne uno. I nomi dei campi sono quelli dello standard RFC 7519.
 ## firma | Dispensa IR 8587, §5 | Perché la firma asimmetrica
-Con una **firma**, l'emittente usa la chiave privata e tutti gli altri verificano con la pubblica: chi verifica non può creare token. Con un **MAC**, chi verifica ha la stessa chiave segreta e quindi potrebbe anche crearli. Più servizi verificano, più copie del segreto esistono. Per questo il rapporto si concentra sulle firme.
+Con una **firma**, l'emittente usa la chiave privata e tutti gli altri verificano con la pubblica: chi verifica non può creare token. Con un MAC, chi verifica ha la stessa chiave segreta e quindi potrebbe anche crearli. Più servizi verificano, più copie del segreto esistono. Per questo il rapporto si concentra sulle firme.
 ## stato | Dispensa IR 8587, §6 | Con stato o senza stato
 !tabs Chi sa se il token è ancora buono?
 === Con stato (stateful)
@@ -62,24 +62,24 @@ Il servizio chiede ogni volta a un archivio centrale "questa sessione è valida?
 === Senza stato (stateless)
 Il token contiene già tutto e il servizio verifica la firma **da solo**.
 - Veloce e adatto a molti servizi distribuiti.
-- Se l'utente viene bloccato, il token resta accettato **fino alla scadenza**, perché nessuno chiede più nulla al centro.
+- Se l'utente viene bloccato, il token resta accettato fino alla scadenza, perché nessuno chiede più nulla al centro.
 === Ibrido
 Il caso più comune: access token breve verificato localmente, rinnovo controllato dal centro.
 !!
 !t Stateless | stateful :: stateless: chi riceve verifica il token da solo. Stateful: consulta ogni volta uno stato centrale.
-"Stateless" non vuol dire che nessuno conserva niente: vuol dire che **quella verifica** non ha bisogno del centro.
+"Stateless" si riferisce alla singola verifica, che non ha bisogno di consultare il centro. Altri componenti possono comunque conservare dati.
 ## chiavi | Dispensa IR 8587, §9-12 | Primo blocco: proteggere la chiave che firma
-Rubare un token dà **un** accesso. Rubare la chiave di firma permette di **fabbricarne quanti se ne vuole**, per chiunque. È successo davvero: nel 2020 un attacco alla catena di fornitura permise di creare asserzioni SAML false; in un altro caso chiavi di un ambiente per consumatori furono accettate anche in ambienti aziendali e governativi.
+Rubare un token dà **un** accesso. Rubare la chiave di firma permette di fabbricarne quanti se ne vuole, per chiunque. È successo davvero: nel 2020 un attacco alla catena di fornitura permise di creare asserzioni SAML false; in un altro caso chiavi di un ambiente per consumatori furono accettate anche in ambienti aziendali e governativi.
 !f Vita di una chiave di firma
 Generazione :: In moduli certificati (FIPS 140), con vera casualità. Una chiave lunga ma prevedibile è debole.
-Ambito :: Legata a un solo ambiente e a un solo scopo: la chiave di **prova** non deve valere in **produzione**.
+Ambito :: Legata a un solo ambiente e a un solo scopo: la chiave di **prova** non deve valere in produzione.
 Custodia :: Per sistemi a impatto moderato o alto, protezione hardware o isolata; per l'alto anche l'**uso** avviene in un ambiente isolato.
 Distribuzione :: La pubblica non è segreta ma deve essere **autentica**: chi la sostituisce si fa accettare come emittente.
 Rotazione :: Sostituzione regolare, con un periodo di sovrapposizione.
 Distruzione :: Di tutte le copie, anche nei backup.
 !!
 !t Criptoperiodo :: il tempo durante il quale una chiave può essere usata. Per la firma dei token il rapporto raccomanda al massimo 90 giorni nei sistemi ad alto impatto, meno di un anno negli altri.
-**L'HSM non risolve tutto.** Se un'applicazione compromessa può chiedere all'HSM "firma questo token da amministratore" e l'HSM obbedisce, la chiave non è mai uscita ma il danno è fatto. Va controllato **chi può chiedere una firma e per che cosa**.
+**L'HSM non risolve tutto.** Se un'applicazione compromessa può chiedere all'HSM "firma questo token da amministratore" e l'HSM obbedisce, la chiave non è mai uscita ma il danno è fatto. Va controllato chi può chiedere una firma e per che cosa.
 !n Una rotazione senza interruzioni
 1. si genera la nuova chiave;
 2. si pubblica la nuova chiave pubblica, così tutti la conoscono;
@@ -93,20 +93,20 @@ Se però la vecchia chiave è **compromessa**, il passo 4 va saltato: continuare
 !t Audience :: il destinatario previsto di un token. Se non sono io, devo rifiutarlo.
 !t Scope :: le operazioni che un token permette, per esempio "lettura verbali".
 !f I controlli, in ordine
-Firma :: È integra ed è fatta con una chiave **autorizzata per questo emittente, ambiente e scopo**?
+Firma :: È integra ed è fatta con una chiave autorizzata per questo emittente, ambiente e scopo?
 Audience :: È destinato a me? Se manca o è diversa, **rifiuto** e segnalo.
 Tempo :: È già valido e non ancora scaduto?
 Permesso :: Lo scope copre l'operazione chiesta?
 Contesto :: Dispositivo, momento, comportamento sono coerenti? È stato revocato?
 !!
-**Ambito della chiave e audience sono due cose diverse.** L'ambito dice dove la *chiave* è credibile; l'audience dice a chi è diretto il *singolo token*. Servono entrambi.
+Ambito della chiave e audience sono due cose diverse. L'ambito dice dove la *chiave* è credibile; l'audience dice a chi è diretto il *singolo token*. Servono entrambi.
 !x Accettare o rifiutare?
 (a) Firma valida, non scaduto, ma audience = "portale-studenti" e a riceverlo è la biblioteca. (b) Firma fatta con la chiave dell'ambiente di prova, ricevuta in produzione. (c) Token corretto con scope "lettura verbali", richiesta "modifica verbale". (d) Token senza audience.
 !s
 Tutti e quattro **rifiutati**. (a) È per un altro destinatario, anche se l'emittente è lo stesso. (b) La chiave non è autorizzata in quel dominio. (c) La firma dà dati affidabili, la regola dice che quell'azione non è permessa. (d) Manca un vincolo obbligatorio.
 !!
 ## vita | Dispensa IR 8587, §15-16 | Terzo blocco: durata, rinnovo, revoca
-Il rapporto raccomanda per access token e ID token una validità **non superiore a un'ora**, meno se il rischio è alto. Una durata breve non impedisce il furto: riduce la finestra.
+Il rapporto raccomanda per access token e ID token una validità non superiore a un'ora, meno se il rischio è alto. Una durata breve non impedisce il furto, ma limita il tempo in cui il token rubato serve.
 !x Quanto dura il pericolo?
 Un access token è emesso alle 10:00, scade alle 10:20 e viene rubato alle 10:05. Alle 10:08 l'amministratore blocca il refresh token. Nessun altro controllo. Fino a quando può agire l'attaccante?
 !s
@@ -118,12 +118,12 @@ Fino alle **10:20**. Bloccare il rinnovo impedisce di averne di nuovi, ma l'acce
 | Chiudere una sessione | fuori da quel servizio | le altre sessioni restano |
 | Ritirare una chiave | tutti i token firmati così cadono | colpisce anche gli utenti legittimi |
 !t Rotazione del refresh token :: a ogni rinnovo si riceve un refresh token nuovo e il vecchio smette di valere. Se il vecchio ricompare, qualcuno lo ha copiato.
-Per far arrivare presto la notizia ai vari servizi esistono standard come **Shared Signals Framework** e **CAEP**, con cui l'IdP avvisa: "questa sessione va chiusa".
+Per far arrivare presto la notizia ai vari servizi esistono standard come **Shared Signals Framework** e CAEP, con cui l'IdP avvisa: "questa sessione va chiusa".
 ## possesso | Dispensa IR 8587, §17 | Rendere inutile la copia: la prova di possesso
 !t Bearer token :: token "al portatore": chi lo presenta viene accettato, come una banconota.
 !t Sender constraining | prova di possesso :: vincolo per cui il token vale solo se chi lo presenta dimostra di avere anche una certa chiave.
 !t DPoP :: Demonstrating Proof of Possession: a ogni richiesta il client firma una piccola prova con la propria chiave.
-Il rimedio al token al portatore è legarlo a una chiave. Due modi: con **mTLS** il token vale solo sul canale aperto con quel certificato client; con **DPoP** ogni richiesta porta una prova firmata che indica metodo, indirizzo e momento. Chi ruba solo il token non ha la chiave. Chi controlla l'intero dispositivo, invece, può ancora usarla: si riduce una classe di attacchi, non si elimina il problema.
+Il rimedio al token al portatore è legarlo a una chiave. Due modi: con **mTLS** il token vale solo sul canale aperto con quel certificato client; con DPoP ogni richiesta porta una prova firmata che indica metodo, indirizzo e momento. Chi ruba solo il token non ha la chiave. Chi controlla l'intero dispositivo, invece, può ancora usarla: si riduce una classe di attacchi, non si elimina il problema.
 ## minacce | Dispensa IR 8587, §18-21 | Le minacce e le protezioni
 | Minaccia | Che cosa accade | Che cosa protegge |
 | Falsificazione | si costruisce o si altera un token | custodia della chiave, verifica della firma |
@@ -133,7 +133,7 @@ Il rimedio al token al portatore è legarlo a una chiave. Due modi: con **mTLS**
 | Furto del token | si copia un token vero | non esporlo, prova di possesso, revoca, monitoraggio |
 **Il percorso conta.** Se il token passa dal browser (*front channel*) è più esposto; se il server lo ritira direttamente dall'IdP usando un codice temporaneo (*back channel*) lo è meno.
 !t PKCE :: meccanismo OAuth che lega la richiesta iniziale al ritiro del token, così chi intercetta il codice temporaneo non può usarlo.
-**I log.** Vanno registrati tipo di token, emittente, audience, scope, orari, rifiuti. **Mai il token completo**: un registro con dentro i token è un deposito di lasciapassare. Un caso tipico: un test automatico fallisce e stampa tutta la richiesta, token compreso, in un file letto da molti.
+**I log.** Vanno registrati tipo di token, emittente, audience, scope, orari, rifiuti. Il token completo non va mai scritto, perché chi legge il registro potrebbe usarlo. Un caso tipico: un test automatico fallisce e stampa tutta la richiesta, token compreso, in un file letto da molti.
 **Programmi e agenti AI.** Un servizio notturno non può inserire un codice dal telefono: riceve una propria identità e token brevissimi, limitati al suo compito. Lo stesso vale per un agente AI. Il token prova che l'azione è *tecnicamente autorizzata*, non che l'obiettivo dell'agente sia giusto.
 !t Workload :: un programma in esecuzione (servizio, processo, container) che può avere una propria identità.
 !t SPIFFE :: standard per dare un'identità verificabile e temporanea ai workload, senza password fisse.
@@ -145,10 +145,10 @@ Un programma produce statistiche di notte. Il suo token finisce per intero nei l
 - Permessi eccessivi: solo lettura. *Prova*: una scrittura viene negata.
 - Audience: si controlla. *Prova*: un token per un'altra API è rifiutato.
 - Revoca: si definisce come arriva all'API. *Prova*: si misura il tempo.
-Un sistema che accetta le richieste giuste non ha ancora dimostrato di **respingere quelle sbagliate**.
+Per ogni correzione la prova è una richiesta sbagliata che viene respinta.
 !!
 ## tokmid | Talamo, presentazione TokPillar, slide 3-34 | Tracciare e ricostruire: il modello a tre livelli
-Tra i materiali c'è la presentazione di una piattaforma che applica queste idee a enti pubblici e organizzazioni. Interessa il **ragionamento**: prima capire, poi tracciare, poi poter ricostruire.
+Tra i materiali c'è la presentazione di una piattaforma che applica queste idee a enti pubblici e organizzazioni. Il ragionamento ha tre passi: capire, tracciare, poter ricostruire.
 !f I tre livelli
 1. Valutare :: Questionari e *penetration test* concordato: rischi, vulnerabilità, priorità di correzione.
 2. Registrare i flussi :: Una memoria ordinata, non modificabile e collocata nel tempo di accessi, operazioni e scambi di dati. Più che "avere dei log".
@@ -156,7 +156,7 @@ Tra i materiali c'è la presentazione di una piattaforma che applica queste idee
 !!
 !t Penetration test :: prova d'attacco autorizzata e concordata, per trovare le debolezze prima di un vero attaccante.
 !t Vault :: archivio protetto. Qui: una fotografia affidabile dello stato del sistema, collegata agli eventi successivi.
-L'idea chiave: con la fotografia al tempo T0 e il registro di tutto ciò che è avvenuto dopo, si può **ricostruire il percorso** fino all'incidente al tempo T1 e ripartire. Per questo il vault non è solo un backup.
+Con la fotografia al tempo T0 e il registro di tutto ciò che è avvenuto dopo, si può **ricostruire il percorso** fino all'incidente al tempo T1 e ripartire. Per questo il vault non è solo un backup.
 !c
 - Il token sostituisce la prova iniziale: chi lo ha entra, anche se il login era protetto da MFA.
 - ID Token dice chi sei, access token che cosa puoi fare, refresh token serve a rinnovare.

@@ -1,9 +1,9 @@
 # I laboratori del professore: DCSSF | Fonti: repository dcssf-student (manuale e laboratori), F. Arcieri
-~ Il professore ha scritto uno strumento, DCSSF, che mette insieme ciò che si è visto finora: un WAF che decide sulla richiesta, un IDS che osserva le sequenze, un IPS che blocca. I laboratori servono a vedere con i propri occhi una differenza che all'orale conta molto: una richiesta può essere perfetta da sola e sbagliata nella sequenza.
+~ Il professore ha scritto uno strumento, DCSSF, che mette insieme ciò che si è visto finora: un WAF che decide sulla richiesta, un IDS che osserva le sequenze, un IPS che blocca. I laboratori mostrano il caso di una richiesta corretta da sola ma sbagliata nella sequenza. Lo stesso strumento serve per il progetto d'esame (capitoli 45-47).
 ## che-cose | Manuale, introduzione | Che cos'è DCSSF e che problema risolve
 !t DCSSF :: *Distributed Cooperative Systems Security Framework*, strumento didattico e operativo che applica regole alle richieste e collega gli eventi tra servizi che cooperano.
 !t Sistemi cooperativi | sistema informatico cooperativo :: più servizi, spesso di organizzazioni diverse, che portano avanti insieme un processo senza un capo che li comandi tutti.
-**Il problema.** Un pagamento passa per tre servizi: richiesta, validazione, approvazione. Un normale WAF guarda **una richiesta alla volta**: "approva il pagamento A" è scritta bene, quindi passa. Ma se A non è mai stato validato? Nessuna singola richiesta lo rivela: bisogna **collegare gli eventi nel tempo**.
+**Il problema.** Un pagamento passa per tre servizi: richiesta, validazione, approvazione. Un normale WAF guarda una richiesta alla volta: "approva il pagamento A" è scritta bene, quindi passa. Ma se A non è mai stato validato? Nessuna singola richiesta lo rivela: bisogna collegare gli eventi nel tempo.
 !k Tre ruoli nello stesso strumento
 WAF :: Controlla la richiesta HTTP in arrivo: percorso, metodo, parametri.
 IPS :: Decide **subito**, prima di inoltrare: passa o risponde 403.
@@ -33,7 +33,7 @@ DEFINE IPS "buco nero"
 | Pezzo | Significato |
 | `DEFINE IPS "nome"` | definisco una regola che decide subito |
 | `CONDITION` | quando vale |
-| `ACTION ANSWER 403` | rispondo io: la richiesta **non** arriva al servizio |
+| `ACTION ANSWER 403` | rispondo io: la richiesta non arriva al servizio |
 | `ACTION tcp.redirect` | inoltro al servizio a quell'indirizzo |
 | `;` | fine della regola |
 L'ultima regola, "buco nero", ha una condizione sempre vera: prende tutto ciò che non è stato accettato prima. È il **default deny** del capitolo 10, scritto in tre righe.
@@ -56,7 +56,7 @@ cd labs/first-page
 curl -i http://127.0.0.1:35400/riservata     atteso: 403
 curl -i http://127.0.0.1:35400/pubblica      atteso: 200
 ```
-**La prova vera non è il 403.** È il **contatore** del servizio: se dopo la richiesta bloccata non è aumentato, la richiesta non è mai arrivata. Un 403 potrebbe averlo dato anche il servizio stesso.
+La prova si fa sul contatore del servizio, non sul 403: se dopo la richiesta bloccata non è aumentato, la richiesta non è mai arrivata. Un 403 potrebbe averlo dato anche il servizio stesso.
 !f Il metodo di ogni laboratorio
 Diretto :: Chiama il servizio senza DCSSF. Annota risposta e contatore.
 Protetto :: Ripeti passando da DCSSF.
@@ -71,12 +71,12 @@ ACTION ANSWER 403 "SQLI_DEMO_BLOCKED"
 ```
 | Come si scrive lo spazio | DCSSF vede | Risultato atteso |
 | `+` (la forma prodotta da curl) | `'+OR+'1'='1` | bloccata |
-| `%20` | `' OR '1'='1` | **passa**: la stringa è diversa |
+| `%20` | `' OR '1'='1` | passa: la stringa è diversa |
 Il servizio dietro interpreta entrambe allo stesso modo. È un **falso negativo**: il controllore e il controllato hanno letto cose diverse.
 !t Encoding :: la regola con cui i caratteri diventano byte. `é` in UTF-8 sono i due byte C3 A9; in un URL lo spazio può diventare `%20` o `+`.
 !t UTF-8 :: il modo più usato per rappresentare i caratteri di tutte le lingue come byte.
 !t Hyperscan :: motore che cerca molti schemi di testo insieme, molto velocemente.
-**La lezione.** Il WAF deve leggere la richiesta **come la leggerà l'applicazione**. Ma decodificare più volte "per sicurezza" crea altre differenze. E comunque il rimedio principale resta la query parametrizzata (capitolo 13): il WAF aggiunge, non sostituisce.
+Il WAF deve leggere la richiesta come la leggerà l'applicazione. Ma decodificare più volte "per sicurezza" crea altre differenze. Il rimedio principale resta la query parametrizzata (capitolo 13).
 !o Il manuale segnala che per LAB-01 e LAB-02 gli esiti sono quelli *attesi*, non verificati in esecuzione: se il risultato sul proprio computer è diverso, conta ciò che si osserva.
 ## sequenze | LAB-06 e laboratorio finanziario | Terzo laboratorio: riconoscere una sequenza
 Due servizi: A riceve `/flow/start`, B riceve `/flow/commit`. Presi da soli, sono normali. Insieme, per la **stessa pratica**, sono la sequenza da riconoscere (è una scelta del laboratorio, non un attacco reale).
@@ -84,7 +84,7 @@ Due servizi: A riceve `/flow/start`, B riceve `/flow/commit`. Presi da soli, son
 start :: Inoltrata ad A. L'IDS nota: "pratica mix-A iniziata" e aspetta fino a 20 secondi.
 commit :: Inoltrata a B. L'IDS riconosce la **stessa** pratica.
 Stato :: L'IDS scrive: mix-A in quarantena, e un rapporto.
-protected :: Nuova richiesta per mix-A: l'**IPS** legge lo stato e risponde **403**.
+protected :: Nuova richiesta per mix-A: l'**IPS** legge lo stato e risponde 403.
 !!
 !k Le parole della regola IDS
 TIMEOUT 20 :: Quanto aspettare il secondo evento.
@@ -96,15 +96,15 @@ OR :: Basta uno dei rami previsti.
 SET :: Scrive il risultato in una tabella comune.
 REPORT :: Produce il rapporto.
 !!
-**Tre punti da saper dire all'orale.**
+**Tre conseguenze di questo funzionamento.**
 1. L'IDS lavora **dopo**: non può fermare start e commit, già passati. Può solo preparare la decisione successiva.
-2. L'identificativo `tx` serve a non mescolare pratiche diverse che si alternano. Ma lo scrive il client: **non prova chi è**.
+2. L'identificativo `tx` serve a non mescolare pratiche diverse che si alternano. Ma lo scrive il client: non prova chi è.
 3. Collegare eventi non significa garantire la transazione: se un servizio fallisce a metà, DCSSF non lo ripara.
 !t Transazione :: insieme di operazioni che deve riuscire tutto o non avere effetto.
 !x Pratiche intrecciate
 Arrivano in quest'ordine: start A, start B, commit A, commit C. Quali sequenze sono complete? Che cosa risponde `/flow/protected` per A, B e C?
 !s
-Completa solo **A**. B aspetta ancora; C ha un commit senza start, che non conta. Quindi A riceve 403, B e C passano (C passa anche se è strano: la regola non lo prevedeva). Se si vuole segnalare un commit senza start, serve **un'altra regola**.
+Completa solo **A**. B aspetta ancora; C ha un commit senza start, che non conta. Quindi A riceve 403, B e C passano (C passa anche se è strano: la regola non lo prevedeva). Se si vuole segnalare un commit senza start, serve un'altra regola.
 !!
 Il **laboratorio finanziario** fa lo stesso con tre servizi: `payment` → `validated` → `approved` oppure `denied`. Il rapporto di A non deve comparire prima di A-validated, neanche se in mezzo arriva B-validated.
 ## altri | Catalogo dei laboratori | Gli altri laboratori
@@ -115,11 +115,11 @@ Il **laboratorio finanziario** fa lo stesso con tre servizi: `payment` → `vali
 | LAB-07, threat intelligence | trasformare indicatori esterni in regole, con revisione di una persona |
 Tutto gira su loopback con dati finti: non vanno puntati su sistemi reali.
 ## prove | Manuale, "Dal problema di sicurezza all'esperimento" e "Prove integrative" | Progettare da soli: il metodo e le tre prove
-Il manuale chiude con tre prove senza soluzione. Non è scritto che facciano parte dell'esame, ma mostrano **che cosa il professore considera una buona risposta**.
+Il manuale chiude con tre prove senza soluzione. Non è scritto che facciano parte dell'esame, ma la griglia mostra che cosa il professore guarda in un lavoro come il progetto.
 !f Il metodo, prima di scrivere una regola
 Attori :: Chi partecipa? Quali servizi, di chi?
 Minaccia :: Che abuso temo? Quale proprietà deve restare vera?
-Strumento :: Serve decidere **subito** (IPS) o basta riconoscere **dopo** (IDS)?
+Strumento :: Serve decidere **subito** (IPS) o basta riconoscere dopo (IDS)?
 Correlazione :: Quale dato lega gli eventi della stessa pratica?
 Tempo :: In che ordine arrivano? Dopo quanto smetto di aspettare?
 Controprova :: Scrivo la regola e anche il caso che **deve passare**.
@@ -138,12 +138,12 @@ Pagamento tra più enti :: Avanzata. Pagamento, validazione, esito. Si distingue
 | Correlazione | si provano pratiche intrecciate |
 | Falsi positivi | ci sono casi leciti e casi vietati |
 | Riproducibilità | preparazione, prove e pulizia sono chiare |
-| Limiti | si dice che cosa la soluzione **non** garantisce |
+| Limiti | si dice che cosa la soluzione non garantisce |
 Ogni criterio vale da 0 a 4, per un totale di 28. Il manuale suggerisce 20 come soglia, senza nessuno zero su efficacia, regole e limiti. La presenta come proposta didattica.
 !x Prova 3, in piccolo
 Un pagamento risulta `approved` ma non è mai passato da `validated`. Quale strumento lo riconosce, e che cosa può fare?
 !s
-Serve la **correlazione**, quindi l'IDS, con una regola scritta per questo caso: la singola richiesta `approved` è corretta. L'IDS può scrivere un rapporto e segnare la pratica, così l'IPS nega le richieste **successive**. Non può annullare l'approvazione già inoltrata: se deve essere impossibile, il controllo va messo **dentro il servizio che approva**. Controprova: una pratica completa deve passare senza allarmi.
+Serve la **correlazione**, quindi l'IDS, con una regola scritta per questo caso: la singola richiesta `approved` è corretta. L'IDS può scrivere un rapporto e segnare la pratica, così l'IPS nega le richieste successive. Non può annullare l'approvazione già inoltrata: se deve essere impossibile, il controllo va messo dentro il servizio che approva. Controprova: una pratica completa deve passare senza allarmi.
 !!
 !c
 - DCSSF affianca al controllo della singola richiesta la correlazione degli eventi tra servizi cooperanti.

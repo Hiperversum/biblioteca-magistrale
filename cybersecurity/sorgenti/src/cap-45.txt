@@ -1,0 +1,109 @@
+# Scegliere e progettare il progetto d'esame | Fonti: lezioni di Arcieri del dicembre 2026 (appunti pubblici di uno studente del corso), manuale DCSSF ("Dal problema di sicurezza all'esperimento"), un progetto pubblicato da due studenti
+~ L'esame è un progetto. I capitoli precedenti danno i pezzi: rischio, identità, WAF, rilevamento, blockchain. Questa parte li monta. Si comincia dalle cose che di solito si rimandano e che poi decidono il risultato: scegliere un problema della misura giusta, dire chi lo attacca, e stabilire quale componente ferma quale attacco. Il codice arriva nel prossimo capitolo.
+## richiesta | Appunti delle lezioni; repository del professore | Che cosa si sa della richiesta
+Non c'è una traccia ufficiale tra i materiali disponibili. Queste sono le indicazioni trovate, con la loro provenienza:
+| Indicazione | Da dove viene |
+| Il progetto usa Docker, sia per il WAF sia per la rete Fabric | appunti della lezione di Arcieri su HTTP, autenticazione e blockchain |
+| Esempi citati: registrare eventi e alert di sicurezza su blockchain; certificare contributi e modifiche a un articolo di ricerca; certificare una filiera, anche semplice, "mostrando contemporaneamente le difese adottate" | stessi appunti |
+| SOC e SIEM sono richiamati come componenti importanti anche per il progetto | appunti della lezione su HTTPS, IDS e WAF |
+| La rete Fabric di laboratorio si genera con BChainGenerator, che dichiara di usare "tutte le funzionalità del framework DCSSF" | README del professore |
+| Tre prove aperte con una griglia di valutazione | manuale DCSSF, capitolo 15 di questo libro |
+!o La [scheda ufficiale dell'insegnamento](https://didattica.uniroma2.it/it/informazioni/index/insegnamento/220351/), letta il 31 dicembre 2026, indica ancora "orale". Gli appunti citati sono di uno studente ([lezione 3](https://github.com/shaxness/uni-notes/blob/main/Fondamenti_Cyber/Arcieri/3HTTP_Autenticazione_Blockchain.md), [lezione 4](https://github.com/shaxness/uni-notes/blob/main/Fondamenti_Cyber/Arcieri/4HTTP_HTTPS.md)) e non un documento del professore. Prima di iniziare conviene chiedere al docente: se si lavora in gruppo e in quanti, che cosa si consegna, entro quando, se c'è una discussione.
+Da queste indicazioni esce una forma abbastanza precisa: un piccolo servizio web, protetto dal WAF DCSSF, che registra su Hyperledger Fabric qualcosa che più organizzazioni devono poter verificare, con la prova che le difese funzionano.
+## idea | Appunti delle lezioni; manuale DCSSF | Scegliere un'idea della misura giusta
+Un'idea è adatta se risponde sì a queste domande:
+1. Ci sono almeno due organizzazioni che non si fidano del tutto? Senza, la blockchain è decorativa.
+2. C'è un oggetto che cambia stato in un ordine preciso? Serve per avere sequenze da controllare.
+3. Si può descrivere un attacco concreto, con un inizio e un danno?
+4. Bastano tre o quattro operazioni? Se ne servono dieci, il tempo se ne va nell'interfaccia.
+| Idea | Organizzazioni | Oggetto e stati | Attacco da mostrare |
+| Filiera di un prodotto | produttore, distributore, negozio | lotto: prodotto, spedito, ricevuto | consegne che superano la quantità ricevuta |
+| Registro degli alert | azienda, fornitore del SOC | alert: aperto, preso in carico, chiuso | cancellare la traccia di un allarme |
+| Versioni di un articolo | gruppi di ricerca | versione: proposta, approvata | attribuirsi un contributo o retrodatarlo |
+| Prestito di opere d'arte | museo che presta, trasportatore, museo che riceve | opera: imballata, in viaggio, esposta | dichiarare intatta un'opera arrivata danneggiata |
+| Catena di custodia | chi preleva, chi trasporta, laboratorio | campione: prelevato, in viaggio, consegnato | sostituire o far sparire un campione |
+Le prime tre righe sono gli esempi citati a lezione. L'ultima è l'esempio costruito in questa parte: un campione, per esempio una provetta prelevata per un'analisi, deve arrivare in laboratorio senza che si possa mettere in dubbio chi lo ha avuto in mano.
+!x Troppo grande, troppo piccolo
+Quale delle due proposte va ridotta e quale allargata? 1. Un marketplace con aste, pagamenti, chat e app per telefono. 2. Una pagina che salva l'hash di un file sulla blockchain.
+!s
+1. Va ridotta a una sola funzione, per esempio l'offerta in un'asta: tutto il resto non dimostra nulla sulla sicurezza. 2. Va allargata: manca un secondo soggetto, manca un attacco. Diventa interessante se due uffici devono approvare il file e se si mostra che cosa accade quando uno prova a sostituirlo.
+!!
+## architettura | Laboratori DCSSF; BChainGenerator | L'architettura dell'esempio
+!G {"w":1000,"h":330,"cap":"Le richieste passano da sinistra a destra. Solo il WAF è raggiungibile dagli utenti.","nodes":[{"id":"u","t":"Utenti","x":80,"y":90},{"id":"w","t":"WAF DCSSF","x":290,"y":90,"k":"cls"},{"id":"b","t":"Applicazione","x":520,"y":90},{"id":"a","t":"API Fabric","x":740,"y":90,"k":"lit"},{"id":"f","t":"Rete Fabric","x":920,"y":90,"k":"lit"},{"id":"r","t":"Report","x":290,"y":260},{"id":"n","t":"Notaio","x":520,"y":260}],"edges":[{"f":"u","t":"w"},{"f":"w","t":"b"},{"f":"b","t":"a"},{"f":"a","t":"f"},{"f":"w","t":"r","l":"alert"},{"f":"r","t":"n"},{"f":"n","t":"a","l":"registra"}]}
+| Componente | Porta | Che cosa fa | Da chi si fa raggiungere |
+| WAF DCSSF | 32901 | filtra le richieste, riconosce tentativi ripetuti, scrive i report | utenti |
+| Applicazione | 32911 | verifica il token, il ruolo e l'ordine dei passaggi | WAF |
+| API Fabric | 32456 | traduce JSON in transazioni | applicazione e notaio |
+| Rete Fabric | 7050-7151 | conserva la storia, due organizzazioni | API |
+| Notaio | nessuna | copia ogni alert del WAF sulla blockchain | nessuno |
+Tre utenti con un ruolo ciascuno: Anna preleva, Bruno trasporta, Carla riceve in laboratorio. Il percorso normale è una sequenza di tre scritture: `PRELEVATO`, `IN_VIAGGIO`, `CONSEGNATO`.
+## minacce | Capitoli 2, 3 e 13; NIST SP 800-30 | Il modello delle minacce
+Prima si elencano i beni, poi chi potrebbe volerli danneggiare, poi le azioni possibili.
+| Bene | Che cosa succede se viene violato |
+| Storia dei passaggi | il campione non vale più come prova |
+| Chiave che firma i token | chi la ha può presentarsi come chiunque |
+| Segreto tra applicazione e API | chi lo ha scrive sulla blockchain senza passare dai controlli |
+| Certificati di Fabric | chi li ha firma transazioni a nome dell'organizzazione |
+| Report del WAF | senza, un attacco passa inosservato |
+!t STRIDE :: elenco di sei tipi di minaccia da controllare per ogni componente: Spoofing (fingersi un altro), Tampering (alterare), Repudiation (negare di aver fatto), Information disclosure (rivelare), Denial of service (bloccare), Elevation of privilege (ottenere più permessi).
+STRIDE serve a non dimenticare una categoria. Ogni riga della tabella deve avere una difesa oppure finire tra i limiti dichiarati.
+| Minaccia | Esempio nel progetto | Difesa | Dove |
+| Fingersi un altro | provare password finché una funziona | sospensione dopo quattro tentativi | WAF, IDS e IPS |
+| Fingersi un altro | modificare il ruolo dentro il token | firma HMAC del token | applicazione |
+| Alterare | registrare la consegna senza il prelievo | controllo dello stato precedente | applicazione o chaincode |
+| Alterare | cancellare la storia chiamando l'API | segreto di servizio, ascolto solo locale | API |
+| Negare | "non sono stato io a consegnarlo" | utente nel dato e firma nella transazione | blockchain |
+| Rivelare | leggere la storia di un campione altrui | token obbligatorio | WAF e applicazione |
+| Bloccare | sospendere apposta l'accesso di un collega | nessuna: limite dichiarato | |
+| Ottenere permessi | Bruno registra un passaggio di Carla | ruolo associato a ogni stato | applicazione |
+!x Manca una riga
+Bruno, l'utente legittimo del trasporto, sostituisce la provetta durante il viaggio e poi registra regolarmente il passaggio. Quale difesa lo ferma?
+!s
+Nessuna di quelle in tabella. Tutte le registrazioni sono corrette e firmate. Serve un controllo fisico, per esempio un sigillo numerato il cui codice viene registrato al prelievo e riletto alla consegna. È il punto in cui il progetto deve dire che cosa non garantisce.
+!!
+## normale | Capitolo 20; esercizi del corso | Che cosa è normale
+Per riconoscere un'anomalia bisogna aver scritto prima che cosa ci si aspetta. Basta una tabella dei flussi leciti:
+| Da | A | Quando | Quanto |
+| utenti | WAF | sempre | qualche richiesta al minuto |
+| WAF | applicazione | sempre | come sopra, meno le richieste respinte |
+| applicazione | API Fabric | a ogni passaggio o lettura | una o due chiamate per richiesta |
+| notaio | API Fabric | solo dopo un alert | rara |
+| utenti | applicazione o API | mai | zero |
+Con questa tabella si classificano gli eventi osservati:
+| Evento | Compatibile? | Classificazione | Che cosa manca per decidere |
+| 850 richieste di login in un minuto da un solo indirizzo | no | sospetto forte | se è un client rotto che riprova |
+| una chiamata all'API da un processo diverso dall'applicazione | no | attacco o errore di configurazione | quale processo |
+| 200 letture di storia alle 3 di notte da Carla | in parte | sconosciuto | se era previsto un controllo |
+La risposta "non lo so ancora, mi serve questo dato" è accettabile e va preferita a una classificazione inventata.
+## dove | Capitoli 14 e 15 | Quale componente decide che cosa
+| Componente | Vede | Non vede |
+| WAF | percorso, metodo, intestazioni, campi del modulo, frequenza | se il ruolo è giusto, se il passaggio è lecito |
+| Applicazione | identità, ruolo, stato attuale del campione | chi la aggira e chiama l'API |
+| Chaincode | organizzazione che firma, stato attuale | la singola persona, se tutte le richieste usano lo stesso certificato |
+| Persona | se il campione fisico è integro | che cosa è successo in rete |
+Ogni controllo va messo nel primo punto in cui l'informazione necessaria è disponibile. Se lo stesso controllo serve anche contro chi aggira quel punto, si ripete più in basso.
+!x Dove metteresti questi controlli?
+1. Il corpo della richiesta supera 4 KB. 2. Un campione non può essere consegnato due volte. 3. Lo stesso utente sbaglia la password quattro volte in 20 secondi.
+!s
+1. Nel WAF o nell'applicazione, prima di leggere tutto il corpo. 2. Nell'applicazione, e meglio ancora nel chaincode, perché dipende dallo stato registrato. 3. Nel WAF: conta una sequenza di richieste e può sospendere quelle dopo senza disturbare l'applicazione.
+!!
+## modello | Progetto pubblicato da due studenti | Un modello delle minacce già fatto
+Due studenti hanno pubblicato il [modello delle minacce di BuySellChain](https://github.com/IonutZbir/University/tree/main/Magistrale/Cybersecurity/CDCI), un sistema di aste su Hyperledger Fabric. Il client che usano ha le stesse funzioni `AddKV` e `GetKV` di BChainGenerator. Non risulta il voto, quindi va letto come esempio di struttura e non come modello garantito. Contiene, in quest'ordine:
+1. le zone (rete pubblica, DMZ con proxy e gateway, zona interna con Fabric e database) e i collegamenti permessi tra loro;
+2. l'inventario dei beni con criticità e dipendenze;
+3. che cosa si osserva dall'esterno, che cosa se ne deduce, quale attacco è possibile;
+4. il grafo dei flussi, con protocollo e frequenza;
+5. la tabella del comportamento normale, una finestra di traffico e la classificazione delle deviazioni;
+6. le conclusioni: il bene più critico, l'evento più ambiguo, quando rispondere "sconosciuto".
+È un documento che si può scrivere prima di programmare. La parte che manca, e che conviene aggiungere, è la prova: comandi eseguiti e risultati.
+!c
+- Il progetto unisce un servizio web, il WAF DCSSF e una rete Hyperledger Fabric. Le indicazioni disponibili vengono da appunti e repository: la richiesta ufficiale va chiesta al docente.
+- Un'idea adatta ha almeno due organizzazioni, un oggetto con stati ordinati, un attacco concreto e poche operazioni.
+- Il modello delle minacce elenca beni, attaccanti, azioni. Ogni minaccia ha una difesa collocata in un componente, oppure è un limite dichiarato.
+- Il WAF vede la forma e la frequenza delle richieste, l'applicazione vede ruoli e stati, il chaincode vale anche per chi aggira l'applicazione.
+- La tabella dei flussi normali si scrive prima di cercare anomalie.
+!!
+!q Perché nel tuo progetto serve una blockchain? || Perché più organizzazioni devono poter verificare la stessa storia e nessuna accetta che il registro sia di un'altra. Se ci fosse un gestore di fiducia, basterebbe un database con log firmati.
+!q Che cos'è STRIDE e come lo hai usato? || Un elenco di sei categorie di minaccia. Per ogni componente si cerca almeno un esempio di ciascuna e si indica la difesa oppure il limite.
+!q Come hai deciso dove mettere un controllo? || Nel primo componente che ha l'informazione per decidere. Se qualcuno può aggirare quel componente, il controllo si ripete più in basso, per esempio nel chaincode.
+!q Quale attacco il tuo progetto non ferma? || Quello di un utente legittimo che registra dati falsi sull'oggetto fisico: le firme sono corrette. Servono sigilli, controlli o sensori.

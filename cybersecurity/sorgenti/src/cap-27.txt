@@ -1,7 +1,7 @@
 # Il cloud: chi protegge che cosa | Fonti: Arcieri, Giorno 8
-~ Finora server e reti erano "nostri". Nel cloud una parte appartiene a un fornitore. La domanda del capitolo è una sola: quando una parte dell'infrastruttura è di qualcun altro, che cosa resta responsabilità nostra? La risposta è: quasi sempre identità, configurazioni e dati. Per questo si parla prima di responsabilità, poi di identità, poi di rete.
+~ Finora server e reti erano "nostri". Nel cloud una parte appartiene a un fornitore. Il capitolo stabilisce che cosa resta a carico del cliente: quasi sempre identità, configurazioni e dati. Si parte dalla divisione delle responsabilità, poi identità, poi rete.
 ## cloud | Giorno 8, slide 6-17 | Che cos'è davvero il cloud
-"Il computer di qualcun altro" ricorda che l'hardware esiste, ma non basta: il cloud è un modo di usare risorse **su richiesta e comandate da programmi**.
+"Il computer di qualcun altro" ricorda che l'hardware esiste, ma non basta: il cloud è un modo di usare risorse su richiesta e comandate da programmi.
 !t NIST SP 800-145 :: il documento del 2011 che definisce che cosa si può chiamare cloud.
 !k Le 5 caratteristiche del NIST
 Self-service :: Si attiva una risorsa da soli, senza chiedere al fornitore.
@@ -24,7 +24,7 @@ Il SaaS (capitolo 18) è l'applicazione già pronta, usata dal browser.
 !x Che modello è? (slide 16)
 A. Una VM Linux dove installo io web server e database. B. Carico il mio codice su un ambiente gestito. C. Uso un CRM dal browser. D. Una funzione parte quando arriva un file.
 !s
-A: **IaaS**. B: **PaaS**. C: **SaaS**. D: **FaaS**. In tutti e quattro restano al cliente almeno identità, permessi e dati.
+A: **IaaS**. B: PaaS. C: SaaS. D: FaaS. In tutti e quattro restano al cliente almeno identità, permessi e dati.
 !!
 ## responsabilita | Giorno 8, slide 18-28 | La responsabilità condivisa
 !t Responsabilità condivisa | shared responsibility :: modello che divide i compiti di sicurezza tra fornitore del cloud e cliente. Il confine cambia secondo il servizio.
@@ -35,8 +35,8 @@ A: **IaaS**. B: **PaaS**. C: **SaaS**. D: **FaaS**. In tutti e quattro restano a
 | Ambiente di esecuzione | cliente | condiviso o fornitore | fornitore |
 | Sistema operativo | cliente | fornitore | fornitore |
 | Hardware e hypervisor | fornitore | fornitore | fornitore |
-Da leggere in verticale: andando verso destra il fornitore sale. **Le prime due righe restano al cliente.**
-"Sicurezza **del** cloud" (fornitore) e "sicurezza **nel** cloud" (cliente) è la formula di AWS. La tabella è un modello: il confine vero sta nella documentazione del servizio e nel contratto. Le domande pratiche: chi configura, chi aggiorna, chi sorveglia, chi conserva i registri, chi risponde?
+Da leggere in verticale: andando verso destra il fornitore sale. Le prime due righe restano al cliente.
+"Sicurezza **del** cloud" (fornitore) e "sicurezza nel cloud" (cliente) è la formula di AWS. La tabella è un modello: il confine vero sta nella documentazione del servizio e nel contratto. Le domande pratiche: chi configura, chi aggiorna, chi sorveglia, chi conserva i registri, chi risponde?
 !t AWS | Azure | Google Cloud :: i tre maggiori fornitori di cloud pubblico (Amazon, Microsoft, Google).
 !t DPA :: Data Processing Agreement, il contratto su come un fornitore tratta dati personali per conto del cliente.
 !x Di chi è la colpa? (slide 25)
@@ -44,9 +44,9 @@ A. Sistema operativo di una VM non aggiornato. B. Hypervisor non aggiornato. C. 
 !s
 A: cliente. B: fornitore. C: cliente, che assegna i ruoli. D: cliente, che configura la durata.
 !!
-!t Control plane :: nel cloud, la parte con cui si **governano** le risorse: creare, modificare, cancellare.
-!t Data plane :: la parte con cui le applicazioni **usano** dati e servizi.
-Chi ruba una credenziale del control plane non entra in una macchina: può **creare e cancellare macchine**, chiavi e permessi. E lo fa con comandi legittimi, senza malware.
+!t Control plane :: nel cloud, la parte con cui si governano le risorse: creare, modificare, cancellare.
+!t Data plane :: la parte con cui le applicazioni usano dati e servizi.
+Chi ruba una credenziale del control plane non entra in una macchina: può creare e cancellare macchine, chiavi e permessi. E lo fa con comandi legittimi, senza malware.
 ## governo | Giorno 8, slide 29-37 | Prima di cominciare: la zona di atterraggio
 !t Landing zone :: la struttura preparata prima di mettere applicazioni nel cloud: organizzazione, identità, rete, registri e limiti.
 !t Guardrail :: limite imposto dall'alto che nessun reparto può superare. Il nome viene dalle barriere ai lati della strada.
@@ -67,7 +67,7 @@ Ogni risorsa ha un'etichetta con responsabile, criticità, dati e scadenza. Le r
 | accesso unico dall'azienda, MFA | identità gestita dalla piattaforma |
 | ruoli a tempo | token brevi invece di chiavi fisse |
 !t Managed identity | workload identity :: identità che la piattaforma cloud assegna a un programma, così che riceva token brevi senza conservare password.
-**Perché le chiavi fisse sono pericolose?** Una chiave scritta nel codice vive per anni e si copia senza che nessuno lo sappia: nel repository, nei registri, nei ticket. **Cancellarla dal file non basta**: resta nella storia, e chi l'ha già copiata la usa ancora. Va revocata.
+**Perché le chiavi fisse sono pericolose?** Una chiave scritta nel codice vive per anni e si copia senza che nessuno lo sappia: nel repository, nei registri, nei ticket. Cancellarla dal file non basta: resta nella storia, e chi l'ha già copiata la usa ancora. Va revocata.
 !f Una regola di permesso
 Chi? :: Persona o programma.
 Azione :: Leggere, scrivere, cancellare.
@@ -81,7 +81,7 @@ Decisione :: Consenti o nega.
   "Resource": ["arn:aws:s3:::ma-documenti/clienti/*"],
   "Condition": { "Bool": {"aws:SecureTransport": "true"} } }
 ```
-In italiano: "consenti di **leggere** gli oggetti nella cartella `clienti`, **solo** con connessione cifrata". È la sintassi di AWS; gli altri fornitori ne usano una diversa, e può cambiare anche il peso di un divieto esplicito.
+In italiano: "consenti di **leggere** gli oggetti nella cartella `clienti`, solo con connessione cifrata". È la sintassi di AWS; gli altri fornitori ne usano una diversa, e può cambiare anche il peso di un divieto esplicito.
 !t S3 | bucket | object storage :: archivio di file nel cloud, organizzato in contenitori (*bucket*). S3 è quello di AWS.
 !t PIM :: Privileged Identity Management, gestione dei ruoli amministrativi con approvazione e durata.
 ### La chiave fisica, passo passo
@@ -90,7 +90,7 @@ Le slide 44-46 spiegano a grandi linee una chiavetta come la YubiKey.
 !tabs Chiave FIDO2
 === Registrazione
 1. L'utente è sul sito e inserisce la chiavetta.
-2. La chiavetta genera **una coppia di chiavi solo per quel sito**.
+2. La chiavetta genera una coppia di chiavi solo per quel sito.
 3. Il sito riceve la chiave pubblica e la conserva. La privata non esce mai.
 === Accesso
 1. Il sito manda un numero casuale, la **sfida**.
@@ -100,7 +100,7 @@ Le slide 44-46 spiegano a grandi linee una chiavetta come la YubiKey.
 La coppia è legata al **nome del sito**. Su `banca-sicura.example`, che imita `banca.example`, la chiavetta non trova nessuna chiave. Non c'è un codice da farsi dettare.
 !!
 !t Sfida e risposta | challenge-response :: il verificatore manda un valore casuale e l'altro dimostra di avere una chiave usandola su quel valore. Il segreto non viaggia mai.
-!o La slide descrive scambi cifrati con le chiavi pubbliche; nello standard la prova è una **firma** della sfida. Il risultato è lo stesso, ma all'orale è più preciso parlare di firma. Il contatore serve a scoprire una chiavetta clonata e non tutti i dispositivi lo usano.
+!o La slide descrive scambi cifrati con le chiavi pubbliche; nello standard la prova è una firma della sfida. Il risultato è lo stesso, ma il termine corretto è firma. Il contatore serve a scoprire una chiavetta clonata e non tutti i dispositivi lo usano.
 !x Quale accesso? (slide 60)
 1. Uno sviluppatore deve leggere i registri di prova per 2 ore. 2. Un'applicazione scrive ogni giorno in un archivio. 3. Il direttore finanziario consulta i costi. 4. L'accesso aziendale è guasto.
 !s
@@ -126,7 +126,7 @@ La coppia è legata al **nome del sito**. Su `banca-sicura.example`, che imita `
 | Dove | sulla risorsa | sulla subnet |
 | Memoria | sì (stateful) | no (stateless) |
 | Regole | solo consenti | consenti e nega, in ordine numerico |
-**La strada e il cancello**: la tabella di routing dice *dove può andare* il traffico, il firewall dice *se è permesso*. Servono entrambi.
+**Instradamento e permesso**: la tabella di routing dice *dove può andare* il traffico, il firewall dice *se è permesso*. Servono entrambi.
 Il peering spesso **non è transitivo**: se A parla con B e B con C, A non parla con C. Con molte reti si usa un centro (*hub-and-spoke*), che però diventa un punto critico.
 ### L'SSRF incontra il cloud
 !t Metadata service :: indirizzo interno da cui una macchina cloud legge informazioni su di sé, comprese credenziali temporanee.
@@ -141,9 +141,9 @@ Difese: metadati protetti, controllo degli indirizzi, uscita limitata e, sopratt
 !t IPsec :: insieme di protocolli che cifra e autentica il traffico IP; si usa per collegare due sedi con una VPN.
 | Collegamento | Vantaggio | Attenzione |
 | VPN tra sedi | cifrata, veloce da attivare | dipende da Internet |
-| Circuito dedicato | prestazioni stabili | **non è per forza cifrato** |
+| Circuito dedicato | prestazioni stabili | non è per forza cifrato |
 !t Region | Availability Zone | AZ :: una region è un'area geografica del fornitore; una availability zone è una parte separata al suo interno, pensata per non guastarsi insieme alle altre.
-**Alta disponibilità non è backup.** La replica tiene acceso il servizio, ma copia anche una cancellazione o una cifratura malevola. Il backup permette di **tornare indietro**.
+**Alta disponibilità non è backup.** La replica tiene acceso il servizio, ma copia anche una cancellazione o una cifratura malevola. Il backup permette di tornare indietro.
 Multi-cloud non significa automaticamente più resistenza: significa anche tre sistemi da conoscere.
 ## laboratorio | Giorno 8, slide 96-109 | Il portale di Meccanica Avanzata
 Requisiti: portale pubblico in HTTPS, nessuna amministrazione esposta, database isolato, collegamento con l'ERP in sede.
@@ -151,8 +151,8 @@ Requisiti: portale pubblico in HTTPS, nessuna amministrazione esposta, database 
 | Internet | WAF | HTTPS 443 | consenti |
 | WAF | applicazione | porta dell'app | consenti |
 | applicazione | database | porta DB | consenti |
-| database | Internet | tutto | **nega** |
-| Internet | macchine | SSH, RDP | **nega** |
+| database | Internet | tutto | nega |
+| Internet | macchine | SSH, RDP | nega |
 | amministratore | macchine | sessione controllata | consenti, con MFA e a tempo |
 | applicazione | ERP | API specifica | consenti |
 !x La chiave dimenticata (slide 103)

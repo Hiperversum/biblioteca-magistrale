@@ -60,7 +60,7 @@ p code,li code,td code{background:var(--code);padding:1px 5px;border-radius:4px}
 .deck{color:var(--mute);font-size:15px}
 .check{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer;min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--acc)}
-.filo{font-size:19px;border-left:4px solid var(--acc);padding:4px 0 4px 18px;margin:18px 0 8px}
+.filo{font-size:19px;margin:18px 0 8px}
 .filo > b:first-child{display:block;font-size:14px;color:var(--acc);margin-bottom:2px}
 .sec .sl{font-family:"Source Sans 3",sans-serif;font-size:14px;color:var(--mute);font-weight:600;display:block;margin-bottom:4px}
 .add{font-size:13px;color:var(--mute);font-style:italic;white-space:nowrap}
@@ -337,9 +337,8 @@ body.menu-open .drawer{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}
 .tabpanel > :last-child{margin-bottom:0}
 .tabs > .tabhead{padding:14px 22px 0;font-family:Literata,serif;font-size:21px;font-weight:700}
 /* come funziona */
-.how{margin:22px 0;border:1px solid var(--line);border-left:6px solid #1c8199;border-radius:12px;background:var(--box);padding:16px 22px}
+.how{margin:22px 0;border:1px solid var(--line);border-radius:12px;background:var(--box);padding:16px 22px}
 .how > b:first-child{display:block;font-family:Literata,serif;font-size:20px;margin-bottom:6px}
-.how > b:first-child::before{content:"⚙ ";color:#1c8199}
 .how > :last-child{margin-bottom:0}
 /* elenchi due colonne vantaggi/costi */
 .pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin:10px 0}
@@ -525,7 +524,7 @@ details.solu summary{font-size:17px;list-style-position:inside}details.solu[open
 .dlleg td:first-child{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-size:1.3em;color:var(--acc);text-align:center}
 
 /* ===== aggiunte del libro di Cybersecurity ===== */
-.terms{margin:20px 0;border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:12px;background:var(--box);padding:14px 20px}
+.terms{margin:20px 0;border:1px solid var(--line);border-radius:12px;background:var(--box);padding:14px 20px}
 .terms>b:first-child{display:block;font-family:Literata,serif;font-size:19px;margin-bottom:6px}
 .terms dl{margin:0;display:grid;gap:8px}.terms dt{font-weight:700;display:inline}.terms dt::after{content:": "}.terms dd{display:inline;margin:0}.terms dl>div{font-size:18px}
 .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}.flow button{height:auto;padding:9px 14px;font-size:16.5px;text-align:center;border:2px solid #1c8199;background:var(--bg)}
@@ -538,7 +537,7 @@ details.solu summary{font-size:17px;list-style-position:inside}details.solu[open
 .gt{all:unset;cursor:pointer;border-bottom:2px dotted var(--acc)}.gt:hover,.gt:focus-visible{background:var(--deep2)}
 .gpop{position:absolute;z-index:40;max-width:min(420px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border:2px solid var(--acc);border-radius:12px;padding:12px 16px;box-shadow:0 8px 30px rgba(0,0,0,.28);font-size:17px;line-height:1.5}
 .gpop b{display:block;font-family:Literata,serif;margin-bottom:3px}.gpop a{font-size:15px}
-.note.oss{border-left:5px solid var(--acc)}
+
 .oral{border:2px solid var(--acc);border-radius:14px;padding:20px 24px;margin:20px 0;background:var(--box)}.oral .oq{font-family:Literata,serif;font-size:25px;line-height:1.35;margin:6px 0 14px}.oral .oa{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 .oral .row{display:flex;flex-wrap:wrap;gap:10px}.oral select{font:16px "Source Sans 3",sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;max-width:100%}
 table.tb{display:block;overflow-x:auto}table.tb td,table.tb th{min-width:7em}
@@ -548,3 +547,14 @@ table.tb{display:block;overflow-x:auto}table.tb td,table.tb th{min-width:7em}
 .pick .flow button.on{background:var(--deep);color:#fff;border-color:var(--deep)}
 @media(max-width:600px){.stack td::before{color:var(--mute)}.stack td[data-l=""]{padding-inline-start:0;font-weight:700;font-size:15px}.stack td[data-l=""]::before{display:none}}
 .terms dt small,.glo dt small{font-weight:400;color:var(--mute);font-size:.93em}
+
+/* elenchi di voci brevi, sempre visibili */
+.defs{margin:20px 0}.defs .ptit{font-weight:700;margin:0 0 6px}
+.defs ul,.defs ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);counter-reset:v}
+.defs li{display:grid;grid-template-columns:minmax(9em,13em) minmax(0,1fr);gap:4px 20px;padding:9px 0;border-bottom:1px solid var(--line)}
+.defs .dn{font-weight:600}.defs ol .dn::before{counter-increment:v;content:counter(v) ". ";color:var(--mute);font-variant-numeric:tabular-nums}
+@media(max-width:640px){.defs li{grid-template-columns:1fr}}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--deep);color:#fff;text-decoration:none;font-weight:600}
+.btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn:not(.alt){background:light-dark(var(--deep),#bfe6ef);color:light-dark(#fff,#0c1e25)}

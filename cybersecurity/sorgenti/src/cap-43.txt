@@ -1,0 +1,144 @@
+# Blockchain: come funziona e quando serve | Fonti: programma ufficiale (punto 4), lezione di Arcieri su HTTP, autenticazione e blockchain (appunti pubblici di uno studente del corso), Talamo
+~ Tre produttori, un distributore e dieci negozi si passano gli stessi lotti di frutta. Quando le quantità non tornano, ognuno mostra il proprio database e ognuno potrebbe averlo corretto il giorno prima. Serve un registro che tutti possano leggere e che nessuno possa riscrivere da solo. Il capitolo lo costruisce un pezzo alla volta: prima la catena di blocchi, poi le firme, poi il modo di mettersi d'accordo, infine i casi in cui conviene lasciar perdere.
+## ledger | Programma, punto 4 | Database distribuito e ledger distribuito
+!t Database distribuito :: database i cui dati stanno su più computer, copiati o divisi tra loro. I computer appartengono in genere alla stessa organizzazione, che si fida di loro.
+!t Ledger | registro | DLT | ledger distribuito :: registro in cui si aggiungono righe e non si cancellano quelle vecchie (*append-only*). È *distribuito* quando più organizzazioni ne tengono una copia e la aggiornano con regole comuni. DLT è la sigla di *Distributed Ledger Technology*.
+Entrambi tengono più copie degli stessi dati. Cambia il motivo per cui le copie esistono: in un database distribuito servono a sopravvivere a un guasto e a rispondere più in fretta, in un ledger servono a impedire che chi gestisce una copia racconti una storia diversa.
+| | Database distribuito | Ledger distribuito |
+| Chi gestisce i nodi | un'organizzazione | più organizzazioni |
+| Guasto previsto | un nodo si ferma o resta indietro | un nodo può anche mentire |
+| Modifica di un dato | l'amministratore può farla | si aggiunge una riga; la vecchia resta leggibile |
+| Costo di una scrittura | basso | più alto: ogni nodo riceve, controlla e conserva |
+| Quando ha senso | c'è un proprietario di cui tutti si fidano | manca un'autorità accettata da tutti |
+Un database distribuito può essere *partizionato*, cioè ogni nodo ha solo una parte dei dati, oppure *replicato*, con copie intere. Anche in una blockchain non tutti i nodi tengono tutto: in Hyperledger Fabric, per esempio, ogni gruppo di partecipanti ha il proprio registro separato.
+!t Piena informazione :: situazione in cui tutti i partecipanti possono verificare gli stessi fatti sulla stessa registrazione.
+!o "Piena informazione" è il titolo del quarto punto del programma, senza una definizione nel materiale. Quella qui sopra è un'interpretazione. Non implica che ogni dato sia pubblico: si può condividere la prova che un documento esiste (il suo hash) senza mostrare il documento.
+## catena | Programma, punto 4; lezione di Arcieri | La catena di blocchi
+!t Blockchain :: ledger in cui le righe (transazioni) sono raccolte in blocchi, e ogni blocco contiene l'hash di quello precedente.
+!t Blocco della catena | intestazione del blocco :: gruppo di transazioni registrato insieme. Ha un'intestazione corta, con numero, hash del blocco precedente e hash delle transazioni, e un corpo con le transazioni vere e proprie.
+Bastano due strumenti del capitolo 4. La firma digitale dice chi ha fatto una transazione. La funzione hash lega i blocchi: se si cambia anche un solo carattere, l'hash diventa un altro.
+!G {"w":980,"h":170,"cap":"Ogni blocco conserva l'hash del precedente.","nodes":[{"id":"a","t":"Blocco 1","x":110,"y":80},{"id":"b","t":"Blocco 2","x":490,"y":80},{"id":"c","t":"Blocco 3","x":870,"y":80}],"edges":[{"f":"b","t":"a","l":"prec = 8c3b35ba"},{"f":"c","t":"b","l":"prec = d7e80db3"}]}
+| Blocco | Hash precedente | Contenuto | Hash del blocco |
+| 1 | 0000 | Rossi vende a Bianchi | `8c3b35ba` |
+| 2 | `8c3b35ba` | Bianchi vende a Verdi | `d7e80db3` |
+| 3 | `d7e80db3` | Verdi vende a Neri | `e965355f` |
+I valori sono veri: sono le prime 8 cifre dello SHA-256 della stringa `numero|precedente|contenuto`. Si possono rifare in un terminale:
+```
+$ printf '1|0000|Rossi vende a Bianchi' | sha256sum
+$ printf '2|8c3b35ba|Bianchi vende a Verdi' | sha256sum
+```
+!x Un truffatore cambia il blocco 2
+Scrive "Bianchi vende a Gialli". Il nuovo hash del blocco 2 è `d8b00d38`. Che cosa si nota? E se ricalcola anche il blocco 3?
+!s
+Il blocco 3 dichiara ancora che il precedente è `d7e80db3`, quindi il controllo fallisce. Se il truffatore ricalcola anche il blocco 3, la sua copia torna coerente, ma l'ultimo hash è diverso da quello che hanno tutti gli altri nodi, che non l'accettano. Gli hash rendono visibile la modifica; a respingerla sono le altre copie e le regole di consenso.
+!!
+### L'albero di Merkle
+!t Albero di Merkle | radice di Merkle | Merkle root :: struttura in cui gli hash delle transazioni si combinano a coppie, livello per livello, fino a un solo hash, la radice. La radice riassume tutte le transazioni del blocco.
+L'intestazione non contiene le transazioni, ma un hash che le riassume. In Bitcoin è la radice di un albero di Merkle.
+!G {"w":960,"h":330,"cap":"Per provare che la transazione 3 è nel blocco bastano H4 e H12, senza le altre transazioni.","nodes":[{"id":"r","t":"Radice","x":480,"y":45,"k":"cls"},{"id":"a","t":"H12","x":240,"y":155,"k":"lit"},{"id":"b","t":"H34","x":720,"y":155},{"id":"1","t":"H1","x":120,"y":275},{"id":"2","t":"H2","x":360,"y":275},{"id":"3","t":"H3","x":600,"y":275},{"id":"4","t":"H4","x":840,"y":275,"k":"lit"}],"edges":[{"f":"1","t":"a"},{"f":"2","t":"a"},{"f":"3","t":"b"},{"f":"4","t":"b"},{"f":"a","t":"r"},{"f":"b","t":"r"}]}
+Il vantaggio si vede con molti dati: in un blocco con 1024 transazioni, per dimostrare che una c'è bastano 10 hash (2¹⁰ = 1024). Un telefono può quindi controllare un pagamento senza scaricare tutta la catena.
+## identita | Lezione di Arcieri | Chi firma: chiavi, wallet e identità
+Una transazione è valida se è firmata con la chiave privata giusta. Da lì si aprono due strade, a seconda di chi può partecipare.
+!t Wallet di criptovalute | portafoglio :: programma o dispositivo che custodisce le chiavi private e firma le transazioni. Non contiene monete: quelle sono righe del registro.
+!t Indirizzo :: identificativo ricavato dalla chiave pubblica con funzioni hash, usato per ricevere pagamenti.
+!t Pseudonimato :: condizione in cui le azioni sono collegate a un identificativo stabile e non a un nome. Se qualcuno scopre a chi appartiene, tutta la sua storia diventa leggibile.
+In Bitcoin la catena è: chiave privata, da cui si calcola la chiave pubblica, da cui si calcola l'indirizzo. Il percorso inverso non è praticabile, perché richiederebbe di risolvere un problema matematico (il logaritmo discreto su curve ellittiche) per cui non si conosce un metodo veloce. Chi genera un indirizzo non deve dichiarare chi è. Questo dà pseudonimato e non anonimato: le transazioni sono pubbliche e spesso si risale alla persona, per esempio dall'exchange in cui ha comprato.
+!t Permissionless | permissioned | blockchain pubblica | blockchain autorizzata :: *permissionless*: chiunque può partecipare, senza dire chi è (Bitcoin, Ethereum). *Permissioned*: partecipano solo soggetti identificati e ammessi (Hyperledger Fabric).
+| | Permissionless | Permissioned |
+| Chi partecipa | chiunque generi una chiave | chi ha un certificato emesso da una CA riconosciuta |
+| Chi c'è dietro una firma | non si sa | un'organizzazione nota |
+| Che cosa limita gli abusi | costo del calcolo o denaro vincolato | identità, contratti, esclusione dal gruppo |
+| Esempi | Bitcoin, Ethereum | Hyperledger Fabric |
+Per una filiera, una pubblica amministrazione o un consorzio di aziende serve sapere chi ha registrato che cosa. Per questo il corso usa una rete permissioned.
+## consenso | Programma, punto 4 | Mettersi d'accordo sull'ordine
+!t Consenso distribuito | consenso :: procedura con cui più nodi concordano su quali righe aggiungere e in quale ordine, anche se qualcuno è guasto o disonesto.
+!t Double spending | doppia spesa :: spendere due volte la stessa moneta digitale. Un file si può copiare, quindi solo un registro comune può dire quale delle due spese è arrivata prima.
+Anna ha 5 monete e invia due transazioni valide: 5 a Bruno e 5 a Carla. Le firme sono corrette in entrambe. Conta solo quale entra per prima nel registro, e tutti i nodi devono dare la stessa risposta.
+### Nodi sconosciuti: Proof of Work
+!t Sybil | attacco Sybil :: creare molte identità false per contare più degli altri in una votazione.
+!t Proof of Work | Proof of Stake | PoW | PoS :: modi per scegliere chi aggiunge il blocco quando i partecipanti sono sconosciuti. PoW richiede molto calcolo (Bitcoin); PoS richiede di vincolare del denaro che si perde se si imbroglia (Ethereum dal 2022).
+!t Nonce di mining | difficoltà :: in Proof of Work il *nonce* è il numero che si cambia finché l'hash del blocco ha la forma richiesta. La *difficoltà* stabilisce quanto è rara quella forma.
+Se ogni computer valesse un voto, basterebbe creare un milione di computer finti. Bitcoin lega il voto al calcolo: per proporre un blocco bisogna trovare un nonce che renda l'hash più piccolo di una soglia. Si può solo provare a caso, mentre controllare il risultato richiede un unico hash.
+```python
+def mina(numero, precedente, radice, zeri):
+    nonce = 0
+    while True:
+        h = sha(f"{numero}|{precedente}|{radice}|{nonce}")
+        if h.startswith("0" * zeri): return nonce, h
+        nonce += 1
+```
+Il programma, eseguito su un normale computer, dà questi risultati:
+| Zeri iniziali | Primo nonce trovato | Hash | Tempo |
+| 3 | 10.939 | `00064e84613b…` | 0,006 s |
+| 4 | 146.827 | `00009baeb6cf…` | 0,09 s |
+| 5 | 1.813.159 | `00000c184b7f…` | 1,1 s |
+| 6 | 31.589.326 | `00000007061d…` | 21 s |
+Ogni zero in più (in esadecimale) moltiplica in media il lavoro per 16. I singoli tentativi hanno fortuna variabile, per questo i rapporti della tabella non sono tutti esattamente 16.
+!t Fork | catena più lunga | conferme :: un *fork* è una biforcazione: due blocchi validi con lo stesso precedente. In Bitcoin i nodi seguono la catena con più lavoro accumulato. Le *conferme* sono i blocchi aggiunti dopo quello che interessa.
+Quando due blocchi arrivano insieme la catena si divide per un po', poi vince il ramo con più lavoro. Per questo chi vende aspetta alcune conferme. Con il modello dell'articolo originale di Bitcoin, un attaccante con il 10% del calcolo che parte 6 blocchi indietro riesce a sorpassare con probabilità 0,02%; con il 30% del calcolo la probabilità sale al 13%.
+### Nodi conosciuti: Raft e BFT
+!t Crash fault | guasto bizantino | BFT | Raft :: un *crash fault* è un nodo che si ferma. Un *guasto bizantino* è un nodo che si comporta in modo arbitrario, anche mentendo. *Raft* tollera solo i primi; un algoritmo *BFT* tollera anche i secondi.
+Se i partecipanti sono identificati, l'attacco Sybil non si pone e bastano algoritmi molto più leggeri. In Raft i nodi eleggono un leader, che propone l'ordine; una riga è confermata quando la maggioranza l'ha ricevuta.
+| Quanti nodi servono | Per tollerarne 1 | Per tollerarne 2 | Regola |
+| Nodi che si fermano (Raft) | 3 | 5 | 2*f* + 1 |
+| Nodi che mentono (BFT) | 4 | 7 | 3*f* + 1 |
+!x Tre nodi sullo stesso computer
+Nel laboratorio si avviano tre nodi in tre container sulla stessa macchina. Raft tollera la perdita di uno su tre. Il sistema resiste a un guasto?
+!s
+Resiste al blocco di un container, non al guasto della macchina, che li ferma tutti e tre. E chi amministra la macchina controlla tutte le copie, quindi manca anche l'indipendenza tra le organizzazioni. La configurazione serve a imparare; in un progetto va dichiarato come limite.
+!!
+## contratti | Lezione di Arcieri | Smart contract
+!t Smart contract | chaincode :: programma registrato sulla blockchain ed eseguito dai nodi con le stesse regole per tutti. In Hyperledger Fabric si chiama *chaincode*. Nonostante il nome, non è per forza un contratto in senso legale.
+Un registro che accetta qualunque riga firmata conserva anche gli errori. Lo smart contract aggiunge le regole: una consegna si registra solo se prima c'è stata la spedizione, una pietra tagliata non può pesare più di quella estratta.
+Il programma gira su più nodi e i risultati devono essere identici. Per questo non può usare ciò che cambia da un nodo all'altro: l'ora del computer, un numero casuale, una pagina web scaricata in quel momento.
+!t Oracolo | oracle :: componente che porta nella blockchain un'informazione dal mondo esterno, per esempio una temperatura. Se l'oracolo sbaglia, la blockchain conserva fedelmente un errore.
+!x Il titolo di studio falso (dalle dispense di Talamo)
+Un titolo di studio falso è stato registrato su una blockchain. La registrazione ne risolve la falsità?
+!s
+No. La blockchain permette di verificare che cosa è stato registrato, quando, con quale firma, e che dopo non è cambiato. Non sa se il contenuto era vero. Resta da controllare che chi lo ha registrato avesse il potere di farlo.
+!!
+## filiera | Lezione di Arcieri | Due esempi fatti a lezione
+!o Questi due esempi e le indicazioni sul progetto nel capitolo 45 vengono dagli [appunti pubblici di uno studente del corso](https://github.com/shaxness/uni-notes/blob/main/Fondamenti_Cyber/Arcieri/3HTTP_Autenticazione_Blockchain.md), non da una slide del professore.
+**Le pere.** Il produttore registra 500 kg di pere e la consegna al distributore. Il distributore registra che cosa ha ricevuto e che cosa ha consegnato a ogni negozio. I negozi registrano gli arrivi. Chiunque nel gruppo può ricostruire il percorso del lotto e confrontare le quantità dichiarate.
+**I diamanti.** Si registrano estrazione, taglio e vendita di ogni pietra, con peso e caratteristiche. Se una pietra compare sul mercato senza un'estrazione, o il peso aumenta dopo il taglio, la storia è incoerente.
+!x Le pere che non tornano
+Produttore: consegnati 500 kg. Distributore: ricevuti 500 kg, consegnati 300 al negozio A e 250 al negozio B. Che cosa può segnalare lo smart contract, e che cosa no?
+!s
+Può rifiutare la seconda consegna: 300 + 250 supera i 500 kg ricevuti. Non può sapere se il produttore ha pesato bene, né se nel negozio B sono arrivate pere di un altro campo. Il legame tra l'oggetto fisico e il suo identificativo digitale va garantito con altri mezzi: sigilli, controlli a campione, sensori.
+!!
+## quando | Programma, punto 4 | Togliere l'intermediario: quando conviene
+!t Intermediario | terza parte fidata :: soggetto a cui due parti si affidano perché non si fidano l'una dell'altra. Una banca, un notaio, una camera di compensazione.
+Un intermediario fa tre lavori: tiene il registro, controlla che l'operazione sia ammessa, risponde se qualcosa va male. Un ledger distribuito può sostituire il primo e una parte del secondo. Il terzo resta scoperto, perché un registro non risarcisce nessuno.
+| Domanda | Se la risposta è no |
+| Più organizzazioni devono scrivere? | basta un database |
+| Manca un gestore di cui tutti si fidano? | basta il suo database, con log firmati |
+| Serve ricostruire la storia, e non solo l'ultimo valore? | basta un database con copie di sicurezza |
+| I dati si possono condividere con tutto il gruppo? | si registra solo un hash, oppure si rinuncia |
+!x Serve davvero una blockchain?
+1. Un'azienda vuole il registro delle proprie presenze. 2. Dieci aziende concorrenti di una filiera devono tracciare lotti di cibo e nessuna accetta che il registro sia di un'altra.
+!s
+1. No: c'è un solo proprietario, basta un database con log protetti. 2. Può servire: le organizzazioni sono più d'una, manca un'autorità comune e tutte hanno interesse a non essere ingannate. Resta da capire chi garantisce che i dati inseriti siano veri.
+!!
+**Dati personali.** Il GDPR prevede in certi casi la cancellazione, mentre un ledger conserva la storia. Di solito si tengono i dati fuori dalla catena e si registra un riferimento o un hash. Anche l'hash può restare un dato personale, se permette di risalire alla persona: l'hash di un codice fiscale, per esempio, si trova provando tutti i codici possibili.
+| Affermazione frequente | Come dirla correttamente |
+| "È immutabile" | Una modifica si nota, e per imporla serve l'accordo di chi governa la rete |
+| "È anonima" | Le reti pubbliche usano pseudonimi, che spesso si collegano a una persona |
+| "Garantisce la verità" | Garantisce che la registrazione non è cambiata |
+| "Elimina la fiducia" | La sposta sul codice, sulle chiavi e su chi ammette i partecipanti |
+!c
+- Database distribuito: un proprietario e più copie, contro i guasti. Ledger distribuito: più organizzazioni e più copie, anche contro chi mente.
+- Una blockchain è un ledger in blocchi, ciascuno con l'hash del precedente. Gli hash mostrano la modifica; le altre copie e il consenso la respingono.
+- La radice di Merkle riassume le transazioni di un blocco e permette prove brevi.
+- Permissionless: partecipa chiunque, e serve un costo (calcolo o denaro) contro le identità false. Permissioned: i partecipanti hanno un certificato.
+- Raft tollera nodi fermi con 2f + 1 nodi; un algoritmo BFT tollera nodi che mentono con 3f + 1.
+- Lo smart contract applica le stesse regole su tutti i nodi e deve dare ovunque lo stesso risultato.
+- La blockchain garantisce l'integrità della registrazione, non la verità di ciò che è stato registrato.
+!!
+!q Database distribuito e ledger distribuito: qual è la differenza? || Nel primo i nodi appartengono a chi si fida di loro e si gestiscono i guasti; nel secondo sono di organizzazioni diverse e bisogna concordare la storia anche se qualcuno mente.
+!q Perché modificare un blocco vecchio si nota? || Cambia il suo hash, che non coincide più con quello scritto nel blocco seguente. Per nasconderlo bisognerebbe ricalcolare tutti i successivi e convincere gli altri nodi.
+!q A che cosa serve l'albero di Merkle? || A riassumere tutte le transazioni in un solo hash e a dimostrare che una transazione è nel blocco con pochi hash, in numero logaritmico rispetto alle transazioni.
+!q Permissioned e permissionless: differenza? || Nella prima i partecipanti sono identificati e ammessi, e bastano algoritmi leggeri come Raft; nella seconda partecipa chiunque e serve un costo, come calcolo o denaro vincolato, contro le identità false.
+!q Bitcoin è anonimo? || No, è pseudonimo: gli indirizzi non riportano un nome, ma le transazioni sono pubbliche, si possono correlare e spesso si collegano a una persona.
+!q Perché uno smart contract non può leggere l'ora del computer? || Perché ogni nodo otterrebbe un valore diverso e i risultati non coinciderebbero. Si usa l'ora scritta nella transazione, uguale per tutti.
+!q La blockchain elimina gli intermediari? || Può sostituire chi tiene il registro e una parte dei controlli, ma non chi risponde legalmente né chi verifica che il dato inserito sia vero.
+!q Che cosa non risolve la blockchain in una filiera? || Il legame tra l'oggetto fisico e il dato: se chi registra dichiara il falso, il falso viene conservato. Servono controlli alla fonte.
