@@ -190,9 +190,10 @@ HEAD='''<meta charset="utf-8">
 <title>%s</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Source+Sans+3:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap">'''
+META='<meta name="claude:search" content="Libro di studio in italiano del corso di Cybersecurity: 42 capitoli in ordine, dalle basi alla blockchain. Spiega come studiare e come funziona l\'esame orale, con glossario, schemi cliccabili, esercizi con soluzione e domande a caso per il ripasso.">'
 def page(title,body,pre,extra=()):
     js=''.join(f'<script src="{pre}js/{x}"></script>' for x in ('glossario.js',)+tuple(extra)+('libro.js',))
-    return f'<!DOCTYPE html>\n<html lang="it">\n<head>{HEAD%E(title)}<link rel="stylesheet" href="{pre}css/libro.css">\n</head>\n<body data-pre="{pre}">\n<div class="layout">{body}</div>\n{js}\n</body>\n</html>\n'
+    return f'<!DOCTYPE html>\n<html lang="it">\n<head>{HEAD%E(title)}<link rel="stylesheet" href="{pre}css/libro.css">\n{META if not pre else ''}</head>\n<body data-pre="{pre}">\n<div class="layout">{body}</div>\n{js}\n</body>\n</html>\n'
 def drawer(cur,pre):
     hr=lambda n:(f'{CH[n]["slug"]}.html' if pre else f'capitoli/{CH[n]["slug"]}.html');home=f'{pre}index.html';rip='ripasso-orale.html' if pre else 'capitoli/ripasso-orale.html'
     o=[f'<aside id="menu" class="drawer" aria-label="Indice del libro" hidden><div class="dtop"><a class="dhome" href="{home}"><span class="dlogo">CY</span><span>Cybersecurity<small>Libro del corso</small></span></a><button type="button" class="dclose" aria-label="Chiudi il menu">✕</button></div><div class="dfind"><input type="search" placeholder="Filtra capitoli e paragrafi" aria-label="Filtra il menu"></div><nav class="dquick" aria-label="Sezioni del libro"><a href="{home}#indice">Indice</a><a href="{home}#esame">Esame</a><a href="{rip}">Ripasso orale</a><a href="{home}#glossario">Glossario</a><a href="{home}#cerca">Cerca</a></nav><nav class="dnav">']
