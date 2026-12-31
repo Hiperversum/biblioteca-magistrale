@@ -1,0 +1,163 @@
+# OWASP Top 10: come si rompe un'applicazione web | Fonti: Arcieri, Giorno 5 (slide 33-76, 91-106)
+~ Le applicazioni web si rompono quasi sempre negli stessi modi. OWASP li ha raccolti in dieci categorie. Non serve impararle come una poesia: per ognuna bisogna saper dire quale errore c'è alla base, un esempio, e il rimedio principale. Due errori spiegano la maggior parte dei casi: "non ho controllato se potevi" e "ho scambiato un dato per un comando".
+## che-cose | Giorno 5, slide 34-36 | Che cos'è la Top 10
+!t OWASP :: Open Worldwide Application Security Project, organizzazione senza scopo di lucro che pubblica guide gratuite sulla sicurezza delle applicazioni.
+!t OWASP Top 10 :: documento di sensibilizzazione con le dieci categorie di rischio più critiche per le applicazioni web. Edizione corrente: 2025.
+!t ASVS :: Application Security Verification Standard, elenco di requisiti **verificabili** di OWASP. Si usa quando serve controllare davvero.
+| 2025 | Categoria | L'errore in una frase | Nel 2021 era |
+| A01 | Broken Access Control | "non ho controllato se potevi" | A01 |
+| A02 | Security Misconfiguration | "l'ho lasciato con le impostazioni sbagliate" | A05 |
+| A03 | Software Supply Chain Failures | "mi sono fidato di un pezzo altrui" | A06, più ristretta |
+| A04 | Cryptographic Failures | "ho usato male la crittografia" | A02 |
+| A05 | Injection | "ho scambiato un dato per un comando" | A03 |
+| A06 | Insecure Design | "era sbagliata l'idea" | A04 |
+| A07 | Authentication Failures | "non ho verificato bene chi eri" | A07 |
+| A08 | Software or Data Integrity Failures | "non ho controllato che fosse intatto" | A08 |
+| A09 | Security Logging and Alerting Failures | "non me ne sono accorto" | A09 |
+| A10 | Mishandling of Exceptional Conditions | "in caso di errore ho fatto la cosa sbagliata" | **nuova** |
+Due cambi da ricordare: **SSRF**, che nel 2021 era A10, oggi sta dentro A01; "componenti vulnerabili" è diventata **tutta** la catena di fornitura.
+La Top 10 **non** è una lista di controllo completa e la posizione non è il rischio della tua azienda. Per i requisiti c'è l'ASVS; per come fare le prove, la *Web Security Testing Guide*.
+## a01 | Giorno 5, slide 37-39 | A01 — Controllo degli accessi rotto
+!t IDOR | BOLA :: errore per cui basta cambiare l'identificatore di un oggetto nella richiesta per vedere quello di un altro. *Insecure Direct Object Reference* / *Broken Object Level Authorization*.
+!k I modi in cui succede
+Orizzontale :: L'utente A legge i dati dell'utente B, che ha lo stesso ruolo.
+Verticale :: Un utente normale usa una funzione da amministratore.
+Navigazione forzata :: Si indovina un indirizzo che il menu nascondeva.
+!!
+Il caso tipico: `GET /api/fatture/1052` diventa `1053`. Il server cerca la fattura e la consegna **senza chiedersi di chi è**.
+```
+sbagliato:  SELECT * FROM fatture WHERE id = 1053
+giusto:     SELECT * FROM fatture WHERE id = 1053 AND proprietario = utente_della_sessione
+```
+**Rimedio principale**: controllo sul server, a ogni operazione, negando per default. Nascondere il pulsante nella pagina non protegge nulla. Un identificatore lungo e casuale rende difficile indovinare, ma **non è un'autorizzazione**.
+!t CSRF :: Cross-Site Request Forgery: un sito malevolo fa partire dal **browser della vittima** una richiesta verso un sito in cui è già entrata. Il cookie parte da solo.
+!t SSRF :: Server-Side Request Forgery: si convince il **server** a fare una richiesta verso un indirizzo scelto dall'attaccante, spesso interno.
+| | CSRF | SSRF |
+| Chi fa la richiesta | il browser della vittima | il server |
+| Che cosa si sfrutta | il cookie inviato in automatico | la posizione del server nella rete |
+| Esempio | una pagina che fa partire un bonifico | "importa da URL" con un indirizzo interno |
+| Difesa | SameSite, token anti-CSRF, controllo di Origin | lista di destinazioni ammesse, firewall in uscita |
+!t Token anti-CSRF :: valore imprevedibile inserito nel modulo e verificato dal server: un altro sito non può conoscerlo.
+## a05 | Giorno 5, slide 44-49 | A05 — Injection: quando un dato diventa comando
+La domanda chiave: *questo valore resta un dato o può diventare codice nel punto in cui arriva?*
+!tabs Tre forme dello stesso errore
+=== SQL injection
+Il programma costruisce la domanda al database incollando il testo dell'utente:
+```
+"SELECT * FROM utenti WHERE nome = '" + testo + "'"
+```
+Se l'utente scrive `x' OR '1'='1`, la domanda diventa:
+```
+SELECT * FROM utenti WHERE nome = 'x' OR '1'='1'
+```
+`'1'='1'` è sempre vero: escono **tutti** gli utenti. Il testo ha cambiato il significato della domanda.
+
+**Rimedio principale**: query parametrizzate.
+```
+SELECT * FROM utenti WHERE nome = ?      e il valore passato a parte
+```
+Il database riceve prima la forma, poi il valore: non può più scambiarli.
+=== XSS
+Il testo di un utente viene inserito nella pagina e il **browser** lo esegue come script.
+- **Stored**: salvato (un commento) e mostrato a tutti.
+- **Reflected**: sta nella richiesta e torna subito nella risposta.
+- **DOM-based**: l'errore è nel JavaScript della pagina; il server può non vederlo.
+
+**Rimedio principale**: codificare in uscita secondo il punto in cui il dato finisce, così `<` resta un segno e non apre un comando.
+```
+rischioso:  elemento.innerHTML = commento
+sicuro:     elemento.textContent = commento
+```
+=== Command injection
+Il testo finisce in un comando del sistema operativo. **Rimedio**: non usare la riga di comando; chiamare direttamente la funzione, con argomenti separati e un account con pochi permessi.
+!!
+!t Query parametrizzata | prepared statement :: domanda al database in cui la struttura è fissa e i valori sono passati a parte.
+!t Output encoding :: trasformare i caratteri speciali prima di mostrarli, in base al punto della pagina in cui finiscono.
+!t Sanitizzazione :: togliere le parti pericolose quando si deve accettare testo formattato.
+!t ORM :: libreria che traduce tra oggetti del programma e tabelle del database. Aiuta, ma con query scritte a mano il problema torna.
+Le difese aggiuntive contro la SQL injection: account del database con pochi permessi, errori generici, prove automatiche, WAF. Aggiuntive, non sostitutive.
+!x Trova i due pericolosi
+(1) `sql = "SELECT * FROM ordini WHERE id=" + richiesta.id` (2) `db.query("SELECT * FROM ordini WHERE id=? AND proprietario=?", [id, utente])` (3) `elemento.innerHTML = commento` (4) `elemento.textContent = commento`
+!s
+**1 e 3** mescolano dati e codice: SQL injection e XSS. La 2 è corretta due volte: parametri **e** controllo del proprietario.
+!!
+## configurazione | Giorno 5, slide 40-43 | A02, A03, A04 — Impostazioni, fornitori, crittografia
+**A02 — Configurazione sbagliata.** Pannelli di prova lasciati attivi, password predefinite, errori dettagliati visibili, archivi cloud pubblici. Rimedio: trattare la configurazione come codice (versioni, revisione, controlli automatici).
+**A03 — Catena di fornitura.** Un'applicazione usa centinaia di pezzi scritti da altri.
+!t Supply chain | catena di fornitura :: tutto ciò che contribuisce al software finale: librerie, strumenti di costruzione, archivi, aggiornamenti.
+!t Libreria | dipendenza :: codice scritto da altri e riusato in un programma.
+!t SBOM :: Software Bill of Materials, la lista degli ingredienti di un software: componenti e versioni.
+!t CI/CD :: catena automatica che costruisce, prova e distribuisce il software a ogni modifica.
+!f Dove si può inquinare la catena
+Sorgenti :: Una libreria con lo stesso nome di una interna (*dependency confusion*).
+Costruzione :: La macchina che compila è compromessa.
+Archivio :: Il pacchetto viene sostituito.
+Rilascio :: Arriva in produzione senza verifiche.
+!!
+La SBOM risponde a "dove uso questa libreria?" quando esce una CVE. Da sola non garantisce nulla: serve anche verificare **provenienza** e **firma**.
+**A04 — Crittografia usata male.** Certificati non controllati, chiavi nel codice, numeri "casuali" prevedibili, password cifrate invece che trasformate con un hash lento e salt (capitolo 4).
+## progetto | Giorno 5, slide 50-53 | A06 e A07 — Idea sbagliata e identità debole
+**A06 — Progetto insicuro.** Il codice fa benissimo una cosa sbagliata. Esempio: reimpostare la password rispondendo "il nome del tuo cane", che è sui social.
+!t Threat modeling | modellazione delle minacce :: ragionare prima di scrivere il codice su che cosa può andare storto. Quattro domande: che cosa costruiamo, che cosa può andare male, che cosa facciamo, basta?
+**A07 — Autenticazione debole.**
+!t Credential stuffing :: provare in massa coppie utente e password rubate altrove, sperando che siano state riusate.
+!t Brute force | forza bruta :: provare tutte le combinazioni.
+La sicurezza di un account è quella del suo **percorso più debole**: se l'accesso ha una passkey ma il recupero chiede solo la data di nascita, l'attaccante usa il recupero.
+## integrita | Giorno 5, slide 54-58 | A08, A09, A10 — Integrità, registri, errori
+**A08 — Integrità.** Aggiornamenti installati senza verificare la firma, o dati ricostruiti alla cieca.
+!t Deserializzazione :: ricostruire un oggetto del programma da dati ricevuti. Se i dati li scrive l'attaccante, può far eseguire azioni non previste.
+**A09 — Registri e allarmi.** Se nessuno registra, nessuno sa. Si registrano accessi, fallimenti, modifiche importanti; **non** si registrano password, token, dati personali inutili. Un registro che nessuno legge non è un allarme.
+**A10 — Casi eccezionali gestiti male.** Il servizio che decide i permessi non risponde: che cosa fa il programma?
+| | Fail open | Fail closed |
+| Che cosa fa | lascia passare | nega |
+| Effetto | comodo, ma il controllo è sparito | sicuro, ma può fermare il lavoro |
+!t Fail open | Fail closed :: come si comporta un controllo quando non riesce a decidere: lascia passare o nega.
+La scelta va fatta **prima** e per iscritto. In un impianto industriale può essere più pericoloso fermare che lasciar andare.
+All'utente si mostra un messaggio semplice con un codice della richiesta; i dettagli tecnici vanno nei registri interni.
+!t Stack trace :: elenco tecnico dei passaggi del programma al momento di un errore. Utile a chi sviluppa, e anche a chi attacca.
+## browser | Giorno 5, slide 61-75 | Il browser come alleato: intestazioni e CORS
+Il server può chiedere al browser di applicare delle regole. Non correggono il codice, limitano i danni.
+| Intestazione | Che cosa ottiene |
+| HSTS | il browser userà solo HTTPS per quel sito |
+| CSP | elenca da dove possono arrivare script e contenuti |
+| X-Content-Type-Options: nosniff | il browser non indovina il tipo di file |
+| CSP frame-ancestors, X-Frame-Options | chi può incorniciare la pagina |
+| Referrer-Policy | quanto dell'indirizzo si rivela agli altri siti |
+| Permissions-Policy | uso di fotocamera, microfono, posizione |
+!t HSTS :: HTTP Strict Transport Security: dopo la prima visita il browser usa solo HTTPS. La primissima visita non è coperta, salvo elenco precaricato.
+!t CSP :: Content Security Policy: elenco delle fonti da cui una pagina può caricare ed eseguire contenuti. Difesa aggiuntiva contro l'XSS.
+!t Clickjacking :: una pagina invisibile messa sopra un'altra, così la vittima clicca dove non crede.
+!t CORS :: Cross-Origin Resource Sharing: il server dichiara quali altre origini possono **leggere** le sue risposte da script nel browser.
+!t SRI :: Subresource Integrity: la pagina indica l'hash di un file esterno e il browser lo rifiuta se non coincide.
+!n Tre equivoci su CORS
+- "Blocca tutte le richieste da altri siti." No: spesso la richiesta **parte**; il browser impedisce di leggere la risposta.
+- "Se CORS è giusto, il CSRF è risolto." No: al CSRF basta inviare, non leggere.
+- "È un firewall." No: è una regola del browser. Un programma che non è un browser la ignora.
+!!
+!t CDN :: rete di server distribuiti che consegnano copie di file da un punto vicino all'utente.
+## laboratorio | Giorno 5, slide 92-100 | Laboratorio: quattro casi da classificare
+Meccanica Avanzata apre un portale per clienti e fornitori.
+!x Quattro anomalie
+(A) Cambiando 8472 in 8473 un cliente vede la fattura di un'altra azienda. (B) La ricerca prodotti dà errori SQL con certi caratteri. (C) Una nota di assistenza con uno script viene eseguita nella console dell'operatore. (D) "Importa scheda da URL" riesce a raggiungere macchine interne. Per ognuna: categoria, rimedio principale, difesa aggiuntiva.
+!s
+**A**: A01, IDOR. Controllo del proprietario sul server; prove automatiche con utenti diversi. **B**: A05, SQL injection. Query parametrizzate; poi permessi minimi sul database e WAF. **C**: A05, XSS stored. Codifica in uscita o sanitizzazione; poi CSP e HttpOnly. **D**: A01, SSRF. Lista di destinazioni ammesse e controllo dopo la risoluzione DNS e i reindirizzamenti; poi firewall in uscita.
+!!
+**Il metodo**: non partire dal WAF. Partire dalla **causa**, assegnare il **rimedio principale** nel punto che ha le informazioni per decidere, poi aggiungere difese in profondità e registri.
+Le prove si fanno solo su sistemi propri o con autorizzazione scritta.
+!c
+- La OWASP Top 10:2025 è un documento di sensibilizzazione, non una lista di controllo completa; per i requisiti verificabili si usa l'ASVS.
+- Broken Access Control (A01) è il mancato controllo sul server; IDOR è il caso tipico.
+- Injection (A05) è la confusione tra dati e codice; contro la SQL injection il rimedio strutturale è la query parametrizzata, contro l'XSS la codifica in uscita.
+- CSRF usa il browser della vittima; SSRF usa il server come client.
+- A03 riguarda tutta la catena di fornitura del software; la SBOM dice quali componenti si usano.
+- A10 è nuova: un controllo che fallisce deve fallire in modo sicuro.
+- CSP, HSTS e CORS sono regole applicate dal browser: difesa in profondità, non correzione del codice.
+!!
+!q Che cos'è la OWASP Top 10 e che cosa non è? || È un documento di sensibilizzazione sulle dieci categorie di rischio più critiche per le applicazioni web, edizione corrente 2025. Non è una checklist esaustiva né uno standard di verifica: per quello c'è l'ASVS.
+!q Che cos'è un IDOR e come si corregge? || L'applicazione usa un identificatore fornito dal client senza verificare il diritto su quell'oggetto. Si corregge con autorizzazione lato server su ogni accesso, legando risorsa e identità della sessione, e negando per default. ID casuali non bastano.
+!q Spiega la SQL injection e la difesa principale. || Input non fidato concatenato alla query ne cambia la struttura. La difesa strutturale è la query parametrizzata, che separa codice e valori; complementari sono privilegi minimi, errori generici, test e WAF.
+!q Quali tipi di XSS esistono e come si prevengono? || Stored, reflected e DOM-based. Si prevengono con codifica in uscita secondo il contesto, API sicure come textContent, sanitizzazione dell'HTML ammesso; CSP e HttpOnly sono difese aggiuntive.
+!q Che differenza c'è tra CSRF e SSRF? || Nel CSRF il browser autenticato della vittima invia una richiesta non voluta, sfruttando i cookie. Nell'SSRF è il server a essere indotto a fare richieste verso destinazioni scelte dall'attaccante, sfruttando la sua posizione in rete.
+!q Che cosa è cambiato tra 2021 e 2025? || SSRF è confluito in A01, Misconfiguration è salita ad A02, i componenti vulnerabili sono diventati Software Supply Chain Failures in A03, Injection è scesa ad A05 ed è nata A10 sulla gestione delle condizioni eccezionali.
+!q CORS è un firewall? || No. È una politica applicata dal browser che regola quali origini possono leggere le risposte. Client non browser la ignorano, quindi l'autorizzazione sul backend resta necessaria.
+!q Che cosa vogliono dire fail open e fail closed? || Indicano il comportamento di un controllo in errore: lasciar passare o negare. Per operazioni sensibili si preferisce fail closed, ma in ambienti OT la scelta dipende dalla sicurezza fisica e va progettata.

@@ -1,0 +1,131 @@
+# Active Directory e regole centralizzate | Fonti: Arcieri, Giorno 20
+~ Finora abbiamo messo in sicurezza **un** computer. Un'azienda ne ha centinaia: non si può passare da tutti con una chiavetta. Serve un posto unico dove scrivere chi sono le persone, quali sono i computer e quali regole valgono, e un modo perché le regole arrivino da sole. Su Windows quel posto è Active Directory e quelle regole sono le Group Policy. La domanda del capitolo è: **quale regola arriva a chi, e come lo dimostro?**
+## directory | Giorno 20, slide 5-13, 20-21 | La rubrica dell'azienda
+!t Active Directory | AD DS :: servizio Windows che conserva utenti, computer e gruppi di un'azienda, li autentica e distribuisce le regole.
+!t Domain Controller | DC :: server che ospita una copia di Active Directory e autentica gli utenti. Ce n'è di solito più di uno, e si copiano le modifiche a vicenda.
+!k I quattro pezzi da cui dipende
+DNS :: Fa **trovare** i Domain Controller. Se si rompe, sembra rotto tutto.
+LDAP :: Fa **leggere e modificare** la rubrica.
+Kerberos :: **Autentica** con i biglietti.
+SYSVOL :: **Distribuisce** i file delle regole.
+!!
+!t LDAP :: protocollo per interrogare e modificare una directory.
+!t SYSVOL :: cartella condivisa e replicata tra i Domain Controller, con i file delle Group Policy.
+!t ntds.dit :: il file del database di Active Directory. Contiene anche materiale derivato dalle password: chi lo ruba, insieme alla chiave di sistema, ha in mano le credenziali di tutti.
+!t Domain Admin | Enterprise Admin :: gruppi con i massimi privilegi sul dominio e sull'intera foresta. Devono avere pochissimi membri e mai essere l'account di tutti i giorni.
+Centralizzare è comodo per tutti, attaccante compreso: **chi prende il Domain Controller prende l'azienda**.
+## struttura | Giorno 20, slide 14-19, 25 | Foresta, dominio, unità
+!G {"w":900,"h":400,"cap":"La foresta contiene domini; il dominio contiene unità organizzative; il gruppo è un'altra cosa.","nodes":[{"id":"f","t":"Foresta","x":120,"y":70,"k":"cls"},{"id":"d","t":"Dominio","x":390,"y":70,"k":"cls"},{"id":"o1","t":"OU Workstations","x":720,"y":70},{"id":"o2","t":"OU Engineering","x":720,"y":190},{"id":"o3","t":"OU Servers","x":720,"y":310},{"id":"g","t":"Gruppo Stagisti","x":250,"y":310,"k":"lit"}],"edges":[{"f":"f","t":"d","l":"contiene"},{"f":"d","t":"o1","l":"contiene"},{"f":"d","t":"o2"},{"f":"d","t":"o3"},{"f":"d","t":"g","l":"contiene"}]}
+!t Foresta | forest | dominio AD :: la foresta è l'insieme più grande e il vero **confine di sicurezza**. Contiene uno o più domini, che dividono utenti e computer.
+!t OU | Organizational Unit | unità organizzativa :: cartella dentro un dominio, usata per delegare compiti e applicare regole.
+!t Gruppo di sicurezza :: elenco di utenti o computer a cui si danno permessi.
+La distinzione da ricordare: **il gruppo dice chi può fare che cosa; la OU dice dove si applicano le regole.**
+Un oggetto sta in **una sola** OU, ma può appartenere a **molti** gruppi.
+!t Microsoft Entra ID | identità ibrida :: il servizio di identità di Microsoft nel cloud. Non è un Domain Controller nel cloud: è un sistema diverso, che si può sincronizzare con quello interno.
+| Collegamento | Come funziona |
+| Sincronizzazione degli hash | il cloud riceve un derivato della password, mai la password |
+| Pass-through | il cloud chiede conferma a un programma in azienda |
+| Federazione | il cloud si fida di un altro sistema di identità |
+## gpo | Giorno 20, slide 26-37 | Le Group Policy
+!t GPO | Group Policy Object | Group Policy :: insieme di impostazioni per computer o utenti, scritto una volta e applicato a molti.
+Una GPO è fatta di **due metà**: una dentro Active Directory, una in SYSVOL. Se non coincidono, il comportamento è strano.
+**La GPO è il contenuto; il collegamento (*link*) dice dove vale.**
+!f L'ordine: LSDOU
+Locale :: Il computer stesso.
+Sito :: La sede di rete.
+Dominio :: Tutta l'azienda.
+OU :: Dalla più grande alla più interna.
+!!
+Se due GPO impostano cose **diverse**, si sommano. Se impostano la **stessa** cosa, di norma vince l'ultima, cioè la più vicina al computer.
+!k Le due eccezioni
+Block Inheritance :: Sta sulla **OU**. Dice: "non voglio le regole di sopra".
+Enforced :: Sta sul **collegamento**. Dice: "la mia regola passa lo stesso".
+!!
+Tra le due vince **Enforced**.
+!x Che cosa arriva al PC?
+Dominio: blocco schermo a 15 minuti (non Enforced), firewall acceso (**Enforced**). La OU Engineering ha *Block Inheritance* e una GPO con blocco schermo a 30 minuti. Che cosa vale su un PC in Engineering?
+!s
+Schermo a **30 minuti**: la regola del dominio è bloccata, resta quella della OU. Firewall **acceso**: Enforced attraversa il blocco.
+!!
+!o L'esercizio è costruito sulle regole delle slide 31-37, per provarle tutte insieme.
+## filtri | Giorno 20, slide 38-50 | Filtri, tempi e verifica
+!t Security Filtering | filtro WMI :: due modi di restringere una GPO: per gruppo, oppure per caratteristiche del computer (per esempio la versione di Windows).
+Un filtro **toglie**, non aggiunge: chi sta fuori dalla OU collegata non riceve la GPO, anche se è nel gruppo giusto.
+**Quando arriva?** All'avvio e all'accesso, poi ogni **90 minuti più un ritardo casuale fino a 30**. I Domain Controller ogni 5 minuti.
+!o Il ritardo casuale serve a non far collegare tutti i computer nello stesso istante.
+**Un amministratore locale può scavalcarla?** In buona parte sì: la GPO impone una configurazione, non è una barriera contro chi ha pieni poteri sul PC.
+!tabs Comandi utili
+=== gpupdate
+`gpupdate /force` chiede subito le regole.
+=== gpresult
+`gpresult /r` mostra quali GPO sono state applicate e quali negate. `gpresult /h report.html` lo scrive in una pagina.
+=== Simulare
+La console GPMC può *simulare* che cosa accadrebbe spostando un utente, prima di farlo.
+!!
+!x La GPO negata (slide 92)
+`gpresult` dice "Denied: Security Filtering". Il tecnico ha tolto *Authenticated Users* e dato solo *Apply* a un gruppo. Che cosa manca?
+!s
+Il permesso di **lettura**. Per applicare una GPO bisogna poterla leggere, e spesso deve leggerla anche il computer.
+!!
+Un errore in una GPO raggiunge migliaia di PC: prima backup, prova su pochi, piano per tornare indietro.
+## password | Giorno 20, slide 51-71 | Le password, senza miti
+| | NIST 800-63B-4 | Baseline Microsoft (Server 2025) |
+| Lunghezza minima | **15** se è l'unico fattore, **8** con MFA | 14 |
+| Maiuscola, numero, simbolo | **vietato imporli** | richiesti |
+| Cambio periodico | **no**, solo se compromessa | scelta dell'azienda |
+Le due colonne non si mescolano: si sceglie e si motiva.
+**Perché non cambiarla ogni 90 giorni?** Perché le persone passano da `Estate2026!` a `Autunno2026!`. Meglio lunga, unica, controllata contro un elenco di password note.
+!t Passphrase :: password formata da più parole: lunga e facile da ricordare.
+!t Blocklist :: elenco di valori vietati, per esempio password già rubate o il nome dell'azienda.
+!t Account lockout | blocco dell'account :: sospensione dell'accesso dopo troppi errori.
+!x Tutti bloccati (slide 94)
+Soglia molto bassa. Un attaccante prova una password su tutti gli account e decine di persone restano fuori. Ha funzionato?
+!s
+A metà: ha fermato i tentativi, ma l'attaccante ha ottenuto un **blocco del servizio**. E con una sola prova per account la soglia di solito non scatta nemmeno. Servono MFA, limiti di velocità e un allarme che guardi **tutti gli account insieme**.
+!!
+### L'errore più comune
+Un tecnico vuole password più lunghe per gli stagisti. Mette la regola in una GPO collegata alla OU Stagisti. **Non funziona.** Per gli account di dominio la regola delle password si decide a livello di **dominio**.
+!t FGPP | PSO | Fine-Grained Password Policy :: meccanismo per dare regole di password diverse nello stesso dominio. Si applica a utenti o gruppi globali, **non a una OU**.
+| Esigenza | Strumento | Si verifica con |
+| impostazione di PC o utente | GPO | `gpresult` |
+| password per tutti | GPO sul dominio | regola di dominio |
+| password per un gruppo | FGPP | `Get-ADUserResultantPasswordPolicy` |
+Se più FGPP valgono per lo stesso utente, vince quella con il **numero più basso**.
+## kerberos | Giorno 20, slide 11-12, 72-82 | Kerberos e NTLM
+!t Kerberos | TGT | KDC | ticket Kerberos :: protocollo di autenticazione a biglietti. Il KDC, sul Domain Controller, rilascia un biglietto iniziale (TGT), con cui si chiedono i biglietti per i singoli servizi.
+!t SPN | Service Principal Name :: nome che identifica un servizio in Kerberos. Se manca o è sbagliato, il biglietto non si può emettere.
+!f Come funziona Kerberos
+Accesso :: L'utente si autentica al KDC.
+TGT :: Riceve un biglietto iniziale.
+Richiesta :: "Voglio il file server."
+Biglietto :: Il KDC ne dà uno per quel servizio.
+Ingresso :: Il server lo verifica. La password non viaggia.
+!!
+È come un parco giochi: all'ingresso ricevi un braccialetto, e con quello ritiri i biglietti delle singole giostre.
+!t NTLM | LM | NTLMv1 :: vecchia famiglia di protocolli Windows a sfida e risposta. LM è debolissimo; NTLMv1 è stato tolto da Windows 11 24H2 e Server 2025; tutta la famiglia è deprecata.
+!t Negotiate :: meccanismo Windows che prova Kerberos e, se non riesce, ripiega su NTLM.
+Quindi *"abbiamo un dominio, usiamo sempre Kerberos"* è **falso**. Si ricade su NTLM se si usa l'indirizzo IP, se manca lo SPN, se il DNS o l'orologio sono sbagliati.
+!t Pass-the-Hash | Pass-the-Ticket :: usare un hash o un biglietto rubato al posto della password, senza mai scoprirla.
+Kerberos riduce il Pass-the-Hash, ma **un biglietto rubato resta utilizzabile**.
+!x La cartella raggiunta per IP (slide 95)
+Gli utenti aprono `\\10.0.0.10\dati` e nei log compare NTLM. Si blocca NTLM subito?
+!s
+No: smetterebbe di funzionare. Si usa il **nome** del server, si controllano SPN e DNS, si verifica che ora compaia Kerberos, e solo dopo si blocca: prima osservare, poi un gruppo pilota, poi tutti.
+!!
+!c
+- Active Directory è directory, autenticazione e amministrazione distribuita. La foresta è il confine di sicurezza.
+- Il gruppo assegna permessi, la OU serve a delegare e ad applicare le GPO.
+- Ordine delle GPO: Locale, Sito, Dominio, OU. Enforced (sul link) prevale su Block Inheritance (sulla OU).
+- Le GPO si aggiornano ogni 90 minuti più fino a 30 casuali.
+- NIST: 15 caratteri se unico fattore, 8 con MFA, niente composizione obbligatoria, niente cambio periodico.
+- Una regola di password diversa per un gruppo si fa con FGPP, non con una GPO su una OU.
+- Kerberos usa biglietti; se fallisce, Negotiate ripiega su NTLM, che va ridotto dopo averlo misurato.
+!!
+!q Qual è il confine di sicurezza in Active Directory? || La foresta. Il dominio è un confine amministrativo, la OU solo un contenitore per delega e policy.
+!q Differenza tra OU e gruppo? || La OU serve per amministrare e applicare GPO; il gruppo per assegnare permessi e filtrare. Un oggetto sta in una sola OU ma in più gruppi.
+!q In che ordine si applicano le GPO? || Locale, sito, dominio, OU dalla più esterna alla più interna. In caso di conflitto prevale l'ultima, salvo Enforced e filtri.
+!q Block Inheritance ed Enforced: chi vince? || Enforced, che è una proprietà del collegamento e supera il blocco impostato sulla OU.
+!q Si può dare una password policy diversa a una OU con una GPO? || No, per gli account di dominio. Si usa una FGPP applicata a un gruppo globale o a utenti.
+!q Che cosa dice il NIST sulle password? || Almeno 15 caratteri se unico fattore, 8 con MFA, controllo contro elenchi di password note, nessuna regola di composizione e nessuna scadenza periodica.
+!q Come funziona Kerberos in breve? || Il client ottiene dal KDC un TGT e con quello chiede un biglietto per ogni servizio, che lo verifica senza vedere la password.
+!q Kerberos elimina il furto di credenziali? || No: riduce l'uso di hash con NTLM, ma biglietti e chiavi possono essere rubati.

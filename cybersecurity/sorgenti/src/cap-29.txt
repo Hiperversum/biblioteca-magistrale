@@ -1,0 +1,174 @@
+# La sicurezza fisica | Fonti: Arcieri, Giorni 10 e 11
+~ Il firewall migliore non serve se qualcuno entra nella sala server con una chiavetta, o se il condizionatore si rompe. Il capitolo ha due metà. La prima: chi può entrare, dove, e come lo si registra. La seconda: che cosa tiene in vita la sala una volta chiusa la porta, cioè corrente, aria, assenza di acqua e di fuoco. Il principio nuovo rispetto a tutto il corso è uno: la vita delle persone viene prima.
+## base | Giorno 10, slide 4-18 | I principi
+!t Sicurezza fisica :: protezione di persone, locali, apparati, cavi e impianti da accessi non autorizzati, danni, furti e interferenze.
+!k Quattro minacce
+Accesso non autorizzato :: Chi entra dove non deve.
+Furto o manomissione :: Un disco rubato, un apparecchio aggiunto.
+Sabotaggio :: Cavi tagliati, corrente staccata.
+Ambiente :: Fuoco, acqua, calore, polvere.
+!!
+"Accesso fisico significa compromissione certa" è un'esagerazione: cifratura del disco e avvio sicuro (capitoli 32 e 33) riducono molto il danno.
+Riferimenti: CSF 2.0 (PR.AA-06, accesso fisico **commisurato al rischio**), ISO 27001 (14 controlli fisici, applicati secondo la SoA), NIST 800-53 famiglia **PE**, in cui incendio (PE-13), clima (PE-14) e acqua (PE-15) sono controlli distinti.
+**Safety contro security.** Una porta deve fermare gli intrusi **e** lasciar uscire le persone in caso di incendio. La seconda esigenza non si negozia.
+!f Le quattro funzioni di una barriera
+Scoraggiare :: Luci, cartelli, presenza.
+Rilevare :: Sensori, telecamere.
+Ritardare :: Porte, serrature.
+Rispondere :: Qualcuno arriva.
+!!
+**Il conto che conta**: se la porta resiste 30 secondi e chi risponde arriva in 10 minuti, la porta serve a poco. Il ritardo deve essere più lungo della risposta.
+## zone | Giorno 10, slide 19-32 | Le zone
+È la segmentazione del capitolo 10 applicata ai muri: anelli successivi, sempre più severi.
+!t Zoning | zone fisiche :: divisione degli spazi in aree con livelli di accesso crescenti.
+| Zona | Che cos'è | Per entrare |
+| **Z0** | pubblica | libera |
+| **Z1** | controllata: reception | registrazione |
+| **Z2** | personale: uffici | badge, un passaggio a testa |
+| **Z3** | ristretta: sale tecniche | ruolo autorizzato, controllo più forte |
+| **Z4** | massima: data center, chiavi | accesso eccezionale, accompagnato o in due |
+Ogni zona ha un responsabile, regole, registri, orari e procedura d'emergenza. I punti critici sono i **passaggi**.
+!k I buchi che si dimenticano
+Carico e scarico :: Grande porta, personale esterno.
+Controsoffitto :: Una porta blindata non serve se si passa sopra il muro.
+Armadio di rete :: In corridoio, aperto: chiunque ci attacca un cavo.
+Quadro elettrico :: Proteggere il server e lasciare la corrente a tutti.
+!!
+!x Che problema è? (slide 17)
+A. Armadio di rete aperto in corridoio. B. Sala server con badge ma senza registri. C. Uscita di emergenza bloccata "per sicurezza". D. Tecnico esterno da solo in area OT.
+!s
+A: manomissione; chiudere, e controllo delle porte di rete. B: non si può sapere chi è entrato. C: **pericolo di vita**, va ridisegnata. D: privilegio fisico a un esterno; autorizzazione preventiva e accompagnamento.
+!!
+## pacs | Giorno 10, slide 33-53 | Badge, lettori e porte
+!t PACS :: Physical Access Control System, il sistema che riconosce una credenziale, decide se aprire una porta e registra l'evento.
+!t Badge :: tessera che identifica una persona ai varchi.
+!t Lettore | controller | reader :: il lettore, vicino alla porta, legge il badge; il controller, dall'altra parte, decide.
+!G {"w":960,"h":170,"cap":"Il lettore sta sul lato esposto; la decisione e il comando della serratura stanno sul lato protetto.","nodes":[{"id":"b","t":"Badge","x":80,"y":70},{"id":"l","t":"Lettore","x":310,"y":70},{"id":"c","t":"Controller","x":570,"y":70,"k":"cls"},{"id":"s","t":"Serratura","x":850,"y":70,"k":"lit"}],"edges":[{"f":"b","t":"l","l":"legge"},{"f":"l","t":"c","l":"OSDP"},{"f":"c","t":"s","l":"apre"}]}
+Se fosse il **lettore** a comandare la serratura, basterebbe smontarlo dal muro e unire due fili.
+È la solita distinzione: *autenticazione* (il badge è valido?) e *autorizzazione* (può aprire **questa** porta **ora**?).
+| Tessere vecchie (125 kHz) | Tessere moderne (13,56 MHz) |
+| trasmettono un numero fisso | dimostrano di avere una chiave |
+| facili da copiare | molto più difficili, **non impossibili** |
+!t RFID | NFC :: identificazione via radio a breve distanza. NFC è la versione usata anche dai telefoni.
+**Il filo tra lettore e controller.** Una tessera forte non serve se il collegamento è in chiaro. Il vecchio *Wiegand* non è cifrato; **OSDP** con *Secure Channel* cifra e autentica.
+!t OSDP | Wiegand :: due modi di collegare lettore e controller. Wiegand è vecchio e in chiaro; OSDP è lo standard aperto attuale, con un canale protetto opzionale.
+!t Fail-safe | fail-secure :: comportamento di una serratura senza corrente. Fail-safe si apre, fail-secure resta chiusa. Nessuna delle due è sempre giusta: si sceglie secondo le norme di evacuazione.
+### Dentro una smart card
+Le slide 41-42 fanno notare che una smart card ha **CPU, memoria e un piccolo sistema operativo**: è un computer.
+!t Smart card :: tessera con un processore, capace di conservare chiavi e fare calcoli senza farle uscire.
+!t EACL :: Extended Access Control List, regole di accesso più dettagliate del classico leggi/scrivi/esegui.
+La chiave privata è **bloccata in lettura e scrittura**: si può solo **usare** per firmare, e solo dopo aver dato il PIN giusto. La tessera firma e restituisce il risultato; la chiave non esce mai.
+!n I permessi di Linux, da cui parte il paragone
+In Linux ogni file ha tre gruppi di permessi: proprietario, gruppo, altri. `rwxr-----` si legge: il proprietario può leggere (r), scrivere (w), eseguire (x); il gruppo può solo leggere; gli altri niente. Le EACL aggiungono condizioni come "solo dopo il PIN".
+!!
+**Il PACS è un sistema informatico**: va aggiornato, separato in rete, salvato e sorvegliato. Gli orologi devono coincidere con quelli delle telecamere. E il badge di chi lascia l'azienda va spento **lo stesso giorno**.
+## biometria | Giorno 10, slide 54-61 | La biometria
+!t Biometria :: riconoscimento da caratteristiche fisiche o di comportamento: impronta, volto, iride.
+!t FAR | FRR :: False Acceptance Rate, quanto spesso si accetta un estraneo; False Rejection Rate, quanto spesso si rifiuta la persona giusta.
+!G {"w":820,"h":200,"cap":"Spostare la soglia migliora un errore e peggiora l'altro.","nodes":[{"id":"a","t":"Soglia severa","x":140,"y":50},{"id":"b","t":"Soglia larga","x":140,"y":150},{"id":"c","t":"Meno estranei, più rifiuti","x":560,"y":50,"k":"lit"},{"id":"d","t":"Meno rifiuti, più estranei","x":560,"y":150,"k":"lit"}],"edges":[{"f":"a","t":"c"},{"f":"b","t":"d"}]}
+**Il problema di fondo**: una password rubata si cambia, un'impronta no.
+Nel GDPR i dati biometrici usati per identificare una persona sono una **categoria particolare** (art. 9): servono base giuridica, necessità e proporzionalità. La domanda è sempre: esiste un modo meno invasivo?
+## persone | Giorno 10, slide 62-75 | Il varco umano
+!t Tailgating | piggybacking :: passare un varco seguendo chi è autorizzato. Con *piggybacking* si indica di solito il caso in cui la persona davanti è d'accordo, per esempio tiene la porta.
+!t Mantrap | bussola :: due porte in fila, di cui se ne apre una alla volta. Serve a far passare una persona per volta, mai a intrappolarla.
+!t Anti-passback :: regola per cui lo stesso badge non può entrare due volte senza essere uscito.
+Visitatori ed esterni: autorizzazione prima, badge riconoscibile e a scadenza, accompagnamento, uscita registrata. Si raccolgono **solo i dati necessari**.
+Un tecnico che viene una volta al mese non deve avere un badge permanente. E il personale delle pulizie può avere più accesso fisico di un amministratore di sistema: il minimo privilegio vale anche per le chiavi di metallo.
+**Registri fisici e informatici insieme**: login VPN dall'estero mentre il badge dice che la persona è in sede. Non prova una colpa, apre una verifica.
+!x Tre situazioni (slide 79-86)
+1. Badge smarrito alle 10:05; alle 10:17 qualcuno lo prova sulla sala server.
+2. Un tecnico arriva 40 minuti prima e chiede di entrare "solo cinque minuti".
+3. Un visitatore segue un dipendente oltre il varco.
+!s
+1. Disabilitare subito. Controllare porta, ora, video. Verificare dov'è il titolare **senza darlo per colpevole**. Nuovo badge.
+2. No: aspetta in zona controllata finché arriva chi lo accompagna.
+3. Il badge da visitatore non autorizza quella zona: è una violazione anche se si sa chi è. Rivedere percorso, porta e formazione.
+!!
+## telecamere | Giorno 11, slide 5-21 | Le telecamere
+!t CCTV | videosorveglianza :: impianto di telecamere. Quelle moderne sono dispositivi di rete con firmware e password.
+!t PoE :: Power over Ethernet, alimentazione di un apparecchio attraverso il cavo di rete.
+**Una telecamera è un computer**: password predefinite da cambiare, firmware da aggiornare, rete separata, nessun accesso libero a Internet. E se lo switch che la alimenta si spegne, si spengono tutte.
+"Vedo una persona" non vuol dire "so chi è": dipende da luce, angolo, risoluzione.
+| Convinzione | Realtà |
+| le immagini si tengono 30 giorni | **il tempo va motivato**; per il Garante spesso bastano pochi giorni |
+| se l'impianto è mio decido io | se riprende lavoratori vale l'art. 4 della legge 300/1970 |
+| basta un cartello | va messo **prima** dell'area ripresa, e si riprende solo il necessario |
+!t DPIA :: Data Protection Impact Assessment, valutazione dei rischi per le persone prima di un trattamento di dati a rischio elevato.
+## corrente | Giorno 11, slide 22-41 | La corrente
+!f Dalla strada al server
+Rete elettrica :: La fornitura.
+ATS :: Sceglie la sorgente: rete o generatore.
+UPS :: Batterie: tengono acceso nel frattempo.
+PDU :: Distribuisce nel rack.
+Alimentatore :: Dentro il server.
+!!
+!t ATS :: Automatic Transfer Switch, commutatore che passa da una sorgente elettrica all'altra.
+!t PDU | PSU :: PDU: la "ciabatta" professionale di un rack. PSU: l'alimentatore di un apparecchio.
+!t Gruppo elettrogeno | generatore :: motore a combustibile che produce corrente nei blackout lunghi.
+**L'UPS non crea energia: compra tempo.** Il generatore allunga l'autonomia, ma può non partire. Quanto deve durare la batteria? Lo decide la BIA (capitolo 18), non una regola fissa.
+!k N, N+1, 2N
+N :: Esattamente ciò che serve.
+N+1 :: Uno in più.
+2N :: Due sistemi completi e indipendenti.
+!!
+!t Ridondanza | N+1 | 2N :: avere più del minimo necessario, perché un guasto non fermi il servizio.
+!t Guasto di causa comune | common-mode failure :: due sistemi ridondanti che si fermano insieme per una causa condivisa.
+!x Trova il punto debole (slide 40)
+A. Due UPS e un solo ATS. B. Due alimentatori collegati alla **stessa** PDU. C. Due generatori con una batteria di avviamento in comune. D. Due linee nella stessa canalina.
+!s
+In tutti e quattro la ridondanza è apparente: ATS, PDU, batteria e canalina sono ciascuno un unico punto di guasto. Si segue il percorso fisico, non la sigla.
+!!
+## aria | Giorno 11, slide 42-61 | Aria e acqua
+!t HVAC :: riscaldamento, ventilazione e condizionamento.
+!t ASHRAE :: associazione che pubblica le linee guida su temperatura e umidità delle sale server.
+| | Consigliato | Ammesso |
+| Significato | dove stare di solito | fin dove l'hardware funziona |
+| Classi A1-A4 | 18-27 °C | più ampio, dipende dalla classe |
+| Classe H1 (alta densità) | 18-22 °C | |
+La temperatura si misura **all'ingresso dell'aria nei server**, non sulla parete. E "umidità 40-60%" è una semplificazione: le linee guida usano anche il punto di rugiada.
+!t Punto di rugiada | dew point :: temperatura a cui l'umidità dell'aria diventa acqua.
+!t Corridoio caldo | corridoio freddo :: disposizione dei rack con i fronti rivolti tra loro (aria fredda) e i retri tra loro (aria calda), per non mescolarle.
+Aria secca: scariche elettrostatiche. Aria umida: condensa e corrosione. I sensori d'acqua vanno dove l'acqua arriverebbe davvero. E un allarme è più utile se guarda **la tendenza**, non solo una soglia.
+## fuoco | Giorno 11, slide 62-76 | Il fuoco
+Prima si rileva, più scelte ci sono.
+| Mezzo | Idea | Attenzione |
+| Aspirazione fumo (VESDA è una marca) | analizza l'aria di continuo | va tarato |
+| Agenti puliti (gas) | non lasciano residui | la stanza deve essere **a tenuta**; sicurezza di chi è dentro |
+| Sprinkler pre-action | l'acqua entra nei tubi solo dopo condizioni precise | esistono più configurazioni |
+!t Clean agent | agente pulito :: sostanza che spegne un incendio senza lasciare residui sugli apparati.
+La slide 69 aggiorna un esempio diffuso: il Novec 1230 non va più proposto come scelta standard, perché 3M ha lasciato la produzione di quelle sostanze a fine 2025.
+"L'acqua distrugge tutto" è un altro luogo comune: gli sprinkler proteggono persone ed edificio, e questo viene prima dell'hardware.
+## catena | Giorno 11, slide 77-95 | Quando i guasti si inseguono
+!t Guasto a cascata | cascading failure :: un guasto ne provoca un altro, che ne provoca un altro ancora.
+!f Il temporale di Meccanica Avanzata
+17:32 :: Cade la corrente. UPS ok. Un generatore parte, l'altro è **in manutenzione**.
+17:36 :: Un condizionatore non riparte. Da 24 a 30 gradi in 4 minuti.
+17:39 :: Un sensore segnala acqua. Condensa, perdita o errore?
+17:43 :: Se il generatore cede, restano 18 minuti di batteria.
+17:46 :: Preallarme fumo. Nessuna fiamma.
+!!
+!x La produzione chiede altri 20 minuti. Che cosa rispondi?
+!s
+- Le batterie danno **18 minuti** nel caso peggiore: 20 non sono garantiti, e la temperatura sale.
+- Prima le persone: nessuno entra tra acqua, corrente e possibile fumo senza procedura.
+- Separare fatti (temperatura, orari), ipotesi (fumo del generatore), cose ignote (origine dell'acqua).
+- Iniziare lo **spegnimento ordinato**: prima ciò che non serve, poi il resto secondo le dipendenze; rete e archivi per ultimi, perché servono agli altri per spegnersi bene. L'OT si decide con la produzione.
+!!
+!t Graceful shutdown | spegnimento ordinato :: arresto dei sistemi in un ordine che rispetta le dipendenze e non danneggia i dati.
+Molti incidenti fisici nascono **durante la manutenzione**: con un generatore fermo, il rischio è già cambiato e va dichiarato.
+!c
+- La sicurezza fisica protegge persone, locali e impianti in misura proporzionata al rischio; la vita delle persone viene prima.
+- Una barriera è utile se il ritardo che crea è maggiore del tempo di risposta.
+- Le zone vanno da pubblica (Z0) a massima sicurezza (Z4); i controlli crescono a ogni passaggio.
+- Nel PACS il lettore legge, il controller decide sul lato protetto; OSDP Secure Channel protegge il collegamento.
+- Una credenziale biometrica non si può cambiare ed è un dato particolare per il GDPR.
+- UPS: continuità immediata. Generatore: autonomia prolungata. N+1 e 2N non bastano se esiste una causa comune.
+- La conservazione dei video non ha una durata universale: va motivata.
+!!
+!q Perché una porta robusta può non bastare? || Perché conta il rapporto tra ritardo e risposta, e perché si può aggirare: controsoffitto, ingresso merci, locale tecnico.
+!q Autenticazione e autorizzazione in un PACS? || La prima verifica che la credenziale sia valida, la seconda che possa aprire quella porta in quel momento.
+!q Perché la decisione non deve stare nel lettore? || Perché è sul lato esposto: chi lo manomette potrebbe comandare la serratura. Controller e relè stanno sul lato protetto.
+!q Fail-safe o fail-secure? || Dipende dalla porta e dalle norme antincendio e di evacuazione. Fail-safe si apre senza corrente, fail-secure resta chiusa.
+!q Che rischi ha la biometria? || Non è infallibile (FAR e FRR), non si può cambiare se compromessa e tratta dati particolari secondo il GDPR.
+!q Differenza tra UPS e generatore? || L'UPS dà continuità immediata con le batterie per un tempo limitato; il generatore estende l'autonomia, ma richiede avvio, carburante e manutenzione.
+!q N+1 garantisce zero interruzioni? || No: componenti ridondanti possono condividere quadro, canalina, stanza o controllo e guastarsi insieme.

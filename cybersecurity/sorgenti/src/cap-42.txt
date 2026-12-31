@@ -1,0 +1,227 @@
+# Sistemi senza un capo: cooperativi e blockchain | Fonti: programma ufficiale (punti 1-4), repository BChainGenerator (F. Arcieri), Talamo (identità e deleghe)
+~ L'ultimo capitolo riunisce i quattro punti del programma ufficiale. Finora c'era quasi sempre qualcuno che comandava: un server, un Domain Controller, un SOC. **E se più organizzazioni devono lavorare insieme e nessuna comanda?** Bisogna controllare in un altro modo: prima osservando tutti, poi guardando le relazioni, infine tenendo un registro comune che nessuno può riscrivere da solo.
+## gerarchico | Programma, punti 1 e 2 | Gerarchico e cooperativo
+!o Tra i file disponibili **non ci sono slide** su social network analysis, database distribuiti e teoria della blockchain, che però sono nel programma. Le sezioni 3, 4, 5 e 6 sono scritte da conoscenze generali della materia per coprire quei punti. Sono da confrontare con gli appunti di lezione. Il laboratorio della sezione 7 viene invece dal repository del professore.
+!t Sistema gerarchico :: sistema in cui un'autorità riconosciuta da tutti decide chi può fare che cosa, e gli altri obbediscono. Il caso classico è un sito web con il suo server.
+In un **sistema gerarchico** si sa a chi chiedere. Il programma lo collega agli argomenti già studiati: server web, autenticazione, riservatezza, integrità, crittografia, TLS, PKI.
+In un **sistema informatico cooperativo** (SIC) più organizzazioni svolgono insieme un processo, e ognuna è padrona del proprio pezzo. Per un sussidio, per esempio, collaborano Comune, INPS e banca: nessuno dei tre può dare ordini agli altri due.
+| | Gerarchico | Cooperativo |
+| Chi decide | un'autorità | ciascuno per la sua parte |
+| Dove sono le regole | in un punto | in un accordo comune |
+| Chi vede tutto | il centro | **nessuno, se non lo si progetta** |
+| Domanda tipica | "è autorizzato?" | "l'intera sequenza è corretta?" |
+| Difese tipiche | login, permessi, TLS | monitoraggio, regole sul processo, registro comune |
+!t Sistema passivo :: sistema che si limita a rispondere a chi lo interroga e non controlla se la richiesta ha senso nel processo complessivo.
+!o Il programma nomina "assenza di gerarchia e sistemi passivi" senza definirli. La lettura data qui è la più coerente con i laboratori DCSSF: un database esegue la scrittura che riceve e non sa se è avvenuta nell'ordine giusto.
+!x Ogni pezzo funziona, l'insieme no
+Il Comune registra la domanda, l'INPS calcola, la banca paga. Un giorno la banca riceve un ordine di pagamento valido e firmato, ma il Comune non ha mai ricevuto la domanda. Chi se ne accorge?
+!s
+**Nessuno dei tre, da solo.** La banca ha visto un ordine valido; il Comune non ha visto nulla di strano, perché non ha visto nulla. L'errore sta nella **relazione tra gli eventi**. Serve qualcuno che li osservi insieme, oppure un registro condiviso che la banca possa consultare prima di pagare.
+!!
+## osservare | Programma, punto 2; laboratori DCSSF | Osservare, e con quali regole
+Se nessuno comanda, il primo passo è **vedere**. Il programma indica tre luoghi:
+!k Tre posti dove guardare
+Rete :: Chi parla con chi, quando, quanto. Capitolo 11.
+Database :: Chi ha letto o cambiato quale dato. Un valore cambiato **senza** passare dall'applicazione è sospetto.
+File system :: Quali file sono cambiati. Si confronta l'hash di oggi con quello di ieri.
+!!
+!t File Integrity Monitoring | FIM :: controllo che calcola l'hash dei file importanti e avvisa se cambia.
+Poi servono regole per giudicare ciò che si vede. Sono di due tipi.
+| | Predefinite | Apprese |
+| Da dove vengono | le scrive una persona | le ricava un programma dai dati passati |
+| Esempio | "non si paga senza convalida" | "questo ufficio paga di solito tra le 9 e le 17" |
+| Punto forte | si spiegano, danno sempre la stessa risposta | trovano ciò che nessuno aveva previsto |
+| Punto debole | non vedono ciò che non è scritto | falsi allarmi, e se i dati passati contengono un attacco lo imparano come normale |
+| Capitoli | 15 e 25 | 20 |
+Di solito si usano **insieme**: le predefinite per bloccare ciò che è sicuramente vietato, le apprese per segnalare a una persona ciò che è insolito.
+!x Quale regola serve?
+1. Un pagamento approvato due volte. 2. Un account che di colpo scarica mille volte più del solito. 3. Un ordine approvato dalla stessa persona che l'ha creato.
+!s
+1. **Predefinita**: "un pagamento si approva una volta sola". 2. **Appresa**: serve sapere che cosa è "il solito" per quell'account. 3. **Predefinita**: è la separazione dei compiti, e vale sempre.
+!!
+## reti | Programma, punto 3 | Social network analysis: guardare le relazioni
+!t Social network analysis | SNA | analisi delle reti sociali :: studio di un gruppo a partire dai legami tra i suoi membri, disegnati come un grafo. Il nome non riguarda i social network come Instagram: vale per persone, computer o conti bancari.
+**Perché serve in sicurezza.** Un singolo bonifico può essere normale. Dieci conti che si passano gli stessi soldi in cerchio non lo sono. L'anomalia non sta in un nodo: sta nella **forma** dei legami.
+!G {"w":960,"h":360,"cap":"Due gruppi uniti da un solo legame: Carla e Dario sono il ponte.","nodes":[{"id":"a","t":"Anna","x":90,"y":70},{"id":"b","t":"Bruno","x":90,"y":290},{"id":"c","t":"Carla","x":330,"y":180,"k":"cls"},{"id":"d","t":"Dario","x":630,"y":180,"k":"cls"},{"id":"e","t":"Elena","x":870,"y":70},{"id":"f","t":"Franco","x":870,"y":290}],"edges":[{"f":"a","t":"b"},{"f":"a","t":"c"},{"f":"b","t":"c"},{"f":"c","t":"d","l":"ponte"},{"f":"d","t":"e"},{"f":"d","t":"f"},{"f":"e","t":"f"}]}
+In questo disegno i legami valgono nei due sensi: le frecce indicano solo il collegamento.
+!t Grado | degree centrality :: quanti legami diretti ha un nodo.
+!t Betweenness | centralità di intermediazione :: quante volte un nodo si trova sul cammino più breve tra altri due. Alta betweenness vuol dire "se lo togli, gli altri faticano a comunicare".
+!t Closeness | centralità di vicinanza :: quanto un nodo è vicino a tutti gli altri. Si calcola dividendo il numero degli altri nodi per la somma delle distanze.
+!t Comunità | cluster :: gruppo di nodi con molti legami tra loro e pochi verso l'esterno.
+| Misura | Anna | Carla | Domanda a cui risponde |
+| Grado | 2 | 3 | Con quanti parla? |
+| Betweenness | 0 coppie | 6 coppie | Quanti dipendono da lui per comunicare? |
+| Closeness | 5/10 = 0,50 | 5/7 = 0,71 | In quanti passi raggiunge tutti? |
+!n Il conto, passo per passo
+**Betweenness di Carla.** Prendo le coppie che, per parlarsi, passano da lei. Anna e Bruno stanno da una parte; Dario, Elena e Franco dall'altra. Sono 2 × 3 = **6 coppie**.
+**Closeness di Carla.** Distanze: Anna 1, Bruno 1, Dario 1, Elena 2, Franco 2. Somma 7. Gli altri nodi sono 5, quindi 5/7.
+**Closeness di Anna.** Distanze: Bruno 1, Carla 1, Dario 2, Elena 3, Franco 3. Somma 10, quindi 5/10.
+!!
+!tabs Che cosa si cerca, in pratica
+=== Account rubato
+Un account che parlava con cinque colleghi scrive a trecento persone. Il suo **grado** esplode.
+=== Movimento laterale
+Un PC dell'amministrazione comincia a collegarsi a server di produzione. Nasce un **ponte** tra due comunità che non si parlavano.
+=== Frode
+Molti conti nuovi hanno lo stesso telefono e lo stesso indirizzo. Formano una **comunità** che non dovrebbe esistere.
+=== Botnet
+Centinaia di macchine parlano solo con lo stesso nodo. È una **stella**, e il centro è il server che le comanda.
+!!
+Il collegamento con il **machine learning**: queste misure diventano numeri da dare a un modello, che impara quali valori sono abituali e segnala quelli insoliti. Valgono tutti i limiti del capitolo 20.
+**Un nodo centrale non è un nodo colpevole.** Può essere il centralino, o un backup. La misura dice *dove guardare*, non *chi accusare*. E poiché si analizzano relazioni tra persone, servono finalità e limiti chiari sui dati personali.
+!x Togliere un nodo
+Il disegno rappresenta sei computer. Se ne può isolare **uno** per fermare un'infezione partita da Anna prima che arrivi al gruppo di Elena. Quale?
+!s
+**Carla** (o Dario, ma allora Dario stesso resta raggiungibile da Carla finché non è isolato). Isolando Carla, l'infezione resta tra Anna e Bruno. È lo stesso ragionamento della segmentazione nel capitolo 10: si taglia il ponte.
+!!
+## ledger | Programma, punto 4 | Database distribuito o ledger distribuito?
+!t Database distribuito :: database i cui dati stanno su più computer. I computer appartengono in genere **alla stessa organizzazione**, che si fida di loro.
+!t Ledger | registro | DLT | ledger distribuito :: registro in cui si aggiungono righe e non si cancellano quelle vecchie. È *distribuito* quando più organizzazioni ne tengono una copia e la aggiornano con regole comuni. DLT è la sigla di *Distributed Ledger Technology*.
+Sembrano la stessa cosa, perché entrambi hanno più copie. La differenza è una sola, e da lì discende tutto: **ci si fida di chi tiene le copie?**
+| | Database distribuito | Ledger distribuito |
+| Chi gestisce i nodi | un'organizzazione | più organizzazioni |
+| Che cosa si teme | che un nodo **si rompa** | che un nodo **menta** |
+| Si può modificare un dato? | sì, l'amministratore può | si aggiunge una nuova riga, la vecchia resta |
+| Velocità | alta | più bassa: bisogna mettersi d'accordo |
+| Serve quando | c'è fiducia e serve prestazione | manca un'autorità accettata da tutti |
+!t Consenso distribuito | consenso :: procedura con cui più nodi concordano su quali righe aggiungere e in quale ordine, anche se qualcuno è rotto o disonesto.
+!t Crash fault | guasto bizantino | BFT | Raft :: un *crash fault* è un nodo che si ferma. Un *guasto bizantino* è un nodo che si comporta in modo arbitrario, anche mentendo. *Raft* tollera solo i primi; un algoritmo *BFT* tollera anche i secondi.
+!n Quanti nodi servono?
+Contro nodi che **si fermano** basta la maggioranza: con 5 nodi se ne possono perdere 2, perché ne restano 3.
+Contro nodi che **mentono** ne servono di più: per tollerarne *f* bastano 3*f* + 1 nodi, e non meno. Per un bugiardo servono 4 nodi, per due ne servono 7.
+!!
+!t Piena informazione :: situazione in cui tutti i partecipanti possono verificare gli stessi fatti sulla stessa registrazione.
+!o "Piena informazione" è il titolo del quarto punto del programma, ma il materiale non ne dà una definizione. Quella qui sopra è un'interpretazione. Non vuol dire che ogni dato debba essere pubblico: si può condividere la prova che un documento esiste (il suo hash) senza mostrare il documento.
+## intermediari | Programma, punto 4 | Togliere l'intermediario
+!t Intermediario | terza parte fidata :: soggetto a cui due parti si affidano perché non si fidano l'una dell'altra. Una banca, un notaio, una camera di compensazione.
+Un intermediario offre tre cose: **tiene il registro**, **controlla** che l'operazione sia ammessa, **risponde** se qualcosa va male. In cambio costa, vede tutto e, se si ferma, ferma tutti.
+Un ledger distribuito può sostituire bene la prima cosa e in parte la seconda. **La terza no**: un registro non risarcisce nessuno e non va in tribunale.
+!t Double spending | doppia spesa :: spendere due volte la stessa moneta digitale. È il problema che un registro comune deve impedire, perché un file si può copiare.
+!x Il titolo di studio falso (dalle dispense di Talamo)
+Un titolo di studio falso è stato registrato su una blockchain. La registrazione ne risolve la falsità?
+!s
+**No.** La blockchain rende verificabile *che cosa è stato registrato, quando e con quale firma*, e che nessuno lo ha cambiato dopo. Non sa se il contenuto era vero. Resta da verificare che chi lo ha registrato avesse il potere di farlo. In breve: **garantisce l'integrità della registrazione, non la verità del fatto**.
+!!
+!t Oracolo | oracle :: componente che porta nella blockchain un'informazione dal mondo esterno, per esempio una temperatura. Se l'oracolo sbaglia, la blockchain conserva fedelmente un errore.
+!x Serve davvero una blockchain?
+1. Un'azienda vuole il registro delle proprie presenze. 2. Dieci aziende concorrenti di una filiera devono tracciare lotti di cibo e nessuna accetta che il registro sia di un'altra.
+!s
+1. **No.** C'è un solo proprietario: basta un database con log protetti. 2. **Può servire**: più organizzazioni, nessuna autorità comune, interesse di tutte a non essere ingannate. Resta il problema dell'oracolo: qualcuno deve inserire dati veri.
+!!
+## blocchi | Programma, punto 4 | Come è fatta una blockchain
+!t Blockchain :: ledger in cui le righe sono raccolte in blocchi, e ogni blocco contiene l'hash di quello precedente. Cambiare un blocco vecchio rende evidente l'alterazione in tutti quelli dopo.
+Servono solo due strumenti già visti nel capitolo 4: **hash** e **firma digitale**. La firma dice chi ha fatto la transazione; gli hash legano i blocchi tra loro.
+!G {"w":980,"h":170,"cap":"Ogni blocco conserva l'hash del precedente.","nodes":[{"id":"a","t":"Blocco 1","x":110,"y":80},{"id":"b","t":"Blocco 2","x":490,"y":80},{"id":"c","t":"Blocco 3","x":870,"y":80}],"edges":[{"f":"b","t":"a","l":"prec = 8c3b35ba"},{"f":"c","t":"b","l":"prec = d7e80db3"}]}
+| Blocco | Hash precedente | Contenuto | Hash del blocco |
+| 1 | 0000 | Rossi vende a Bianchi | `8c3b35ba` |
+| 2 | `8c3b35ba` | Bianchi vende a Verdi | `d7e80db3` |
+| 3 | `d7e80db3` | Verdi vende a Neri | `e965355f` |
+!o I valori sono veri: sono le prime 8 cifre dello SHA-256 della stringa `numero|precedente|contenuto`, per esempio `1|0000|Rossi vende a Bianchi`. Una blockchain vera usa l'hash intero.
+!x Un truffatore cambia il blocco 2
+Scrive "Bianchi vende a Gialli". Il nuovo hash del blocco 2 è `d8b00d38`. Che cosa si nota? E se ricalcola anche il blocco 3?
+!s
+Il blocco 3 dice ancora che il precedente è `d7e80db3`, ma ora è `d8b00d38`: **la catena non torna**. Se ricalcola anche il 3, la sua copia torna a essere coerente, ma è **diversa da quella di tutti gli altri**, che non l'accettano. Quindi gli hash da soli *rivelano* la modifica; sono le copie degli altri e il consenso a *impedirla*.
+!!
+!t Permissionless | permissioned | blockchain pubblica | blockchain autorizzata :: *permissionless*: chiunque può partecipare, senza dire chi è (Bitcoin, Ethereum). *Permissioned*: partecipano solo soggetti identificati e ammessi (Hyperledger Fabric).
+!t Proof of Work | Proof of Stake | PoW | PoS :: modi per scegliere chi aggiunge il blocco quando i partecipanti sono sconosciuti. PoW richiede molto calcolo (Bitcoin); PoS richiede di vincolare del denaro che si perde se si imbroglia (Ethereum dal 2022).
+**Perché serve pagare qualcosa?** Se bastasse un voto per computer, un attaccante creerebbe un milione di identità false. Calcolo e denaro non si possono inventare. In una rete *permissioned* questo problema non c'è: i partecipanti sono noti e si usano algoritmi più leggeri.
+!t Smart contract | chaincode :: programma registrato sulla blockchain ed eseguito dai nodi con le stesse regole per tutti. In Hyperledger Fabric si chiama *chaincode*. Nonostante il nome, non è per forza un contratto in senso legale.
+!k Quattro assoluti da non dire all'orale
+"È immutabile" :: Meglio: è molto difficile da alterare senza farsi notare. Se la maggioranza si accorda, può riscrivere.
+"È anonima" :: Le blockchain pubbliche sono pseudonime: gli indirizzi si vedono, e spesso si risale alle persone.
+"Garantisce la verità" :: Garantisce che la registrazione non è cambiata.
+"Elimina la fiducia" :: La sposta: sul codice, sulle chiavi, su chi governa la rete.
+!!
+**Dati personali.** Il GDPR prevede in certi casi la cancellazione, ma un ledger conserva la storia. La soluzione abituale è tenere i dati **fuori** dalla catena e registrare solo un riferimento o un hash. Attenzione: anche un hash può restare un dato personale, se si può ricollegare alla persona.
+## fabric | Repository BChainGenerator, README | Il laboratorio: Hyperledger Fabric
+!t Hyperledger Fabric :: piattaforma per blockchain *permissioned* tra organizzazioni. Il laboratorio usa la versione 2.5.15.
+Il repository del professore genera una rete completa da un file di configurazione. L'obiettivo dichiarato è **imparare a usare un servizio distribuito**, non conoscere ogni meccanismo interno di Fabric.
+!t Peer | orderer | canale :: *Peer*: nodo che conserva il ledger ed esegue il chaincode. *Orderer*: nodo che mette in ordine le transazioni e forma i blocchi. *Canale*: gruppo di partecipanti che condivide un ledger, separato dagli altri canali.
+!t Endorsement | endorsement policy :: approvazione firmata che un peer dà a una transazione dopo averla simulata. La *policy* dice quali organizzazioni devono approvare.
+!f Una scrittura, passo per passo
+Proposta :: Il client chiede: "aggiungi questo valore".
+Simulazione :: I peer eseguono il chaincode **senza ancora scrivere** e firmano il risultato.
+Raccolta :: Il client raccoglie le firme richieste dalla policy.
+Ordine :: L'orderer mette in fila le transazioni e forma un blocco. Non giudica il contenuto.
+Verifica :: Ogni peer controlla firme e che i dati letti non siano cambiati nel frattempo.
+Scrittura :: Il blocco entra nel ledger e il valore corrente si aggiorna.
+!!
+!o Il README indica i ruoli di peer, orderer e canale. I sei passi vengono dal funzionamento generale di Fabric e servono a capire perché i ruoli sono separati.
+!t World state :: l'ultimo valore di ogni chiave, conservato a parte per leggerlo in fretta. La catena dei blocchi conserva invece tutta la storia.
+!tabs Gli strumenti del laboratorio
+=== La rete
+```
+"num-of-orgs": 2,
+"num-of-orderers": 1,
+"num-of-peers-per-org": 1,
+"channelid": "kvdevel",
+"chaincode": "fabcar"
+```
+È un estratto di `generatore.json`: due organizzazioni, un peer ciascuna, un solo orderer.
+=== I comandi
+```
+./create_network.sh
+./generate-channel-artifacts.sh
+for i in host*up.sh; do ./$i; done
+./join-channel.sh
+./deploy-chaincode.sh
+```
+Prima si generano i file con l'immagine Docker del corso, come indicato nel README. Poi, in ordine: si prepara la rete, si creano i file del canale, si avviano i nodi, i peer entrano nel canale, si installa il chaincode.
+=== Scrivere
+```
+curl --location 'http://localhost:32456/api' \
+  --header 'Content-Type: application/json' \
+  --data '{"cmd":"AddKV","class":"AUTO",
+           "key":["fiat","lancia"],"value":"fedra"}'
+```
+`class` è come un cassetto, `key` è l'etichetta in più parti, `value` è il contenuto. Il server applica anche i controlli JWT configurati.
+!!
+!t Chiave composta :: chiave fatta di più pezzi in ordine, per esempio `fiat` e `lancia`. Permette di cercare tutto ciò che comincia con `fiat`.
+| Comando | Che cosa fa |
+| `AddKV` | aggiunge o aggiorna un valore |
+| `GetKV` | legge il valore **corrente** |
+| `DelKV` | cancella il valore corrente |
+| `GetKeys`, `GetNumKeys` | elenca o conta le chiavi che iniziano in un certo modo |
+| `GetKeyHistory` | mostra **tutta la storia** della chiave, dalla più recente |
+| `GetClasses` | elenca le classi |
+!x La storia di una chiave (esercizio del README)
+Sulla stessa chiave si fanno: `AddKV` con cilindrata 2300, `AddKV` con 2400, `DelKV`, `AddKV` con un'auto nuova da 1600. Che cosa restituiscono `GetKV` e `GetKeyHistory`?
+!s
+`GetKV` restituisce **solo** l'auto nuova. `GetKeyHistory` restituisce **quattro** eventi, dal più recente: inserimento (1600), cancellazione (`isDelete: true`, dati vuoti), aggiornamento (2400), primo inserimento (2300). Ognuno ha il suo identificativo di transazione e l'orario. **"Cancellare" ha aggiunto una riga, non ne ha tolta una.**
+!!
+!x Che cosa manca per la produzione?
+La rete ha un solo orderer, il server ascolta su `0.0.0.0` e tutto gira su un computer.
+!s
+Un solo **orderer** è un punto unico di guasto: se si ferma, non si aggiungono blocchi. `0.0.0.0` accetta collegamenti da tutte le interfacce di rete: va limitato. Se tutto sta su un computer, chi lo controlla controlla tutte le copie, quindi **l'indipendenza tra organizzazioni è solo simulata**. È un laboratorio, e il README lo dice chiaramente.
+!!
+!n Se il laboratorio non parte
+Il README distingue due casi. Se fallisce la **prima** configurazione, si arresta tutto, si esegue `./clean-all.sh` e si ricomincia. Se invece la rete **funzionava** e il PC è stato riavviato, `clean-all.sh` **non** va usato: cancellerebbe la rete. Si riavviano i nodi e si ripete `./join-channel.sh`.
+!!
+## chiusura | Tutto il programma | Il filo completo
+!f Dai server ai registri comuni
+Gerarchico :: Un server decide. Servono autenticazione, TLS, PKI.
+Cooperativo :: Nessuno decide per tutti. Bisogna osservare.
+Regole :: Predefinite per il vietato, apprese per l'insolito.
+Relazioni :: L'anomalia può stare nei legami.
+Registro :: Una storia comune che nessuno riscrive da solo.
+!!
+!c
+- Sistema gerarchico: un'autorità decide. Sistema cooperativo: più organizzazioni, ognuna responsabile della propria parte.
+- In un sistema cooperativo ogni evento può essere valido e la sequenza sbagliata.
+- Si osservano rete, database e file system. Le regole sono predefinite (scritte da persone) o apprese (ricavate dai dati).
+- La social network analysis studia i legami: grado, betweenness, closeness, comunità. Un nodo centrale non è un nodo colpevole.
+- Database distribuito: si teme che un nodo si rompa. Ledger distribuito: si teme che un nodo menta.
+- Una blockchain è un ledger in blocchi, ciascuno con l'hash del precedente. Gli hash rivelano la modifica, le copie e il consenso la impediscono.
+- La blockchain garantisce l'integrità della registrazione, non la verità del fatto.
+- In Fabric i peer eseguono e conservano, l'orderer ordina, il canale delimita chi condivide il ledger.
+- Cancellare una chiave in Fabric aggiunge un evento: la storia resta.
+!!
+!q Che cos'è un sistema informatico cooperativo? || Un insieme di sistemi di organizzazioni diverse che svolgono un processo comune senza un'autorità unica. La sicurezza riguarda anche la correttezza della sequenza tra i servizi, non solo la singola richiesta.
+!q In che cosa differisce da un sistema gerarchico? || Nel gerarchico un'autorità autentica e autorizza; nel cooperativo ciascuno controlla la propria parte, quindi servono osservazione comune, regole sul processo e registri condivisi.
+!q Regole predefinite e regole apprese: vantaggi e limiti? || Le prime sono spiegabili e prevedibili ma vedono solo ciò che è scritto; le seconde trovano l'insolito ma producono falsi positivi e dipendono dai dati di addestramento.
+!q A che cosa serve la social network analysis nella sicurezza? || A trovare anomalie nelle relazioni: account che cambiano comportamento, ponti tra gruppi, frodi coordinate. Si usano grado, betweenness, closeness e comunità.
+!q Database distribuito e ledger distribuito: qual è la differenza? || Nel primo i nodi appartengono a chi si fida di loro e si gestiscono i guasti; nel secondo sono di organizzazioni diverse e bisogna concordare la storia anche se qualcuno mente.
+!q Perché modificare un blocco vecchio si nota? || Cambia il suo hash, che non coincide più con quello scritto nel blocco seguente. Per nasconderlo bisognerebbe ricalcolare tutti i successivi e convincere gli altri nodi.
+!q La blockchain elimina gli intermediari? || Può sostituire chi tiene il registro e una parte dei controlli, ma non chi risponde legalmente o verifica che il dato inserito sia vero.
+!q Che ruolo hanno peer, orderer e canale in Hyperledger Fabric? || I peer conservano il ledger ed eseguono il chaincode; gli orderer ordinano le transazioni in blocchi; il canale delimita il gruppo che condivide un ledger.
+!q Permissioned e permissionless: differenza? || Nella prima i partecipanti sono identificati e ammessi, e bastano algoritmi leggeri; nella seconda chiunque partecipa e serve un costo, come calcolo o denaro vincolato, contro le identità false.

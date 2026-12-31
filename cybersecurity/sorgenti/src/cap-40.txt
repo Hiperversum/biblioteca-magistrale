@@ -1,0 +1,137 @@
+# Il telefono in tasca | Fonti: Arcieri, Giorni 27, 28 e 29
+~ Un server sta chiuso in un rack. Un telefono sta in tasca, cambia rete dieci volte al giorno, contiene la posta aziendale e le foto dei figli. Il capitolo segue questa tensione: **come proteggere i dati dell'azienda su un oggetto che spesso è della persona?** Si parte dai rischi, si decide quanto controllo è giusto avere, si passa dal telefono alla singola app, e si finisce con il caso peggiore: il telefono perso.
+## rischi | Giorno 27, slide 4-43 | I rischi veri e quelli immaginari
+Spesso la cosa più preziosa sul telefono non è un file: sono le **sessioni aperte** verso posta e cloud.
+!k Cinque frasi da correggere
+"Android è insicuro" :: Dipende da modello, supporto e patch.
+"iPhone è invulnerabile" :: Esistono attacchi mirati anche senza clic.
+"Sul Wi-Fi pubblico si leggono le password" :: Non se il sito usa HTTPS e il certificato è valido.
+"La VPN è l'unica difesa" :: È una delle difese.
+"Un telefono infetto scavalca il firewall" :: Diventa un dispositivo ostile, con l'accesso che la rete gli concede.
+!!
+!t Security Patch Level :: data dell'ultimo aggiornamento di sicurezza di un telefono Android. Conta più del numero di versione.
+!t Sideloading | APK :: installare un'app da fuori dello store. APK è il formato delle app Android.
+!t Evil Twin | captive portal :: *Evil Twin* è un Wi-Fi falso con lo stesso nome di uno vero. *Captive portal* è la pagina di accesso di molti Wi-Fi pubblici.
+!t Spyware | stalkerware | zero-click :: software che spia un dispositivo. *Zero-click* è un attacco che non richiede alcuna azione della vittima.
+!x Il Wi-Fi dell'hotel (slide 108-109)
+Il Wi-Fi ha il nome giusto. La pagina di accesso chiede di installare un "certificato di sicurezza". Che cosa fai?
+!s
+**Non lo installi.** Quel certificato permetterebbe a chi gestisce la rete di fingersi qualunque sito, e quindi di leggere anche HTTPS. Si usa la rete cellulare e si segnala. Senza quel certificato, il traffico verso siti HTTPS resta cifrato.
+!!
+!x Android 17, tutto a posto? (slide 112)
+La regola chiede "Android 17 o superiore". Un telefono con Android 17 ha patch di quattro mesi fa e risulta conforme.
+!s
+La regola misura la cosa sbagliata: serve anche la **data delle patch** e un modello ancora supportato, con un breve periodo per aggiornare.
+!!
+## modelli | Giorno 27, slide 44-60 | Di chi è il telefono?
+!t BYOD | COPE | COBO | kiosk :: *BYOD*: telefono personale usato anche per lavoro. *COPE*: aziendale, con uso personale ammesso. *COBO*: aziendale, solo lavoro. *Kiosk*: dedicato a un solo compito.
+| Modello | Di chi è | Controllo | Cancellare tutto? |
+| BYOD | della persona | solo sui dati di lavoro | **no** |
+| COPE | dell'azienda | ampio, dichiarato | con cautela |
+| Solo lavoro | dell'azienda | esteso | sì |
+| Kiosk | dell'azienda | totale sul compito | sì |
+**Possedere il telefono non dà il diritto di guardare tutto.**
+!t Work Profile | User Enrollment :: *Work Profile* è lo spazio di lavoro separato di Android. *User Enrollment* è la modalità Apple per telefoni personali. Raggiungono uno scopo simile in modi diversi.
+!t Supervisione | supervised | Lockdown Mode :: *supervisione*: stato dei dispositivi Apple aziendali che permette più controlli. *Lockdown Mode*: protezione estrema per persone ad alto rischio.
+!x Tre richieste (slide 110-111)
+1. "Un dipendente se ne va: cancelliamo il suo telefono personale." 2. "I telefoni sono nostri: tracciamo il GPS sempre." 3. Che cosa proponi per ciascuna?
+!s
+1. No: si tolgono **solo i dati di lavoro**. È possibile se si è usato dall'inizio uno spazio separato.
+2. Possibile non vuol dire lecito: servono scopo, proporzione, informazione ai lavoratori e rispetto dell'articolo 4 dello Statuto. La posizione si usa per un telefono **perso**.
+3. Regole scritte prima, non dopo.
+!!
+## gestione | Giorno 27, slide 61-102 | Gestire molti telefoni
+L'MDM (UEM quando gestisce anche i PC) invia impostazioni, app e certificati, e può bloccare o cancellare.
+!f La vita di un telefono aziendale
+Acquisto :: Associato all'azienda.
+Primo avvio :: Si configura da solo.
+Uso :: Regole, app, certificati.
+Controllo :: È conforme?
+Uscita :: Si toglie, si cancella, **si libera l'associazione**.
+!!
+!t Automated Device Enrollment | Zero-touch :: iscrizione automatica al primo avvio, per Apple e per Android. Il vecchio nome Apple era DEP.
+!t Conformità | compliance del dispositivo :: verifica che un dispositivo rispetti le regole: aggiornato, cifrato, bloccato, non manomesso.
+!t Conditional Access | accesso condizionato :: regola che concede l'accesso solo se identità, dispositivo e contesto vanno bene.
+Se non è conforme **non si cancella subito**: si avvisa, si dà tempo, si blocca l'accesso. La cancellazione è l'ultimo passo.
+**La console UEM è un bene critico**: chi la prende può inviare app o cancellare migliaia di telefoni.
+## app | Giorno 28, slide 5-31 | Proteggere l'app, non il telefono
+!t MAM | Mobile Application Management | DLP :: *MAM*: gestione delle singole app e dei dati aziendali che contengono, anche senza gestire il telefono. *DLP*: controlli per evitare la fuga di dati.
+!G {"w":940,"h":340,"cap":"Con la MAM il dato di lavoro circola solo tra app gestite.","nodes":[{"id":"m","t":"Posta aziendale","x":130,"y":80,"k":"cls"},{"id":"w","t":"Word gestito","x":480,"y":80,"k":"cls"},{"id":"o","t":"Archivio aziendale","x":810,"y":80,"k":"cls"},{"id":"c","t":"Chat personale","x":290,"y":270,"k":"lit"},{"id":"d","t":"Cloud personale","x":680,"y":270,"k":"lit"}],"edges":[{"f":"m","t":"w","l":"permesso"},{"f":"w","t":"o","l":"permesso"},{"f":"m","t":"c","l":"bloccato"},{"f":"w","t":"d","l":"bloccato"}]}
+| | MDM | MAM |
+| Protegge | il telefono | app e dati di lavoro |
+| Serve iscrivere il telefono? | sì | **non sempre** |
+| Può configurare Wi-Fi e VPN? | sì | no |
+!x Incolla bloccato, ma... (slide 115)
+Non si può incollare in WhatsApp, però si può fotografare lo schermo. La protezione è fallita?
+!s
+No: ha chiuso la strada più comune e gli errori involontari. **Riduce** il rischio, non lo azzera. Per i dati più delicati servono altri controlli.
+!!
+## cifra | Giorno 28, slide 32-62 | Cifratura e telefoni manomessi
+Sui telefoni moderni **ogni file ha la sua protezione**, non c'è una sola chiave per tutto.
+!t Secure Enclave | TEE | StrongBox :: zone hardware separate che custodiscono le chiavi. Secure Enclave è di Apple; TEE è la zona protetta di molti chip Android; StrongBox è un chip dedicato, non sempre presente.
+!t FBE | Data Protection | File-Based Encryption :: cifratura per file: FBE su Android, Data Protection su Apple. Alcuni file si aprono solo a telefono sbloccato, altri dopo il primo sblocco.
+**Il codice di sblocco non è solo una porta**: serve a costruire le chiavi. Per questo Face ID non lo sostituisce del tutto.
+E se il telefono viene rubato **già sbloccato**, la cifratura non aiuta.
+!t Root | jailbreak | bootloader sbloccato :: modifiche che danno all'utente poteri non previsti, su Android (root) e su iPhone (jailbreak). Indeboliscono le garanzie del sistema.
+Il controllo del jailbreak non è infallibile: "non rilevato" **non vuol dire** "integro". È un indizio, da unire ad altri.
+!t MTD | Mobile Threat Defense | Play Integrity :: *MTD*: prodotti che cercano minacce sui telefoni. *Play Integrity*: servizio Google che dice a un'app se il dispositivo sembra integro.
+## rete | Giorno 29, slide 5-70 | Dal telefono alle risorse
+| | Che cosa passa | Privacy | Se si rompe |
+| VPN sempre attiva | **tutto** il traffico | bassa | può bloccare tutti |
+| VPN per app | solo le app di lavoro | buona | si fermano quelle app |
+| ZTNA | l'accesso a **una** applicazione | buona | si ferma quell'accesso |
+| Solo HTTPS | la sessione | buona | non raggiunge reti private |
+!t VPN per app | Always-On VPN :: *per app*: nel tunnel passano solo le app scelte. *Always-On*: il tunnel resta attivo per tutto il traffico e, se impostato, senza tunnel non passa niente.
+!x La VPN che blocca tutti (slide 110)
+Il server VPN si ferma e 40 telefoni restano senza rete. Che cosa mancava?
+!s
+Un secondo server, il controllo dello stato, una prova del guasto e una via di emergenza controllata. Una difesa che blocca tutti è anche un rischio di **disponibilità**.
+!!
+**Posta**: il punto non è "IMAP cattivo, Exchange buono", ma se si usa OAuth, che permette la MFA.
+!t E2EE | cifratura end-to-end :: solo chi parla ha le chiavi: nemmeno il fornitore può leggere. È diverso dalla cifratura *in transito*, dove il servizio può leggere.
+Non tutte le funzioni di un'app di riunioni sono E2EE: si controlla caso per caso.
+## perso | Giorno 28, slide 70-89 e Giorno 29, slide 91-133 | Il telefono è perso
+!k Tre modi di intervenire
+Blocco e Lost Mode :: Si blocca e si mostra un messaggio. I dati restano.
+Selective wipe :: Si cancellano **solo i dati di lavoro**.
+Full wipe :: Si cancella tutto. Quasi mai su un telefono personale.
+!!
+!t Selective wipe | full wipe | Lost Mode :: cancellazione dei soli dati aziendali; cancellazione completa; modalità "smarrito", che blocca il dispositivo.
+**Se il telefono è spento, nessun comando arriva.** Per questo si agisce *subito dal lato del server*.
+!f La risposta giusta
+Verifica :: Chi segnala? Quale telefono? Che dati?
+Identità :: Si revocano **sessioni, token, certificati**.
+Dispositivo :: Blocco o Lost Mode.
+Decidi :: Recuperabile? Dati non salvati altrove?
+Cancella :: Se il rischio supera il valore.
+Chiudi :: Si registra tutto.
+!!
+!x La commerciale in stazione (Giorno 29, slide 97-107)
+iPhone aziendale perso alle 16:35, con codice forte, spento da 12 minuti. Contiene **l'unica copia** di due contratti firmati. Cancelli subito?
+!s
+Non per forza. **Subito**: revocare sessioni e certificati, che non dipende dal telefono, e attivare Lost Mode. Poi una breve finestra per recuperarlo: il codice forte protegge. Se i dati sono molto sensibili o ci sono segni di accesso, si cancella, accettando di perdere i contratti. Si scrive chi ha deciso e perché. E si corregge la causa: la sincronizzazione.
+!!
+!x Tre dettagli che contano (Giorno 28, slide 123, 125, 127)
+1. Un dirigente teme uno spyware: si cancella subito? 2. La cancellazione selettiva è riuscita: il PDF salvato mesi fa nella memoria personale è sparito? 3. Il certificato VPN è revocato: la sessione sul cloud è chiusa?
+!s
+1. Meglio di no: si perderebbero le **prove**. Prima si blocca l'accesso dal server e si sente chi gestisce l'incidente.
+2. No: cancella solo ciò che è ancora gestito.
+3. No: sono due sistemi diversi. Vanno revocati entrambi.
+!!
+!t SIM swap | TOTP :: *SIM swap*: l'attaccante convince l'operatore a trasferirgli il numero, e riceve i tuoi SMS. *TOTP*: codice che cambia ogni 30 secondi, generato da un'app: resiste al SIM swap, **non** al phishing.
+!c
+- Il bene più prezioso su un telefono sono spesso le sessioni verso i servizi.
+- HTTPS valido protegge anche su Wi-Fi pubblico. Non si installano certificati proposti da una rete.
+- BYOD: si gestiscono solo i dati di lavoro. Possedere il telefono non autorizza a controllare tutto.
+- MDM gestisce il dispositivo, MAM le app e i dati, anche senza iscrivere il telefono.
+- Android usa cifratura per file, Apple Data Protection. Il codice entra nella costruzione delle chiavi.
+- Always-On protegge tutto il traffico, Per-App solo le app di lavoro, ZTNA dà accesso a una risorsa.
+- Telefono perso: prima si revocano sessioni e certificati dal server, poi si decide su blocco e cancellazione.
+!!
+!q Differenza tra MDM e MAM? || MDM gestisce il dispositivo; MAM le applicazioni e i dati aziendali al loro interno, anche su un telefono personale non iscritto.
+!q Che cosa cambia tra BYOD e COPE? || Nel BYOD il telefono è della persona e si gestisce solo la parte di lavoro; nel COPE è aziendale con uso personale ammesso e controlli più ampi, ma dichiarati e proporzionati.
+!q Il Wi-Fi pubblico rende leggibili le password? || No, se TLS è valido. Restano rischi di phishing, di metadati visibili e di certificati falsi accettati dall'utente.
+!q Always-On, Per-App VPN e ZTNA: differenze? || La prima incanala tutto il traffico, la seconda solo le app scelte, la terza concede accesso a singole risorse in base a identità e stato.
+!q Telefono perso: che cosa si fa per prima cosa? || Si revocano sessioni, token e certificati dal server, perché il telefono potrebbe essere spento. Poi blocco e decisione sulla cancellazione.
+!q Selective wipe e full wipe? || Il primo elimina solo i dati di lavoro gestiti, il secondo riporta il telefono alle condizioni iniziali.
+!q TOTP protegge dal phishing? || No: resiste al SIM swap, ma il codice può essere inserito in un sito falso. Resistono FIDO2 e passkey.

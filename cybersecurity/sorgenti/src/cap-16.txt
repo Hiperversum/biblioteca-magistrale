@@ -1,0 +1,155 @@
+# IT, OT e i framework per governare la sicurezza | Fonti: Arcieri, Giorno 1
+~ Finora si sono viste difese singole. Ma chi decide quali servono, in che ordine, e come si dimostra che funzionano? A questo servono i framework. Si parte però da una differenza che cambia tutto: un conto è proteggere informazioni, un altro è proteggere una macchina che si muove. Il caso di Meccanica Avanzata tiene insieme le due cose.
+## it-ot | Giorno 1, slide 4-9 | IT e OT: dati contro mondo fisico
+**IT** gestisce informazioni: server, gestionali, posta, cloud. **OT** misura e comanda un processo fisico: sensori, PLC, valvole, motori.
+!t ERP :: Enterprise Resource Planning, il gestionale dell'azienda: ordini, magazzino, contabilità.
+!t CNC :: macchina utensile comandata da un computer, che taglia o lavora pezzi con precisione.
+!t SCADA :: Supervisory Control and Data Acquisition, sistema che sorveglia e comanda impianti anche distanti.
+!t DCS | RTU :: DCS: sistema di controllo distribuito di un grande impianto. RTU: apparato remoto che raccoglie misure e invia comandi.
+!t Sensore :: dispositivo che misura una grandezza fisica, come temperatura o pressione.
+!f Dal sensore al processo
+Sensore :: Misura 85 °C.
+PLC :: Applica la sua regola: sopra 80 °C, raffreddare.
+Rete OT :: Porta il comando.
+Attuatore :: Apre la valvola.
+Processo :: La temperatura scende.
+!!
+Se qualcuno **altera la misura**, il PLC decide male. Se qualcuno **blocca il comando**, la valvola non si apre. In nessuno dei due casi è stato rubato un dato, eppure il danno è reale.
+| Aspetto | IT, di solito | OT, di solito |
+| Si protegge | informazioni e servizi | processo fisico, più informazioni |
+| Dura | anni | spesso decenni |
+| Aggiornamenti | frequenti | da provare e pianificare |
+| Fermarsi | si può programmare | può costare molto o essere pericoloso |
+| Tempi di risposta | importanti | a volte decisivi |
+| Sicurezza fisica | indiretta | può venire prima di tutto |
+Sono tendenze, non leggi: un sito che vende giorno e notte tiene alla disponibilità quanto una fabbrica.
+## cia-ot | Giorno 1, slide 10-11 e 18 | La triade CIA nell'OT
+Riservatezza, integrità e disponibilità restano tutte, ma si aggiunge la **safety**: persone e ambiente. La triade **non ha un ordine fisso**: dipende dal processo.
+!x Tre scenari in fabbrica
+(A) Un concorrente legge volumi e ricette di produzione. (B) L'operatore vede 60 °C mentre il processo è a 95. (C) La rete tra PLC e HMI è satura e i comandi arrivano tardi. Quale proprietà è colpita e che cosa può succedere?
+!s
+(A) Riservatezza: perdita di vantaggio commerciale. (B) Integrità: l'operatore non interviene, con rischio fisico. (C) Disponibilità: il processo diventa instabile. Nessuno dei tre è "solo un problema di rete".
+!!
+!x IT, OT o confine?
+Classifica: server di posta, PLC, database clienti, sensore di pressione, HMI, firewall tra IT e OT, valvola motorizzata, ERP, Historian.
+!s
+**IT**: posta, database clienti, ERP. **OT**: PLC, sensore, HMI, valvola. **Confine**: firewall IT/OT e Historian, perché collegano i due mondi. Sono i più delicati da progettare. Per ognuno la domanda utile è: *qual è la conseguenza peggiore se viene compromesso?*
+!!
+## convergenza | Giorno 1, slide 14-17 | Perché i due mondi si sono uniti
+!t Convergenza IT/OT :: il collegamento sempre più stretto tra reti aziendali e reti di impianto.
+!t IIoT :: Industrial Internet of Things, sensori e macchine industriali collegati in rete.
+!t Air gap :: separazione fisica totale tra una rete e le altre.
+La direzione vuole sapere quanti pezzi si producono, il costruttore vuole assistere a distanza, il cloud analizza i dati per prevedere i guasti. Ogni vantaggio apre un percorso.
+!k "Ma la nostra rete è isolata"
+Chiavette :: Una USB o il portatile del tecnico attraversano l'isolamento a piedi.
+Accessi temporanei :: Un modem o una teleassistenza installati "solo per oggi".
+Fornitori :: Un componente può arrivare già compromesso.
+Necessità :: Prima o poi i dati devono uscire.
+!!
+La domanda giusta non è "la rete è isolata?" ma **"quali percorsi reali, anche temporanei, attraversano il confine?"**.
+!t Modbus | DNP3 | Profinet :: protocolli industriali nati quando la rete era considerata fidata. Nelle versioni classiche non hanno autenticazione né cifratura.
+!t OPC UA :: protocollo industriale moderno, che **può** usare certificati e cifratura. Disponibile non vuol dire attivato.
+Se il dispositivo non sa proteggersi, la segmentazione attorno diventa parte della sua sicurezza.
+## purdue | Giorno 1, slide 19-22 | Il modello Purdue: mettere ordine in fabbrica
+| Livello | Che cosa contiene | In Meccanica Avanzata |
+| 5 | Internet, cloud | |
+| 4 | gestione aziendale | ERP, dominio, uffici |
+| **3.5** | **iDMZ**, zona di scambio | jump host, copie dei dati |
+| 3 | operazioni di produzione | MES, Historian |
+| 2 | supervisione | HMI, postazioni tecniche |
+| 1 | controllo | PLC |
+| 0 | processo fisico | sensori, attuatori |
+La **iDMZ** "termina e riparte": nessuno passa direttamente dagli uffici al PLC; il dato si ferma a metà, viene controllato, e da lì riparte. Il "3.5" è una convenzione, non un livello originale.
+Il portatile del manutentore non ha un livello: deve entrare solo tramite un accesso controllato, temporaneo e registrato.
+## framework | Giorno 1, slide 23-25 | Che cos'è un framework
+!t Framework di cybersecurity :: modo strutturato di decidere che cosa proteggere, con quali responsabilità e come verificare. Non è un prodotto.
+"Compriamo un firewall migliore" è una soluzione tecnica. "Quale rischio riduce, chi lo gestisce, come verifichiamo che funzioni?" è una domanda da framework.
+Un framework serve a: dare un **linguaggio comune**, confrontare **dove siamo** e **dove vogliamo arrivare**, non comprare strumenti a caso.
+I tre principali sono **NIST CSF 2.0**, **ISO/IEC 27001** e **IEC 62443**. Rispondono a domande diverse.
+!t NIST CSF :: Cybersecurity Framework del NIST: descrive **risultati** da ottenere, organizzati in sei funzioni. Vale per qualsiasi organizzazione. Non è una certificazione.
+!f Le sei funzioni
+Govern :: Strategia, ruoli, regole, rischio dei fornitori. **La novità della versione 2.0.**
+Identify :: Che cosa abbiamo, quali rischi.
+Protect :: Accessi, dati, formazione, manutenzione.
+Detect :: Registri, anomalie, sorveglianza.
+Respond :: Analizzare, contenere, comunicare.
+Recover :: Ripristinare e migliorare.
+!!
+Sono attività continue, non capitoli in fila. Chi investe solo in *Protect* resta fragile: prima o poi qualcosa passa.
+!t Profile | Current Profile | Target Profile :: nel CSF, la descrizione di dove siamo (*Current*) e di dove vogliamo arrivare (*Target*). La differenza è il piano di lavoro.
+!t Tier :: nel CSF, quanto è rigorosa la gestione del rischio, da 1 a 4. Non è una pagella: non tutti devono arrivare a 4.
+## iso | Giorno 1, slide 30-33 | ISO/IEC 27001 e gli altri
+!t ISMS | SGSI :: Sistema di Gestione della Sicurezza delle Informazioni: ruoli, regole, valutazione del rischio, verifiche e miglioramento continuo.
+!t SoA | Statement of Applicability :: documento che elenca quali controlli si applicano, quali no e **perché**.
+!t Audit :: verifica organizzata e documentata che le regole siano rispettate.
+**ISO/IEC 27001** si può **certificare**. Non certifica che un prodotto è sicuro: certifica che esiste un **sistema** per gestire la sicurezza. L'allegato A ha **93 controlli** in quattro gruppi: organizzativi, persone, fisici, tecnologici. Non si applicano tutti: si scelgono in base al rischio, e la SoA spiega le scelte.
+| Domanda | ISO/IEC 27001 | NIST CSF 2.0 | IEC 62443 |
+| Di che cosa parla | sistema di gestione | risultati sul rischio cyber | impianti industriali |
+| Idea chiave | ISMS e trattamento del rischio | sei funzioni e profili | zone, condotti, livelli |
+| Certificazione | sì, dell'ISMS | no | dipende dalla parte |
+| Uso tipico | governo complessivo | priorità e comunicazione | architettura di fabbrica |
+!t CIS Controls :: 18 gruppi di azioni concrete e in ordine di priorità. Buon punto di partenza pratico.
+!t COBIT :: framework per il governo dell'informatica: collega obiettivi aziendali, responsabilità e misure.
+!t NIST SP 800-53 :: catalogo molto ampio e dettagliato di controlli di sicurezza e privacy.
+Non si sceglie "per fede": si combinano. ISO per il governo, CSF per organizzare e raccontare, 62443 per la fabbrica, CIS per le azioni.
+## iec62443 | Giorno 1, slide 34-39 | IEC 62443: zone, condotti e livelli
+!t IEC 62443 | ISA/IEC 62443 :: famiglia di standard per la sicurezza dei sistemi di automazione industriale (IACS): persone, processi, sistemi, componenti.
+!k Tre attori, una sola catena
+Proprietario dell'impianto :: Gestisce il rischio, definisce requisiti e accessi.
+Integratore :: Progetta e mette insieme il sistema.
+Fornitore :: Costruisce componenti con uno sviluppo sicuro.
+!!
+!t Conduit | condotto :: il percorso di comunicazione controllato tra due zone: chi, verso chi, con quale protocollo, in quale direzione.
+Prima si decidono le comunicazioni necessarie, poi la tecnologia. Una **zona non è una VLAN** (capitolo 10).
+!t Security Level | SL :: in IEC 62443, quanto deve resistere una zona, da 1 a 4, secondo capacità e risorse dell'attaccante.
+| Livello | Contro chi |
+| SL 1 | errori e violazioni casuali |
+| SL 2 | attacchi voluti, mezzi semplici |
+| SL 3 | attacchi mirati, competenze e risorse |
+| SL 4 | capacità avanzate e risorse estese |
+Per ogni livello si distinguono tre valori: **SL-T** quello richiesto (*Target*), **SL-C** quello che il prodotto può dare (*Capability*), **SL-A** quello ottenuto davvero (*Achieved*). Il livello più alto non è sempre il migliore: si parte dal rischio.
+!x Tre valori a confronto
+Una zona richiede SL-T 3. Il firewall comprato dichiara SL-C 3, ma è stato installato con la password predefinita. Che cosa sai di SL-A?
+!s
+Che probabilmente è **inferiore a 3**: la capacità del prodotto non è il risultato. Conta come è configurato e verificato l'insieme.
+!!
+## laboratorio | Giorno 1, slide 41-48 | Laboratorio: dalla rete piatta al progetto
+Situazione: 30 uffici, 12 PLC, 2 HMI, MES e Historian sulla stessa rete; teleassistenza sempre accesa; nessuna sorveglianza centrale.
+!f Da eccezione ad accesso controllato
+Richiesta :: Il manutentore apre una richiesta, qualcuno approva.
+Identità :: MFA, account personale.
+Ingresso :: VPN o ZTNA fino alla iDMZ.
+Salto :: Jump host.
+Durata :: Accesso a tempo.
+Audit :: Registro e registrazione della sessione.
+!!
+!t ZTNA :: Zero Trust Network Access, accesso remoto a una singola applicazione dopo verifica di identità e dispositivo, senza entrare nell'intera rete.
+**Ransomware alle 11:32 in ufficio acquisti: si spegne tutto?** No, non d'istinto. In fabbrica un arresto improvviso può essere pericoloso: si decide **insieme a chi conosce il processo**.
+!n Dieci errori da non portare a casa
+- OT vuol dire "computer vecchi"
+- con l'air gap siamo invulnerabili
+- una VLAN è già una zona sicura
+- un firewall rende sicuro un protocollo
+- la triade CIA ha un ordine fisso
+- IEC 62443 sostituisce ISO 27001
+- il NIST CSF è un prodotto
+- più controlli, più sicurezza
+- il livello più alto è sempre il migliore
+- "funziona" vuol dire "è sicuro"
+!!
+!c
+- L'IT gestisce informazioni; l'OT ha autorità su un processo fisico, quindi un attacco può danneggiare persone e ambiente.
+- La triade CIA vale anche nell'OT, ma si aggiunge la safety; l'ordine di importanza dipende dal processo.
+- Il modello Purdue ordina la fabbrica in livelli; la iDMZ evita comunicazioni dirette tra uffici e controllo.
+- Un framework è un modo strutturato di decidere e verificare, non un prodotto.
+- NIST CSF 2.0: Govern, Identify, Protect, Detect, Respond, Recover.
+- ISO/IEC 27001 certifica il sistema di gestione; la SoA motiva quali controlli si applicano.
+- IEC 62443 usa zone, condotti e livelli di sicurezza (Target, Capability, Achieved).
+!!
+!q Qual è la differenza tra IT e OT? || L'IT elabora informazioni; l'OT monitora e modifica un processo fisico. Nell'OT cambiano cicli di vita, vincoli di fermo, tempi e compare la safety come requisito che può essere primario.
+!q Perché l'air gap non basta? || Perché esistono percorsi reali che lo attraversano: supporti rimovibili, portatili di manutenzione, accessi temporanei, fornitori. Il confine va progettato e verificato.
+!q Quali sono le sei funzioni del NIST CSF 2.0? || Govern, Identify, Protect, Detect, Respond, Recover. Govern è la novità: strategia, ruoli, politiche e rischio della catena di fornitura.
+!q Che cosa certifica ISO/IEC 27001? || Il sistema di gestione della sicurezza delle informazioni, cioè il processo con cui l'organizzazione valuta e tratta il rischio, non la sicurezza di un prodotto. La SoA documenta i controlli applicabili e le esclusioni motivate.
+!q Che cosa sono zone e conduit? || La zona raggruppa asset con requisiti di sicurezza simili; il conduit è il percorso controllato di comunicazione tra zone, definito per sorgente, destinazione, protocollo, direzione e controlli.
+!q Come si combinano ISO 27001, NIST CSF e IEC 62443? || ISO 27001 dà il sistema di gestione complessivo, il CSF organizza e comunica i risultati sul rischio, IEC 62443 porta requisiti e architettura negli impianti. Sono complementari.
+!q A che cosa serve una iDMZ? || A mediare gli scambi tra rete aziendale e rete di controllo, evitando flussi diretti: jump host, repliche di dati, relay di aggiornamenti e registrazione.

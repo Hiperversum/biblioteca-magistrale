@@ -1,0 +1,174 @@
+# Le reti da zero | Fonti: Arcieri, Giorno 4 (slide 1-44) e dispensa "Struttura dei pacchetti IP"
+~ Per difendere una rete bisogna sapere che cosa ci viaggia dentro. Qui si segue un solo viaggio, dall'inizio alla fine: un PC apre un sito. Ogni tappa risponde a una domanda: dove sta il server? a chi consegno il messaggio adesso? la connessione è aperta? chi può leggere? Ogni tappa ha anche un modo di essere ingannata, ed è lì che nascono gli attacchi.
+## livelli | Giorno 4, slide 5-7 e 20 | Perché si parla di livelli
+Per spedire una lettera servono compiti diversi: scriverla, metterla in busta, scrivere l'indirizzo, trasportarla. Chi trasporta non legge la lettera. In rete è uguale: i compiti sono divisi in **livelli** e ognuno si occupa solo del suo.
+!t Livello | layer :: una delle funzioni in cui si divide la comunicazione in rete. In inglese *layer*, abbreviato L2, L3, L4, L7.
+!t OSI :: modello teorico a sette livelli, usato come mappa comune per parlare di rete.
+!t TCP/IP :: la famiglia di protocolli su cui funziona davvero Internet. Raggruppa i sette livelli OSI in quattro.
+| OSI | TCP/IP | A che cosa serve | Esempi |
+| 7 Applicazione, 6 Presentazione, 5 Sessione | Application | che cosa si dicono i programmi | HTTP, DNS, SMTP, SSH |
+| 4 Trasporto | Transport | a quale programma, con quale affidabilità | TCP, UDP |
+| 3 Rete | Internet | da una rete a un'altra | IP, ICMP |
+| 2 Collegamento dati | Link | consegna dentro la stessa rete | Ethernet, Wi-Fi, ARP |
+| 1 Fisico | Link | i bit sul cavo o nell'aria | rame, fibra, radio |
+È una mappa per ragionare, non una gabbia: i prodotti reali lavorano su più livelli insieme.
+!t Incapsulamento :: ogni livello prende il messaggio di quello sopra e gli aggiunge la propria intestazione, come una busta dentro un'altra.
+!t Intestazione | header :: i dati di servizio messi davanti a un messaggio: indirizzi, numeri, lunghezze.
+!f Una busta dentro l'altra
+Dati :: La richiesta del programma: "dammi la pagina".
+Segmento :: TCP aggiunge le **porte**: a quale programma.
+Pacchetto :: IP aggiunge gli **indirizzi IP**: a quale computer.
+Frame :: Ethernet aggiunge gli **indirizzi MAC**: a chi consegnare *adesso*.
+Segnale :: Bit sul cavo.
+!!
+!t Pacchetto :: l'unità di dati a livello IP.
+!t Frame :: l'unità di dati a livello Ethernet, sul singolo collegamento.
+La domanda da farsi davanti a ogni strumento di difesa è: **quale busta riesce ad aprire?** Un firewall semplice legge indirizzi e porte; un controllo applicativo legge la lettera.
+## indirizzi | Giorno 4, slide 8-14 e 19 | Tre indirizzi per tre scopi
+!t Indirizzo MAC | MAC address :: identifica una scheda di rete dentro la rete locale. Esempio: AA:AA:AA:AA:AA:AA. (MAC qui è *Media Access Control*, niente a che fare con il codice MAC della crittografia.)
+!t Indirizzo IP | IP address :: identifica un computer attraverso reti diverse. Esempio: 192.168.1.10.
+!t LAN | rete locale :: una rete in cui i dispositivi si raggiungono direttamente: casa, ufficio.
+!t Router | gateway | default gateway :: il dispositivo che collega reti diverse. Il *default gateway* è quello a cui si mandano i messaggi destinati fuori dalla propria rete.
+!t Switch :: il dispositivo che collega i computer dentro una LAN e consegna ogni frame alla porta giusta.
+| Indirizzo | Livello | Risponde a | Cambia lungo il viaggio? |
+| MAC | 2 | a chi lo consegno sul prossimo tratto? | sì, a ogni tappa |
+| IP | 3 | qual è la destinazione finale? | no (salvo NAT) |
+| Porta | 4 | a quale programma sul computer? | no (salvo NAT) |
+Un computer ha un solo indirizzo ma **65 536 porte**, da 0 a 65535: è come un palazzo con un indirizzo e molti interni. Sul server la porta indica il servizio: 443 è HTTPS, 53 DNS, 22 SSH. Il client ne usa una qualsiasi, scelta sul momento.
+!t Subnet | sottorete | subnet mask | CIDR :: un gruppo di indirizzi IP vicini. `/24` vuol dire che i primi 24 bit (tre numeri) indicano la rete: 192.168.1.0/24 comprende da 192.168.1.0 a 192.168.1.255.
+**Il ragionamento della lezione.** Un nodo della rete blu può parlare direttamente solo con i nodi blu. Per arrivare al nodo verde deve chiedere a un nodo blu collegato anche a un'altra rete di portare il messaggio più avanti, e così via. I nodi che collegano le reti hanno un'identità valida su entrambe: l'indirizzo IP.
+!G {"w":900,"h":220,"cap":"Ogni tratto è una consegna locale. L'indirizzo IP finale resta lo stesso, il MAC cambia a ogni tappa.","nodes":[{"id":"a","t":"PC","x":70,"y":110,"k":"cls"},{"id":"b","t":"Router casa","x":300,"y":110},{"id":"c","t":"Router Internet","x":560,"y":110},{"id":"d","t":"Server","x":810,"y":110,"k":"lit"}],"edges":[{"f":"a","t":"b","l":"MAC router"},{"f":"b","t":"c","l":"nuovo MAC"},{"f":"c","t":"d","l":"MAC server"}]}
+## arp | Giorno 4, slide 15-17, 22 e 34 | ARP: conosco l'IP, mi serve il MAC
+!t ARP :: Address Resolution Protocol, trova l'indirizzo MAC di chi ha un certo IP **nella rete locale**. Esiste solo per IPv4.
+!t Broadcast :: un messaggio inviato a tutti i dispositivi della rete locale. L'indirizzo è FF:FF:FF:FF:FF:FF.
+!f Domanda e risposta
+Domanda a tutti :: "Chi ha 192.168.1.20? Dillo a 192.168.1.10." Destinazione FF:FF:FF:FF:FF:FF.
+Risposta a uno solo :: "192.168.1.20 è al MAC BB:BB:BB:BB:BB:BB."
+Memoria :: Il PC si segna l'associazione nella **cache ARP** per qualche minuto.
+Invio :: Ora può scrivere il MAC giusto sul frame.
+!!
+!t Cache :: una copia temporanea tenuta a portata di mano per non rifare ogni volta la stessa richiesta.
+Se la destinazione è **fuori** dalla rete, ARP non cerca il MAC del server lontano: cerca quello del **router**, cioè della prossima tappa. Il PC capisce se è dentro o fuori confrontando gli indirizzi con la subnet.
+!o Nella slide 17 l'indirizzo 192.168.1.10 è scritto in esadecimale come C8 A8 01 0A. Il valore corretto è **C0** A8 01 0A, perché 192 in esadecimale è C0.
+## viaggio | Giorno 4, slide 18-30 | Il viaggio completo: aprire https://www.example.com
+Il PC è 192.168.1.10, il router 192.168.1.1, il server 93.184.216.34.
+!t DNS :: Domain Name System, traduce un nome come www.example.com nel suo indirizzo IP. Porta 53.
+!t Resolver | DNS resolver :: il server a cui il PC chiede le traduzioni.
+!t DHCP :: Dynamic Host Configuration Protocol, assegna in automatico a un dispositivo indirizzo IP, subnet, gateway e DNS quando entra in rete.
+!t NAT | PAT :: Network Address Translation: il router sostituisce gli indirizzi privati con il proprio indirizzo pubblico, e tiene una tabella per riportare indietro le risposte. PAT traduce anche le porte.
+!f Sette passi
+0 DHCP :: All'accensione il PC ha ricevuto IP, subnet, gateway e DNS.
+1 DNS :: "Che IP ha www.example.com?" Prima guarda nelle cache e nel file hosts, poi chiede al resolver. Risposta: 93.184.216.34.
+2 ARP :: L'IP è fuori dalla subnet, quindi serve il MAC del router: 11:11:11:11:11:11.
+3 TCP :: Apre la connessione verso la porta 443 con tre messaggi.
+4 NAT e routing :: Il router cambia 192.168.1.10:51000 in 151.20.30.40:62000 e se lo segna. Il pacchetto attraversa Internet.
+5 TLS :: Certificato e chiavi: il canale diventa cifrato (capitolo 4).
+6 HTTP :: "GET /" e risposta "200 OK" con la pagina, dentro il canale cifrato.
+7 Ritorno :: La risposta arriva a 151.20.30.40:62000; il router guarda la tabella e la consegna a 192.168.1.10:51000.
+!!
+**Da ricordare in una riga**: DNS trova l'IP, ARP trova il MAC locale, IP instrada, TCP connette, TLS cifra, HTTP scambia i contenuti.
+Chi ascolta sul cavo vede indirizzi e porte, non il contenuto HTTP.
+!x Quali indirizzi ci sono sul frame?
+Il PC manda il primo messaggio al server. Scrivi MAC sorgente, MAC destinazione, IP sorgente, IP destinazione, porta sorgente e destinazione, (a) nella rete di casa e (b) subito dopo il router.
+!s
+(a) MAC da AA:AA:AA:AA:AA:AA a **11:11:11:11:11:11** (il router, non il server); IP da 192.168.1.10 a 93.184.216.34; porte 51000 → 443. (b) I MAC sono quelli del nuovo tratto; IP sorgente diventa **151.20.30.40** e porta 62000 per il NAT; IP destinazione e porta 443 restano uguali.
+!!
+## tcp | Giorno 4, slide 23 e 39; Pacchetti IP, p. 11-14 e 22 | TCP e UDP
+!t TCP :: Transmission Control Protocol, trasporto **affidabile**: apre una connessione, numera i dati, chiede conferma, rispedisce ciò che si perde.
+!t UDP :: User Datagram Protocol, trasporto semplice: spedisce e non controlla. Veloce, senza connessione. Usato da DNS, voce, video.
+!t Three-way handshake | handshake TCP :: i tre messaggi che aprono una connessione TCP: SYN, SYN+ACK, ACK.
+!f I tre messaggi
+SYN :: Client: "Vorrei aprire. Il mio numero di partenza è 1000."
+SYN + ACK :: Server: "Va bene. Il mio è 5000; aspetto il tuo 1001."
+ACK :: Client: "Ricevuto, aspetto il tuo 5001." Connessione **stabilita**.
+!!
+I numeri servono a rimettere in ordine i dati e a sapere che cosa è arrivato: *Ack = 1001* vuol dire "ho tutto fino al 1000, mandami dal 1001".
+| Flag | Significato |
+| SYN | apro, sincronizziamo i numeri |
+| ACK | confermo |
+| FIN | ho finito, chiudo |
+| RST | interrompo di colpo |
+| PSH | consegna subito al programma |
+| URG | ci sono dati urgenti |
+!t Flag TCP | flag :: bit nell'intestazione TCP che indicano il tipo di messaggio.
+Una connessione passa per degli **stati**: LISTEN (il server aspetta), SYN-SENT, SYN-RECEIVED, ESTABLISHED (si parla), FIN-WAIT, CLOSE-WAIT, LAST-ACK, TIME-WAIT (chiusura), CLOSED. Questa idea di stato torna nel firewall del prossimo capitolo.
+## campi | Dispensa pacchetti, p. 6-21 | Dentro le intestazioni
+La dispensa elenca tutti i campi. Questi sono quelli che servono per capire attacchi e difese.
+!tabs Le intestazioni, campo per campo
+=== Ethernet
+- MAC destinazione (6 byte), MAC sorgente (6 byte)
+- Tipo (2 byte): `0x0800` IP, `0x0806` ARP
+- Dati: da 46 a 1500 byte; se sono pochi si riempie
+- Controllo errori (4 byte)
+=== IP
+- **Version**: 4. **IHL**: lunghezza dell'intestazione in gruppi di 32 bit, minimo 5 (20 byte)
+- **Total length**: lunghezza totale, massimo 65 535 byte
+- **Identification, Flags, Fragment offset**: servono a ricomporre un pacchetto spezzato
+- **TTL**: ogni router toglie 1; a zero il pacchetto viene scartato. Evita giri infiniti
+- **Protocol**: che cosa c'è dentro. 1 ICMP, 6 TCP, 17 UDP
+- **Checksum**: solo dell'intestazione
+- **Source e Destination address**: 32 bit ciascuno
+=== TCP
+- Porta sorgente e destinazione (16 bit ciascuna)
+- **Sequence number**: posizione del primo byte inviato
+- **Acknowledgment number**: prossimo byte atteso
+- **Flag**: URG, ACK, PSH, RST, SYN, FIN
+- **Window**: quanti byte posso ancora ricevere
+- Checksum, urgent pointer, opzioni
+=== UDP
+Solo quattro campi: porta sorgente, porta destinazione, lunghezza (minimo 8), checksum. Niente numeri, niente conferme.
+=== ICMP
+Messaggi di servizio. Tipo 8 richiesta di eco e tipo 0 risposta (il comando *ping*); tipo 3 destinazione non raggiungibile; tipo 11 tempo scaduto (TTL a zero).
+!!
+!t ICMP :: Internet Control Message Protocol, i messaggi di servizio e di errore di IP. Il *ping* usa ICMP.
+!t TTL :: Time To Live, contatore che limita quante tappe può fare un pacchetto. In altri contesti indica la durata di un dato in cache.
+Una conseguenza importante: l'indirizzo sorgente IP è **solo un campo che qualcuno ha scritto**. Niente nel protocollo prova che sia vero.
+## attacchi | Giorno 4, slide 9, 31-41 | Come si inganna ogni tappa
+!t Spoofing :: falsificare la propria identità tecnica: un indirizzo MAC, un IP, un mittente.
+!t Man-in-the-Middle | MitM :: attacco in cui qualcuno si mette in mezzo a una comunicazione per leggerla, modificarla o interromperla.
+!k Attacco e difesa
+Rogue DHCP :: Un server DHCP **non autorizzato** risponde prima di quello vero e dà un gateway o un DNS falsi. A volte è solo un router di casa collegato per errore. *Difesa*: **DHCP Snooping** sullo switch, che accetta risposte DHCP solo dalle porte dichiarate fidate.
+ARP spoofing :: ARP non ha autenticazione: chiunque può dire "il gateway sono io". Il traffico passa dall'attaccante. *Difesa*: **Dynamic ARP Inspection**, che confronta le risposte ARP con la tabella raccolta dal DHCP Snooping. TLS protegge il contenuto, non impedisce la deviazione.
+DNS avvelenato :: Una risposta DNS falsa manda sul server sbagliato. *Difesa*: resolver controllati, **DNSSEC**, registrazione.
+SYN flood :: Migliaia di SYN senza il terzo messaggio: il server tiene aperte connessioni a metà finché finisce la memoria. *Difesa*: **SYN cookies**, limiti, servizi anti-DDoS.
+IP spoofing :: Pacchetti con sorgente inventata. *Difesa*: filtrare ai confini i mittenti non plausibili (**BCP 38 e 84**), sia in entrata sia in uscita.
+!!
+!t DHCP Snooping :: funzione dello switch che divide le porte in fidate e non fidate e blocca le risposte DHCP dalle seconde. Costruisce una tabella IP, MAC, VLAN, porta.
+!t Dynamic ARP Inspection | DAI :: funzione dello switch che scarta i messaggi ARP non coerenti con la tabella fidata.
+!t SYN flood :: attacco che esaurisce la memoria delle connessioni aprendone tantissime senza completarle.
+!t DoS | Denial of Service :: attacco che rende un servizio non disponibile. DDoS quando le sorgenti sono molte.
+!t BCP 38 | uRPF :: BCP 38 è il **principio**: non far passare indirizzi sorgente che non possono venire da lì. uRPF è **uno dei modi** per applicarlo. Non sono sinonimi.
+!t Port Security :: limite ai MAC ammessi su una porta dello switch. Utile, ma un MAC si può copiare.
+In laboratorio il corso mostra l'ARP spoofing con lo strumento *bettercap*. Il punto da capire è il meccanismo; va provato solo su una rete propria e isolata: su reti altrui è un reato.
+!x Quale controllo per un rogue DHCP?
+(A) un Web Application Firewall, (B) DHCP Snooping sugli switch di accesso, (C) un backup immutabile, (D) un filtro antispam. Motiva.
+!s
+**B.** Il problema nasce nella rete locale, al livello 2, dove il computer si collega. Il firewall verso Internet non vede quel traffico. Regola del corso: una tecnologia serve solo se sappiamo quale rischio riduce e quale lascia.
+!!
+## dns | Giorno 4, slide 37-38 | Tre sigle del DNS che risolvono problemi diversi
+| Sigla | Che cosa fa | Che cosa non fa |
+| DNSSEC | **firma** i dati: la risposta è autentica e integra | non cifra: chi ascolta vede che cosa chiedi |
+| DoT (DNS over TLS) | **cifra** il percorso tra PC e resolver, porta 853 | non garantisce che il dato all'origine sia giusto |
+| DoH (DNS over HTTPS) | cifra dentro normale traffico HTTPS | può aggirare i controlli aziendali se non governato |
+!t DNSSEC :: firme digitali sui dati DNS: garantiscono autenticità e integrità, non riservatezza.
+!t DoH | DoT :: DNS trasportato in un canale cifrato (HTTPS o TLS).
+Integrità del dato e riservatezza del trasporto sono due obiettivi diversi.
+## ipv6 | Giorno 4, slide 42 | E IPv6?
+!t IPv6 :: la versione nuova di IP, con indirizzi da 128 bit. Non usa ARP ma NDP, *Neighbor Discovery Protocol*.
+Le stesse idee valgono con nomi diversi: i router si annunciano con *Router Advertisement* e un annuncio falso può deviare il traffico; la difesa si chiama **RA Guard**. Il rischio più comune è dimenticarsene: molti PC hanno IPv6 attivo anche dove "si usa solo IPv4", e ciò che non è governato diventa una strada non sorvegliata. Ignorare non è disattivare.
+!c
+- Ogni livello aggiunge la propria busta: porte (4), indirizzi IP (3), indirizzi MAC (2).
+- Il MAC serve alla consegna locale e cambia a ogni tappa; l'IP indica la destinazione finale.
+- DNS trova l'IP, ARP trova il MAC locale, IP instrada, TCP connette, TLS cifra, HTTP scambia i contenuti.
+- TCP si apre con SYN, SYN+ACK, ACK; UDP non apre connessioni e non dà conferme.
+- ARP e DHCP non hanno autenticazione: si difendono sugli switch con DHCP Snooping e Dynamic ARP Inspection.
+- DNSSEC garantisce integrità e autenticità; DoT e DoH danno riservatezza.
+- BCP 38 è il principio di filtrare le sorgenti non plausibili; uRPF è un meccanismo per farlo.
+!!
+!q Che cosa succede quando un PC apre un sito HTTPS? || DNS risolve il nome; il PC vede che l'IP è fuori subnet e con ARP trova il MAC del gateway; apre TCP sulla 443 con SYN, SYN/ACK, ACK; il router applica NAT e instrada; TLS autentica il server e crea le chiavi; HTTP viaggia cifrato; al ritorno il router usa la tabella NAT.
+!q Perché servono sia MAC sia IP? || Il MAC serve alla consegna sul singolo collegamento e cambia a ogni hop; l'IP individua la destinazione tra reti diverse e resta costante, salvo NAT.
+!q Come funziona l'ARP spoofing e come si previene? || ARP non è autenticato: un host annuncia che l'IP del gateway corrisponde al proprio MAC e riceve il traffico altrui. Si previene con DHCP Snooping e Dynamic ARP Inspection, port security o 802.1X; TLS limita il danno sul contenuto.
+!q Descrivi il three-way handshake e il SYN flood. || SYN dal client, SYN/ACK dal server, ACK dal client. Nel SYN flood arrivano molti SYN senza ACK finale e le connessioni a metà esauriscono la memoria. Si mitiga con SYN cookies, limiti e protezioni anti-DDoS.
+!q Che differenza c'è tra TCP e UDP? || TCP è orientato alla connessione, numera, conferma e ritrasmette. UDP invia senza connessione né garanzie, con intestazione minima, ed è adatto quando contano velocità o semplicità.
+!q Che cosa protegge DNSSEC e che cosa no? || Protegge autenticità e integrità dei dati DNS tramite firme. Non cifra le richieste: per la riservatezza servono DoT o DoH.
+!q L'indirizzo IP sorgente è una prova di identità? || No. È un campo scritto dal mittente e può essere falsificato; inoltre NAT e DHCP lo fanno cambiare. È un indizio tecnico, non un'identità.

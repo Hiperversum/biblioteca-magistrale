@@ -1,0 +1,123 @@
+# Cancellare davvero | Fonti: Arcieri, Giorni 24 e 26
+~ Il capitolo sul backup proteggeva la possibilità di recuperare un dato. Qui il problema è l'opposto: **quando un dato non serve più, come faccio in modo che nessuno lo recuperi?** Si parte da una scoperta scomoda, cioè che "elimina" non elimina quasi niente. Poi si vedono i tre metodi ufficiali, perché i dischi moderni li complicano, come si dimostra il risultato, e che fine fa l'oggetto.
+## file | Giorno 24, slide 5-9 | Che cosa fa davvero "Elimina"
+Il professore parte da come un file sta sul disco.
+!t Blocco :: unità minima di spazio su disco, per esempio 4 KB. Un file occupa più blocchi, anche non vicini.
+!f La vita di un file da 400 KB
+Scrivo :: Servono 100 blocchi da 4 KB. Il sistema li prende da un **elenco di blocchi liberi**.
+Indice :: Un blocco iniziale annota nome e posizioni: 100, 101, 102, 1000...
+Leggo :: Si apre l'indice e si seguono le posizioni.
+Elimino :: Le posizioni tornano nell'elenco dei liberi.
+E i dati? :: **Sono ancora lì.**
+!!
+È come togliere la scheda dal catalogo di una biblioteca: il libro resta sullo scaffale, finché qualcuno non ci mette un altro libro.
+!o La slide 8 dice "fino a elencare 400 indirizzi": con blocchi da 4 KB un file da 400 KB ne occupa 100, come scrive la slide stessa poco prima.
+La *formattazione veloce* fa la stessa cosa con tutto il catalogo.
+## metodi | Giorno 24, slide 10-16, 23-33 | Clear, Purge, Destroy
+!t Sanitizzazione dei supporti | media sanitization :: rendere irrecuperabili i dati di un supporto, rispetto a un certo livello di sforzo di chi li cerca.
+!t NIST SP 800-88 :: la guida di riferimento sulla sanitizzazione dei supporti. La versione corrente è la Rev. 2, del settembre 2025.
+| | Clear | Purge | Destroy |
+| Resiste a | tentativi semplici | un laboratorio | un laboratorio |
+| Come | sovrascrittura, ripristino | comandi del dispositivo, chiavi distrutte | triturazione, fusione |
+| Il supporto si riusa? | sì | spesso sì | **no** |
+!f Prima di scegliere, quattro domande
+Obblighi? :: C'è un vincolo a conservare?
+Quali dati? :: Quanto sono sensibili?
+Dove va? :: Riuso interno, vendita, rottame?
+Funziona? :: Se è guasto, i comandi non bastano.
+!!
+**Prima il metodo, poi la tecnica, alla fine il programma.** Non il contrario.
+!t Diritto alla cancellazione | articolo 17 GDPR :: diritto di una persona a far cancellare i propri dati, quando ricorrono certe condizioni.
+Il diritto alla cancellazione **non è assoluto**: se una legge obbliga a conservare una fattura, quella resta. "Distruggiamo subito tutti i backup" è una risposta sbagliata.
+## ssd | Giorno 24, slide 34-53 | Perché gli SSD complicano tutto
+Su un disco magnetico, se scrivo sul blocco 100 scrivo lì. Su un SSD **no**.
+!t HDD | SSD | NVMe | memoria flash :: HDD è il disco con piatti magnetici; SSD e NVMe usano memoria flash, chip senza parti in movimento.
+!t FTL | wear leveling :: il controllore di un SSD traduce gli indirizzi (FTL) e distribuisce le scritture su celle diverse per non consumarne alcune (wear leveling).
+!G {"w":940,"h":330,"cap":"Sovrascrivere lo stesso indirizzo scrive in un'altra cella: la vecchia resta piena.","nodes":[{"id":"i","t":"Indirizzo 100","x":120,"y":160},{"id":"f","t":"Controllore (FTL)","x":420,"y":160,"k":"cls"},{"id":"n","t":"Cella B: zeri","x":790,"y":70},{"id":"o","t":"Cella A: dato vecchio","x":790,"y":260,"k":"lit"}],"edges":[{"f":"i","t":"f","l":"scrivo zeri"},{"f":"f","t":"n","l":"scrive qui"},{"f":"f","t":"o","l":"non più usata"}]}
+In più ci sono celle di riserva che il computer non vede. Quindi **"ho scritto zeri su tutto" non dimostra nulla su un SSD**.
+!k Miti da lasciare
+35 passaggi :: Pensati per dischi degli anni '90.
+"Tre passaggi, standard DoD" :: Citato dalla pubblicità, non è il riferimento attuale.
+TRIM o blkdiscard :: Dicono "non mi serve più", non "è cancellato".
+Guardo i primi blocchi: tutti zeri :: Vedi solo ciò che il disco ti mostra.
+!!
+!t TRIM | blkdiscard :: comandi con cui il sistema avvisa l'SSD che certi blocchi non servono più.
+!x Trenta secondi e finito (slide 94-95, 99)
+Un tecnico passa `shred` sull'NVMe, poi `blkdiscard`, controlla che il primo gigabyte sia a zero e firma "Purge completato". Tre errori?
+!s
+1. `shred` scrive dal lato del computer: non raggiunge celle di riserva e sostituite. 2. `blkdiscard` è un avviso, non una sanitizzazione. 3. Leggere zeri dimostra solo che cosa mostra l'interfaccia. Serve il comando di sanitizzazione **del dispositivo**, documentato, con esito controllato, oppure la distruzione.
+!!
+## crypto | Giorno 24, slide 54-73 | Sanitize e distruzione della chiave
+!t Sanitize | NVMe Sanitize | ATA Secure Erase :: comandi eseguiti dal disco stesso per cancellare anche le zone che il computer non vede.
+!t Cryptographic Erase | CE | SED :: cancellare un disco cifrato distruggendo la chiave. SED sono i dischi che si cifrano da soli.
+Se tutto è cifrato, basta distruggere la chiave: i dati restano, ma sono rumore. È velocissimo, **a tre condizioni**:
+- i dati sono stati cifrati **da sempre**, non da ieri;
+- non esistono **altre copie** della chiave;
+- la cifratura è fatta bene.
+!x Cifrato da sei mesi (slide 96-97)
+Un portatile è stato in chiaro per anni; la cifratura è attiva da sei mesi. Una chiave di recupero è anche in un KMS. Basta distruggere la chiave sul disco?
+!s
+No, per due motivi. I vecchi dati **in chiaro** possono essere ancora in celle non più usate: la chiave non li riguarda. E la copia nel KMS può riaprire tutto. Serve un'altra tecnica, oppure la distruzione, più la gestione della copia della chiave.
+!!
+## prova | Giorno 24, slide 74-84 | Dimostrare che è fatto
+!t Verification | Validation :: *Verification*: la tecnica è terminata senza errori? *Validation*: il risultato è sufficiente per il nostro rischio?
+"Ha finito?" e "basta?" sono due domande diverse. Un comando può finire bene ed essere quello sbagliato per quel disco.
+!t Certificato di sanitizzazione :: documento che registra dispositivo, seriale, metodo, tecnica, strumento, esito e persone responsabili.
+## distruggere | Giorno 26, slide 5-38 | La distruzione fisica
+!t Degaussing | smagnetizzazione | coercività :: applicare un forte campo magnetico a un supporto magnetico. La coercività è la resistenza del supporto a essere smagnetizzato: la macchina deve essere abbastanza forte.
+!k Quattro correzioni
+Un buco nel disco non basta :: Il resto può essere leggibile.
+Degaussing non è Destroy :: Può valere come Purge, **solo su supporti magnetici**.
+Su un SSD non fa nulla :: I dati non sono magnetici.
+"Meno di 2 mm² sempre" :: Non è una regola universale del NIST.
+!!
+!x L'SSD a pezzi (slide 107)
+Il guscio è triturato, ma alcuni chip di memoria sono interi. Distrutto?
+!s
+**No.** I dati sono nei chip. Si ripete con una macchina adatta, e si guardano i residui.
+!!
+!t DIN 66399 | ISO/IEC 21964 | EN 15713 :: norme sulla distruzione dei supporti. La DIN 66399 è ritirata; quelle correnti sono ISO/IEC 21964 ed EN 15713.
+## smaltire | Giorno 26, slide 40-128 | Il dato, l'oggetto, il rifiuto
+Un disco triturato bene è un problema di sicurezza risolto e un **rifiuto da gestire**.
+!t RAEE | RENTRI | FIR :: RAEE sono i rifiuti elettronici; RENTRI è il registro elettronico nazionale dei rifiuti; FIR è il formulario che accompagna il trasporto.
+!t ITAD | IT Asset Disposition :: il processo che segue un apparecchio dalla decisione di dismetterlo alla chiusura.
+!k Tre registri, tre domande
+Inventario :: **Quale** apparecchio?
+Certificato :: Che fine ha fatto il **dato**?
+FIR e RENTRI :: Che fine ha fatto il **rifiuto**?
+!!
+!f Un'uscita senza buchi
+Approva :: Proprietario del bene e dei dati.
+Custodisci :: Seriale, sigillo, passaggi di mano.
+Sanitizza :: Con la tecnica giusta.
+Valida :: Qualcuno dice "basta".
+Smaltisci :: Filiera autorizzata, o riuso.
+Chiudi :: Solo ora si aggiorna l'inventario.
+!!
+!x Tre anomalie (slide 108-109, 112)
+1. Il certificato dice "50 kg distrutti", l'inventario elenca 37 dischi. 2. Il fornitore: "il certificato vi libera da ogni responsabilità". 3. Il contenitore arriva con il sigillo rotto.
+!s
+1. Non si può dire **quali** dischi: servono seriali o lotti sigillati. Resta aperto finché non torna.
+2. No: è una prova, non uno scudo. L'azienda risponde di chi ha scelto e di come l'ha controllato.
+3. Ci si ferma: si isola, si documenta, si contano i dischi, si valuta un data breach. **Poi** si distrugge.
+!!
+!t Keep your drive :: clausola con cui un cliente trattiene il disco guasto invece di restituirlo in garanzia.
+"È rotto, quindi non si legge" è falso: un disco guasto con dati sensibili non si spedisce al produttore.
+!c
+- Eliminare un file rende liberi i suoi blocchi, ma non cancella il contenuto.
+- Clear resiste a tentativi semplici, Purge a un laboratorio, Destroy anche ma rende il supporto inutilizzabile.
+- Su un SSD la sovrascrittura non raggiunge tutte le celle, per via di FTL e celle di riserva.
+- TRIM e blkdiscard non sono sanitizzazione.
+- La cancellazione crittografica vale solo se i dati sono sempre stati cifrati e non esistono altre copie della chiave.
+- Verification: ha finito? Validation: basta per il nostro rischio?
+- Il degaussing vale solo per supporti magnetici e può essere Purge, non Destroy.
+- Inventario, certificato di sanitizzazione e FIR/RENTRI rispondono a domande diverse.
+!!
+!q Che cosa succede quando si elimina un file? || I suoi blocchi tornano nell'elenco dei liberi e il file non è più raggiungibile, ma il contenuto resta finché non viene sovrascritto.
+!q Differenza tra Clear, Purge e Destroy? || Clear protegge da recuperi semplici, Purge da tecniche di laboratorio mantenendo spesso il supporto riusabile, Destroy distrugge il supporto.
+!q Perché sovrascrivere un SSD non basta? || Il controllore scrive in celle diverse da quelle vecchie e ha celle di riserva non visibili al computer.
+!q Quando vale il Cryptographic Erase? || Quando i dati sono stati cifrati per tutto il tempo, la cifratura è affidabile e tutte le copie della chiave vengono distrutte.
+!q Differenza tra Verification e Validation? || La prima controlla che la tecnica sia terminata correttamente; la seconda decide se il risultato è adeguato al rischio.
+!q Il degaussing distrugge un SSD? || No: agisce solo su supporti magnetici. E per il NIST non è comunque una tecnica Destroy.
+!q Il certificato di distruzione libera l'azienda da responsabilità? || No: è una prova. Restano scelta del fornitore, istruzioni, controllo e gestione degli incidenti.
+!q Il diritto alla cancellazione è assoluto? || No: l'articolo 17 prevede condizioni ed eccezioni, come gli obblighi legali di conservazione.

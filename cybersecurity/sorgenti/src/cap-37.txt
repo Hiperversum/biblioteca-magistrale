@@ -1,0 +1,118 @@
+# Backup e ripartenza | Fonti: Arcieri, Giorno 23 e Giorno 25 (slide 5-22 e 91-102)
+~ Fin qui abbiamo cercato di impedire l'incidente. Ora diamo per scontato che succeda: il ransomware cifra tutto, il server brucia, qualcuno cancella la cartella sbagliata. La domanda cambia: **quanti dati posso perdere, quanto posso stare fermo, e come dimostro che riparto davvero?** Il capitolo parte da che cosa è (e non è) un backup, lo rende resistente al ransomware e finisce con l'unica prova che conta: il ripristino.
+## cosa | Giorno 23, slide 5-10, 21 | Backup, snapshot, replica e RAID
+!t Backup | copia di sicurezza :: copia recuperabile di dati e configurazioni, conservata nel tempo, per tornare a uno stato precedente.
+!t Replica | replica sincrona :: seconda copia aggiornata di continuo. Se cancello un file, la cancellazione viene replicata.
+| | A che serve | Mi salva se cancello un file? | E dal ransomware? |
+| RAID | un disco rotto | no | no |
+| Replica | ripartire subito altrove | no | no, copia anche i file cifrati |
+| Snapshot | tornare a poco fa | sì | solo se sta fuori dalla portata dell'attaccante |
+| **Backup** | tornare indietro nel tempo | **sì** | sì, se isolato |
+La domanda giusta non è "come si chiama", ma **"che cosa può distruggere insieme l'originale e la copia?"**
+!t Coerenza applicativa | crash-consistent :: una copia *crash-consistent* è come un PC a cui si stacca la spina; una *coerente per l'applicazione* è fatta dopo che il programma ha finito di scrivere. Per un database può fare la differenza.
+## tipi | Giorno 23, slide 11-20 | Completo, incrementale, differenziale
+!k I tre tipi
+Completo :: Copia tutto. Semplice da ripristinare, pesante da fare.
+Incrementale :: Copia ciò che è cambiato **dall'ultimo backup**, di qualunque tipo. Leggero, ma serve tutta la catena.
+Differenziale :: Copia ciò che è cambiato **dall'ultimo completo**. Cresce ogni giorno, ma bastano due pezzi.
+!!
+!x Mercoledì si rompe tutto
+Completo la domenica, poi un backup al giorno. Il guasto è mercoledì sera, dopo il backup. Che cosa serve per ripristinare?
+!s
+**Incrementale**: domenica + lunedì + martedì + mercoledì. **Differenziale**: domenica + mercoledì.
+!!
+!t Synthetic full | deduplica :: *synthetic full* è un completo costruito dal sistema di backup unendo i pezzi che ha già. La *deduplica* conserva una sola volta i blocchi uguali.
+**Il backup va cifrato**, perché contiene tutta la storia dell'azienda. Ma **backup intatto + chiave persa = backup inutile**.
+## tre | Giorno 23, slide 22-33 | La regola 3-2-1
+!f 3-2-1
+3 copie :: L'originale e due copie.
+2 supporti :: Che non si guastino insieme.
+1 altrove :: In un altro luogo.
+!!
+È un buon inizio, non una garanzia. Non dice **chi può cancellare** le copie, né se sono pulite.
+!t Dominio di guasto | failure domain :: insieme di cose che un solo evento può distruggere insieme: stesso rack, stesso account, **stesse credenziali**.
+!k Tre parole diverse
+Off-site :: In un altro luogo. Ma può essere sempre collegato.
+Offline :: Scollegato. Il ransomware non ci arriva.
+Immutabile :: Collegato, ma non modificabile fino a una certa data.
+!!
+!x L'amministratore compromesso (slide 92)
+Il NAS dei backup è nel dominio aziendale. L'attaccante ha i privilegi di Domain Admin. Quali copie si salvano?
+!s
+Quelle con **credenziali separate**: la copia immutabile fuori sede e quella offline. Il NAS va considerato perso. Principio: *Domain Admin compromesso non deve voler dire "cancella tutti i backup"*.
+!!
+## immutabile | Giorno 23, slide 34-48 | Copie che non si possono toccare
+Object Lock di S3 ha due modalità, da non confondere:
+| | Governance | Compliance |
+| Si può aggirare? | sì, con un permesso speciale | **no, nemmeno l'amministratore** |
+| Si può accorciare? | con quel permesso | no |
+| Rischio | qualcuno ruba quel permesso | un errore costa: resta fino alla scadenza |
+**Immutabile non vuol dire pulito.** Se il ransomware ha cifrato i file *prima* del backup, si conserva per sempre un backup di file cifrati.
+!x Cinque giorni di ritardo (slide 91)
+Il ransomware è dentro da cinque giorni. Gli ultimi quattro backup contengono già file cifrati o backdoor. Quale scegli?
+!s
+Non il più recente: **l'ultimo sicuramente pulito**, stabilito con la ricostruzione dell'incidente. Lo si ripristina in un ambiente isolato e lo si controlla. Morale: conservare copie abbastanza vecchie da superare il tempo di permanenza dell'attaccante.
+!!
+## obiettivi | Giorno 23, slide 58-74, 96 | RPO e RTO alla prova
+!G {"w":960,"h":240,"cap":"RPO guarda indietro, RTO guarda avanti.","nodes":[{"id":"b","t":"Ultima copia utile","x":130,"y":110},{"id":"g","t":"Guasto","x":480,"y":110,"k":"cls"},{"id":"r","t":"Servizio attivo","x":840,"y":110}],"edges":[{"f":"g","t":"b","l":"RPO: dati persi"},{"f":"g","t":"r","l":"RTO: fermo"}]}
+RPO e RTO (visti nel capitolo su asset e BIA) li decide **l'azienda**, non il tecnico.
+- **RPO non è la frequenza del backup**: un backup ogni 4 ore può fallire. Conta l'ultima copia *recuperabile*.
+- **RTO è un obiettivo**. Il tempo misurato in una prova si chiama tempo di ripristino effettivo.
+- **RTO + WRT** deve stare dentro il massimo tempo tollerabile.
+!x "Vogliamo ripartire in 15 minuti" (slide 97)
+La prova dice 3 ore. Che cosa rispondi?
+!s
+Un obiettivo non dimostrato è un desiderio. O si cambia **architettura** (replica pronta, server già accesi) accettandone il costo, o si cambia **obiettivo**.
+!!
+!x Quanta banda serve? (slide 96)
+Prima copia di 5 TB verso l'esterno in 8 ore.
+!s
+5 TB = 5 × 10¹² byte = 40 × 10¹² bit. In 8 ore ci sono 28.800 secondi. 40 × 10¹² / 28.800 ≈ **1,39 Gbit/s**. Con un margine del 25%: circa **1,74 Gbit/s**. Le copie giornaliere pesano molto meno, perché contano solo i cambiamenti.
+!!
+**I "nove"**: 99,9% di disponibilità = 8,76 ore di fermo all'anno; 99,99% = 52,6 minuti; 99,999% = 5,26 minuti. Ma un servizio può avere quattro nove e un piano di ripristino mai provato.
+## provare | Giorno 23, slide 49-57 e Giorno 25, slide 5-22 | L'unica prova è il ripristino
+**"Backup riuscito" misura la copia. Solo il ripristino misura se si riparte.**
+!f Cinque livelli di prova
+L1 :: Il file non è corrotto (hash).
+L2 :: Si recupera un file.
+L3 :: Si avvia una macchina o un database.
+L4 :: L'applicazione risponde.
+L5 :: Chi ci lavora conferma, **entro l'RTO**.
+!!
+!t Smoke test :: prova veloce delle funzioni essenziali, per esempio un accesso e una ricerca, per capire se un sistema è vivo.
+!x Verde e rosso (Giorno 23, slide 95; Giorno 25, slide 107)
+Il pannello dice 99,8% di backup riusciti. Si prova l'ERP: la macchina si accende, il database no. Che cosa mancava?
+!s
+Una prova di livello 4 o 5. Il test guardava solo se la macchina era accesa. Mancavano anche una chiave e una dipendenza non scritta da nessuna parte.
+!!
+La prova si fa in una **rete isolata**: una macchina ripristinata può contenere malware dormiente. Se servono DNS o licenze, si apre solo quello, mai una strada generale verso la produzione.
+## piano | Giorno 23, slide 59-62, 68-83 e Giorno 25, slide 91-102 | Il piano, e la ripartenza da zero
+!t Business Continuity | Disaster Recovery | DRP :: *Business Continuity* è continuare a lavorare durante un'interruzione (persone, sedi, fornitori). *Disaster Recovery* è la parte che riguarda i sistemi informatici. DRP è il suo piano scritto.
+**L'ordine lo decidono le dipendenze.** L'ERP è il più importante, ma senza rete, DNS, identità e database non parte.
+!f Ripartire puliti
+Contieni :: Si ferma l'attacco.
+Fiducia :: Identità e credenziali nuove.
+Base :: Rete, server, storage.
+Dati :: Dall'ultima copia pulita.
+Rafforza :: Patch, controlli, prove.
+Riapri :: Un pezzo alla volta.
+!!
+Il piano va tenuto **anche offline**: se è solo sul server cifrato, non serve.
+!t Bare metal recovery | BMR :: ripristino di un intero sistema su un computer vuoto.
+Tre sorprese tipiche su hardware nuovo: manca il driver del disco, BitLocker chiede la chiave di recupero, il PC ha perso il legame con il dominio. Si scoprono provando **prima**.
+!c
+- RAID e replica danno disponibilità, non sono backup: replicano anche cancellazioni e cifratura.
+- Incrementale: dall'ultimo backup. Differenziale: dall'ultimo completo.
+- 3-2-1: tre copie, due supporti, una altrove. Contro il ransomware serve anche una copia offline o immutabile, con credenziali separate.
+- Governance si può aggirare con un permesso; Compliance no.
+- Immutabile non vuol dire pulito.
+- RPO = dati che si possono perdere; RTO = tempo entro cui ripartire. Li decide il business.
+- Un backup riuscito non dimostra nulla finché non si prova il ripristino dell'applicazione.
+!!
+!q Perché il RAID non è un backup? || Protegge dal guasto di un disco, ma una cancellazione o una cifratura viene scritta su tutti i dischi come un'operazione valida.
+!q Differenza tra incrementale e differenziale? || L'incrementale copia ciò che è cambiato dall'ultimo backup, il differenziale dall'ultimo completo. Il primo è più leggero, il secondo più semplice da ripristinare.
+!q Che cosa dice la regola 3-2-1 e che cosa le manca? || Tre copie, due supporti o domini di guasto, una fuori sede. Non garantisce che una copia sia offline, immutabile, pulita o provata.
+!q Off-site e offline sono la stessa cosa? || No: una copia nel cloud è off-site ma sempre raggiungibile; una offline non è collegata alla rete.
+!q Differenza tra RPO e RTO? || RPO è la massima perdita di dati accettabile, espressa in tempo; RTO il tempo-obiettivo per far tornare il servizio.
+!q Come si protegge un backup dal ransomware? || Credenziali separate dal dominio, copia offline o immutabile, conservazione lunga, prove di ripristino in ambiente isolato.
+!q Perché l'ultimo backup può essere quello sbagliato? || Perché può essere stato fatto dopo la compromissione. Serve l'ultimo punto sicuramente pulito.

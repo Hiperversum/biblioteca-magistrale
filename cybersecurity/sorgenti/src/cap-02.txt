@@ -1,0 +1,106 @@
+# Le parole del rischio | Fonti: Arcieri, Giorno 1 (slide 24) e Giorno 2 (slide 5-20); Talamo, dispensa sull'identità (§13)
+~ Sappiamo che cosa si vuole difendere: riservatezza, integrità, disponibilità. Ora servono le parole per parlare di ciò che può andare storto. Sono sei, si somigliano e vengono confuse di continuo: asset, minaccia, vulnerabilità, exploit, impatto, rischio. Una volta sistemate, si vede che il rischio non è un numero ma una storia completa, che si può raccontare, confrontare e trattare in quattro modi.
+## problema | Giorno 2, slide 5 | Il problema: 347 vulnerabilità, tre interventi
+Un programma ha controllato i sistemi di un'azienda e ha trovato **347 problemi**: 24 critici, 81 alti. La squadra oggi può farne solo **tre**. Quali?
+La tentazione è ordinare per gravità e prendere i primi tre. È sbagliata, perché mancano le domande che contano: sono problemi veri? sono sfruttabili? qualcuno li sta già sfruttando? il sistema è raggiungibile? che danno farebbe? esistono già altre protezioni? La frase della lezione da ricordare è: **"Critical" è un'informazione, non è ancora una decisione**.
+Per rispondere servono parole precise.
+!t Vulnerability scanner | scanner :: un programma che esamina i sistemi e segnala possibili debolezze note. Una segnalazione si chiama *finding* e può anche essere sbagliata.
+!t Finding :: una singola segnalazione prodotta da uno strumento o da un controllo. Va verificata prima di chiamarla vulnerabilità.
+## sei-parole | Giorno 2, slide 7-10 | Sei parole da non confondere
+!f Lo scenario completo
+Asset :: **Ciò che ha valore**: dati, persone, sistemi, servizi, impianti. Esempio: il gateway VPN dell'azienda.
+Vulnerabilità :: **La debolezza**: tecnica, di configurazione, organizzativa o di procedura. Esempio: una versione non aggiornata.
+Minaccia :: **Chi o che cosa può causare il danno**: una persona, un gruppo, ma anche un incendio. Esempio: un gruppo che diffonde ransomware.
+Exploit :: **Il modo** per sfruttare la debolezza: una tecnica, un programma, una procedura. Non tutte le vulnerabilità ne hanno uno pubblico.
+Evento :: **Ciò che accade**: un accesso non autorizzato.
+Impatto :: **La conseguenza**: servizio fermo, dati rubati, persone in pericolo.
+!!
+!t Asset :: qualsiasi cosa abbia valore per l'organizzazione: dati, persone, sistemi, servizi, impianti.
+!t Vulnerabilità :: una debolezza che può essere sfruttata o innescata.
+!t Minaccia | threat :: una circostanza, un soggetto o un evento che può causare un danno.
+!t Exploit :: la tecnica o il codice che sfrutta una vulnerabilità.
+!t Impatto :: la conseguenza di un evento su attività, informazioni, persone, conformità.
+!t Rischio :: l'effetto dell'incertezza sugli obiettivi. In pratica si valuta uno scenario: quanto è plausibile e quali conseguenze avrebbe.
+Il **rischio** riguarda l'intera catena: chi può fare che cosa, sfruttando quale debolezza, con quali conseguenze. Una vulnerabilità da sola non è un rischio: serve un asset che valga qualcosa e qualcuno che possa arrivarci.
+!x La casa e il ladro
+Una casa con documenti importanti, la porta lasciata aperta, un ladro che osserva il quartiere, il modo in cui entra senza forzare la serratura, i documenti rubati, la possibilità concreta che succeda con le sue conseguenze. Dai a ognuno il nome giusto.
+!s
+Casa e documenti: **asset**. Porta aperta: **vulnerabilità**. Ladro: **minaccia**. Modo di entrare: **exploit**. Documenti rubati: **impatto**. Possibilità più conseguenze: **rischio**. Nel mondo informatico lo stesso asset ha di solito molte vulnerabilità e molte minacce insieme.
+!!
+Tre distinzioni che l'orale può chiedere: una vulnerabilità **non è** un attacco; un attacco **non è** automaticamente un incidente; un finding **non è** automaticamente una vulnerabilità.
+## formula | Giorno 2, slide 11-13 | Probabilità per impatto: utile, non magica
+La formula più usata è:
+```
+RISCHIO ≈ VEROSIMIGLIANZA × IMPATTO
+```
+Serve a **confrontare** scenari, non a fingere una precisione che non abbiamo. La dispensa di Talamo aggiunge un avvertimento sulla variante "minaccia × vulnerabilità × impatto": aiuta a ricordare i fattori ma non è una formula ufficiale del NIST, e moltiplicare punteggi dati "a sentimento" produce numeri difficili da interpretare. Conta il **ragionamento tracciabile**, più del numero finale.
+!t Verosimiglianza | likelihood :: quanto è plausibile che uno scenario si realizzi.
+!tabs Che cosa muove i due fattori
+=== Verosimiglianza
+- **Esposizione**: è raggiungibile da Internet, solo dall'interno, o solo passando da un punto controllato?
+- **Sfruttabilità**: serve un accesso? serve che qualcuno clicchi? esiste già un exploit?
+- **Minaccia**: il settore è un bersaglio? ci sono campagne in corso?
+- **Controlli**: MFA, separazione delle reti, monitoraggio la riducono.
+=== Impatto
+- **Informazioni**: perdita di riservatezza, integrità o disponibilità.
+- **Operazioni**: produzione ferma, ordini persi.
+- **Persone**: nell'OT possono esserci conseguenze fisiche.
+- **Legge**: contratti, violazioni di dati, comunicazioni obbligatorie.
+- **Reputazione**: fiducia di clienti e partner.
+!!
+Due vulnerabilità **tecnicamente identiche** possono avere rischi completamente diversi se colpiscono asset diversi.
+## residuo | Giorno 2, slide 14-15 | Prima e dopo i controlli
+Un **controllo** è qualunque misura che riduce il rischio: un aggiornamento, un firewall, una procedura, un corso.
+!t Controllo | controllo di sicurezza | controlli di sicurezza :: qualsiasi misura, tecnica o organizzativa, che riduce probabilità o impatto di uno scenario.
+!t Patch :: la correzione di un difetto pubblicata dal produttore del software.
+!f Dal rischio intrinseco al residuo
+Rischio intrinseco :: Il rischio stimato **prima** di considerare i controlli. Esempio: un servizio vulnerabile esposto a Internet.
+Controlli :: Patch, separazione delle reti, autenticazione forte, monitoraggio, backup. Riducono la probabilità, l'impatto o entrambi.
+Rischio residuo :: Quello che **rimane**. Non deve essere zero: deve essere conosciuto e poi accettato oppure trattato ancora.
+!!
+!t Rischio residuo :: il rischio che rimane dopo aver applicato i controlli.
+Che cosa si può fare di un rischio? Le famiglie sono quattro.
+| Trattamento | Che cosa vuol dire | Esempio |
+| Mitigare | ridurre probabilità o impatto | installare la patch, separare la rete |
+| Evitare | eliminare l'attività che crea il rischio | spegnere un servizio che non serve |
+| Trasferire o condividere | assicurazione, contratto, esternalizzazione | polizza cyber; la responsabilità però non scompare |
+| Accettare | decisione consapevole e scritta | rischio basso su un server di prova |
+Accettare **non** significa ignorare: è una decisione documentata, presa da chi ha il potere di prenderla.
+## minacce | Giorno 2, slide 16-20 | Da dove vengono le minacce
+"Minaccia" non significa solo hacker.
+| Tipo | Esempi |
+| Dolose | ransomware, furto di credenziali, sabotaggio, frode, spionaggio, DDoS |
+| Accidentali | configurazione sbagliata, email al destinatario errato, cancellazione per errore |
+| Tecnologiche | guasti, difetti del software, dipendenze difettose |
+| Fisiche e ambientali | blackout, incendio, allagamento, cavi danneggiati |
+!t Credenziali :: ciò che una persona usa per farsi riconoscere, in genere nome utente e password. Il termine ha anche significati più precisi: capitolo 5.
+Tra le minacce dolose si distinguono i **threat actor**, cioè chi agisce.
+!t Threat actor :: la persona o il gruppo che può agire contro di noi.
+!k Quattro categorie di attaccanti
+Cybercrime :: Vuole **soldi**: estorsione, furto di credenziali, ransomware venduto come servizio.
+APT o sponsorizzati da Stati :: Vuole **vantaggi strategici**: campagne sofisticate e lunghe, spesso spionaggio. APT descrive il modo di operare, non significa automaticamente "governo straniero".
+Hacktivism :: Ha motivi **ideologici**: siti deturpati (*defacement*), fughe di documenti, DDoS.
+Insider :: È **interno**: malintenzionato, distratto oppure con l'account rubato. Il rischio nasce dall'accesso legittimo che già possiede.
+!!
+!t APT :: Advanced Persistent Threat, un avversario capace, paziente e persistente.
+!t Insider :: una persona interna all'organizzazione che, per scelta o per errore, diventa una minaccia.
+!t Defacement :: la modifica non autorizzata dell'aspetto di un sito.
+**Attenzione all'attribuzione.** Indirizzi, programmi, orari e lingua usati in un attacco sono **indizi**, non prove: le infrastrutture vengono riusate, un gruppo può imitarne un altro, gli indicatori si falsificano. Per questo nel corso si descrive *come si comporta* l'avversario, non si indovina *chi è*.
+!x Chi potrebbe essere stato?
+(1) Un ospedale riceve una richiesta di riscatto. (2) A un'azienda aerospaziale escono progetti in silenzio per mesi. (3) Il sito di un Comune viene deturpato durante una protesta. (4) Un amministratore licenziato ha ancora l'account attivo.
+!s
+(1) Cybercrime è plausibile, ma la categoria non si deduce solo dal ransomware. (2) APT, per obiettivo e durata. (3) Hacktivism; il DDoS però lo usano anche altri. (4) Insider: qui il problema vero è il **processo di uscita** del personale, che non ha chiuso l'account. Classificare serve a scegliere i controlli, non a dare un nome al colpevole.
+!!
+!c
+- Asset è ciò che ha valore, vulnerabilità è la debolezza, minaccia è chi o che cosa può causare il danno, exploit è il modo, impatto è la conseguenza.
+- Il rischio è lo scenario completo, valutato per verosimiglianza e impatto; la formula serve a confrontare, non a misurare con precisione.
+- Il rischio intrinseco è quello prima dei controlli; il residuo è ciò che resta e va accettato o trattato.
+- Un rischio si può mitigare, evitare, trasferire o accettare in modo consapevole e documentato.
+- Le minacce possono essere dolose, accidentali, tecnologiche o ambientali; attribuire un attacco è difficile perché gli indizi si falsificano.
+!!
+!q Qual è la differenza tra minaccia e vulnerabilità? || La vulnerabilità è una debolezza del sistema (tecnica, di configurazione, organizzativa). La minaccia è la possibile causa del danno: una persona, un gruppo o un evento. La minaccia sfrutta la vulnerabilità; senza una delle due lo scenario di rischio non si realizza.
+!q Una vulnerabilità grave è automaticamente un rischio alto? || No. Il rischio dipende dallo scenario: valore dell'asset, esposizione, esistenza di uno sfruttamento reale, controlli presenti, impatto. La stessa vulnerabilità su un server di prova isolato e su un gateway esposto produce rischi diversi.
+!q Che valore ha la formula rischio = verosimiglianza × impatto? || È un modello qualitativo o semi-quantitativo utile per confrontare scenari e costruire matrici. Non è una legge: i punteggi sono stime, quindi conta la tracciabilità del ragionamento.
+!q Che cosa sono rischio intrinseco e rischio residuo? || L'intrinseco è stimato prima dei controlli, il residuo è quello che rimane dopo. Obiettivo della gestione del rischio non è azzerarlo ma renderlo esplicito e governato.
+!q Quali sono i quattro modi di trattare un rischio? || Mitigare, evitare, trasferire o condividere, accettare. Trasferire non fa sparire la responsabilità; accettare è una decisione consapevole e documentata.
+!q Perché l'attribuzione di un attacco è difficile? || Perché gli indizi (indirizzi, malware, orari, lingua) possono essere riusati, condivisi o falsificati e un gruppo può imitarne un altro. Si preferisce descrivere il comportamento dell'avversario.

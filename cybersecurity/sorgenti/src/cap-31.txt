@@ -1,0 +1,129 @@
+# L'armadio rack | Fonti: Arcieri, Giorni 15 e 16
+~ La stanza è protetta. Dentro, i server stanno in un armadio, e l'armadio è una zona a sé: chi può entrare nella sala non deve per forza poter toccare ogni macchina. Il primo giorno progetta il contenitore (peso, serrature, aria); il secondo ci mette dentro porte protette, sensori e cavi ordinati.
+## anatomia | Giorno 15, slide 5-21 | Com'è fatto
+!t Rack | cabinet :: struttura in cui si montano server, switch e altri apparati uno sopra l'altro. Con porte e pannelli si chiama anche *cabinet*.
+!t Unità rack | U :: unità di altezza degli apparati: 1U = 44,45 mm.
+!t IEC 60297 | 19 pollici :: la norma che definisce le misure degli apparati da rack (482,6 mm, cioè 19 pollici). Riguarda il montaggio, non la larghezza esterna dell'armadio.
+Un armadio da 42U è comune, non obbligatorio. E 42U **non sono 42U utili**: ciabatte, pannelli e passacavi occupano spazio.
+!k Quattro limiti oltre all'altezza
+Profondità :: Il server entra, ma la porta si chiude? I cavi si piegano?
+Peso :: "Regge 1000 kg" è un dato di **quel** prodotto. E il pavimento?
+Baricentro :: Le cose pesanti in basso. Estrarre più server insieme può farlo cadere.
+Manutenzione :: Si riesce a togliere un alimentatore senza smontare tutto?
+!!
+!x Che cosa non va? (slide 20)
+A. Server profondo 1100 mm in un armadio da 900. B. UPS da 90 kg a 38U. C. Passacavi da 2U non contati. D. La ciabatta impedisce di estrarre l'alimentatore.
+!s
+A: non entra. B: baricentro altissimo, va in basso. C: si è sbagliato il conto dello spazio. D: una riparazione da due minuti diventa un fermo.
+!!
+## terra | Giorno 15, slide 22-31 | Terra, collegamenti, scariche
+!t Grounding | messa a terra :: collegamento a terra dell'impianto elettrico, per la sicurezza.
+!t Bonding | equipotenzialità :: collegare tra loro le parti metalliche, perché siano allo stesso potenziale.
+!t ESD :: Electrostatic Discharge, scarica elettrostatica. Può danneggiare un componente, anche in modo non visibile subito.
+Non sono sinonimi: la terra riguarda l'impianto, il bonding le parti metalliche, il braccialetto antistatico i componenti che si toccano. E prima di tutto viene la corrente: il braccialetto non autorizza a lavorare su parti in tensione.
+## serrature | Giorno 15, slide 32-50 | Chi può aprire
+**Sala server aperta non vuol dire tutti gli armadi aperti.** È la microsegmentazione, fatta di metallo.
+Con l'armadio aperto si può: togliere un disco, spostare un cavo, inserire una chiavetta, premere spegnimento, usare una porta di gestione.
+| Serratura | Pro | Contro |
+| Chiave | semplice | copie non controllate, chiavi uguali su più armadi |
+| Combinazione | niente chiave | segreto condiviso: non si sa **chi** ha aperto |
+| Elettronica | persona, orario, registro | è un dispositivo di rete, da proteggere |
+Una seconda serratura serve solo se copre un guasto **diverso**: la chiave universale nel cassetto annulla quella elettronica.
+!t Tamper switch | antimanomissione :: sensore che rileva l'apertura di una porta o di un pannello.
+!t DCIM :: Data Center Infrastructure Management, sistema che gestisce corrente, aria, spazio e apparati di un data center.
+Il sensore dice "aperto", non "attacco". Non dimostra nemmeno che l'hardware sia arrivato integro dalla fabbrica: per quello servono custodia e verifiche lungo la fornitura.
+!x Alle 03:14 (slide 76)
+La porta dell'armadio risulta aperta per 19 secondi. Nessun lavoro previsto. I server funzionano.
+!s
+Priorità alta, ma non è prova di sabotaggio. Si incrociano: serratura, badge della sala, telecamera, scheda di gestione dei server, stato delle porte di rete, ticket.
+!!
+## aria | Giorno 15, slide 51-66 | L'aria deve fare la strada giusta
+La maggior parte dei server aspira davanti e soffia dietro. **Non tutti**: alcuni switch fanno il contrario.
+!t Blanking panel | pannello cieco :: pannello che chiude le U vuote davanti, perché l'aria calda non torni indietro.
+!k Due percorsi sbagliati
+Bypass :: L'aria fredda passa senza raffreddare niente.
+Ricircolo :: L'aria calda torna davanti e rientra nei server.
+!!
+Tre luoghi comuni corretti dalle slide: le porte forate "sempre oltre il 70%" non sono una regola; "più ventole" può peggiorare; "l'aria calda sale" conta poco, perché il flusso lo decidono le ventole.
+!t Hotspot termico :: punto più caldo del resto, che la temperatura media della stanza non mostra.
+## porte | Giorno 16, slide 5-24 | Porte e dischi
+!t Hot-swap :: componente che si può sostituire a macchina accesa.
+!t RAID :: più dischi usati insieme, così che un guasto non faccia perdere i dati. Non è un backup.
+**Un disco rubato** tocca tutta la triade: chi lo ha può leggerlo (se non è cifrato), il server perde ridondanza, e un disco può essere sostituito.
+**"USB" non è un rischio solo.**
+!k Che cosa può essere una chiavetta
+Memoria :: Copia dati fuori, porta file dentro.
+Tastiera finta :: Si presenta come tastiera e **digita comandi**.
+Scheda di rete :: Un telefono crea una nuova connessione.
+!!
+!t BadUSB :: dispositivo USB che si presenta come qualcosa di diverso da ciò che sembra, per esempio una tastiera. Cercare virus tra i file non serve.
+!t HID :: Human Interface Device, la categoria USB di tastiere e mouse.
+!t Device control :: regole del sistema operativo su quali periferiche sono ammesse, per tipo, persona e azione.
+Il tappo fisico sulla porta aiuta, ma non sostituisce le regole. Lo stesso per le prese di rete: il controllo vero è 802.1X (capitolo 10).
+### Il disco? No, la memoria
+!t DMA :: Direct Memory Access, la capacità di una periferica di leggere e scrivere la RAM senza passare dalla CPU.
+!t IOMMU :: componente che limita a quali zone di memoria può accedere una periferica con DMA.
+!t PCIe | Thunderbolt :: PCI Express è il collegamento veloce interno del computer; Thunderbolt lo porta all'esterno con un cavo.
+Una periferica ostile su Thunderbolt potrebbe leggere la RAM, chiavi comprese. "Disattivare Thunderbolt" non è più l'unica difesa: l'IOMMU confina la periferica. Ma questa protezione arriva quando parte il sistema operativo: prima deve pensarci il firmware (capitolo 33).
+!x Il telefono che aggira il blocco (slide 89)
+La regola vieta le memorie USB. Un tecnico collega il telefono, che crea una connessione di rete. La regola basta?
+!s
+No: blocca **una** categoria. Vanno regolate anche le schede di rete e la condivisione della connessione.
+!!
+## sensori | Giorno 16, slide 25-53 | Sensori che parlano
+Si misura la temperatura **davanti**, a più altezze, l'acqua dove arriverebbe davvero, la porta, la corrente.
+SNMP e MIB sono spiegati nel capitolo 18. Qui conta la versione.
+| | v1 e v2c | v3 |
+| Identità | una parola in chiaro (*community*) | utente autenticato |
+| Integrità | no | sì |
+| Riservatezza | no | sì, se attivata |
+"SNMPv3 usa AES-256" è impreciso: lo standard (RFC 3826) definisce **AES-128**.
+!t Trap | Inform :: due avvisi SNMP. La trap parte senza conferma; l'inform chiede una risposta.
+!t Polling :: interrogare un dispositivo a intervalli regolari, invece di aspettare che avvisi.
+!x L'avviso perso (slide 90)
+Alle 03:22 la temperatura supera il limite. Il sensore manda una trap, ma il ricevitore si stava riavviando. Alle 03:30 il controllo periodico legge 38 °C. Come si evita?
+!s
+La trap non ha conferma. Si usano **insieme** avviso immediato e controllo periodico, si sorveglia il ricevitore, si guarda **la velocità** con cui sale la temperatura, non solo il limite.
+!!
+**Modbus** classico non ha autenticazione né cifratura; *Modbus Security* aggiunge TLS (porta 802).
+!t Isteresi :: usare due soglie, una per accendere un allarme e una più bassa per spegnerlo, così che non lampeggi di continuo.
+I sensori e le ciabatte comandabili stanno su una **rete di gestione separata**: chi ci arriva può spegnere i server.
+!t NMS :: Network Management System, sistema che sorveglia lo stato di rete e apparati.
+## cavi | Giorno 16, slide 54-72 | Il cavo
+Il cavo è un mezzo, un oggetto da inventariare e un possibile punto di ascolto.
+!f Quattro strati di difesa
+Percorso :: Canaline chiuse nelle zone pubbliche.
+Porta :: Chi si collega deve autenticarsi.
+Cifratura :: Chi ascolta non capisce.
+Inventario :: Ogni cavo ha un nome e una destinazione.
+!!
+!t MACsec | IEEE 802.1AE :: cifratura del traffico tra due apparati di rete vicini, al livello 2.
+!t TIA-606 :: standard americano su come identificare e documentare i cavi. La revisione corrente indicata dalle slide è la D.
+**La fibra non è inintercettabile**: con accesso fisico e strumenti si può derivare una parte del segnale. Per questo si cifra.
+L'etichetta deve essere unica ma non parlante: `P2-B14` va bene, `LINK-DOMAIN-CONTROLLER` è un regalo.
+!G {"w":900,"h":270,"cap":"Due collegamenti, due apparati, ma una sola canalina: un trapano li taglia entrambi.","nodes":[{"id":"r","t":"Rack","x":90,"y":130},{"id":"c","t":"Stessa canalina","x":400,"y":130,"k":"lit"},{"id":"a","t":"Core A","x":760,"y":50,"k":"cls"},{"id":"b","t":"Core B","x":760,"y":210,"k":"cls"}],"edges":[{"f":"r","t":"c","l":"2 fibre"},{"f":"c","t":"a"},{"f":"c","t":"b"}]}
+**La ridondanza va seguita lungo tutto il percorso.**
+## controllo | Giorno 16, slide 73-98 | Controllare che sia ancora così
+Ogni apertura si confronta con un ticket. Se il registro della porta e l'ordine di lavoro non coincidono, si indaga.
+!x La calamita (slide 92)
+Durante un'ispezione il sensore dice "chiuso" con la porta **aperta**. C'è una calamita lasciata da un tecnico per non far suonare l'allarme. Nessun ticket.
+!s
+È un problema da registrare, non solo una calamita da togliere: per un periodo sconosciuto il controllo era cieco. Si individua quando, si controllano gli altri sensori, si ripristina e si prova, si scrive una procedura per le esclusioni temporanee **con scadenza**.
+!!
+Un allarme antimanomissione va sempre verificato, ma diventa "incidente" solo dopo il triage. E un sensore "online" non prova che funzioni.
+!c
+- La capacità di un rack è volume, peso, aria, cavi e manutenzione, non solo unità U. I pesi vanno in basso.
+- L'accesso alla sala non implica l'accesso a ogni armadio: minimo privilegio anche fisico.
+- Un sensore di apertura indica uno stato, non un attacco.
+- Bypass e ricircolo d'aria si evitano con pannelli ciechi e apparati orientati allo stesso modo.
+- USB comprende memorie, tastiere, schede di rete: si controlla per classe.
+- DMA permette a una periferica di accedere alla memoria; l'IOMMU la limita.
+- SNMPv3 aggiunge autenticazione, integrità e riservatezza; la trap non ha conferma, quindi si affianca il polling.
+- Due collegamenti nella stessa canalina non sono ridondanti.
+!!
+!q Perché l'accesso alla sala server non dovrebbe bastare per aprire ogni rack? || Per il minimo privilegio: un fornitore può essere autorizzato a un solo apparato. Il rack aggiunge una segmentazione fisica.
+!q Che cosa dimostra un sensore antimanomissione? || Solo che una porta o un pannello risulta aperto. Serve il contesto: ticket, badge, video, eventi del server.
+!q Perché bloccare le memorie USB non basta? || Perché un dispositivo USB può essere una tastiera o una scheda di rete. Servono regole per classe e identità del dispositivo.
+!q Che cos'è un attacco DMA e come si limita? || Una periferica accede direttamente alla RAM; si limita con IOMMU, impostazioni del firmware e regole del sistema.
+!q Differenza tra trap e inform? || La trap non è confermata, l'inform richiede una risposta. Per eventi critici si aggiunge comunque il polling.
+!q La fibra è impossibile da intercettare? || No: con accesso fisico si può derivare parte del segnale. Si proteggono i percorsi e si cifra il traffico.

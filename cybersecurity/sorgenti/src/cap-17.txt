@@ -1,0 +1,177 @@
+# Vulnerabilità e minacce: dai nomi alle priorità | Fonti: Arcieri, Giorno 2 (slide 21-82)
+~ Torniamo alle 347 vulnerabilità del capitolo 2, questa volta per risolverle. Il percorso ha tre passi. Primo: dare un nome comune ai problemi, perché strumenti diversi parlino della stessa cosa (CVE, CWE, CAPEC). Secondo: capire quanto sono gravi e quanto è probabile che vengano sfruttati (CVSS, EPSS, KEV) e trasformarlo in una priorità. Terzo: passare dal singolo difetto al comportamento di chi attacca (intelligence e MITRE ATT&CK).
+## nomi | Giorno 2, slide 22-30 | Tre elenchi, tre domande diverse
+Senza nomi comuni, un produttore dice "bug critico di autenticazione", un altro "problema di accesso remoto", uno scanner "plugin 88123". È lo stesso difetto? Non si può sapere. Gli elenchi standard servono a questo.
+!k Chi descrive che cosa
+CWE :: **La classe di errore**: che cosa è sbagliato nel progetto o nel codice. Esempi: CWE-89 SQL Injection, CWE-79 XSS, CWE-787 scrittura fuori dai limiti, CWE-798 credenziali scritte nel codice. Utile a chi sviluppa.
+CVE :: **Il caso concreto**: questa versione di questo prodotto ha questa vulnerabilità. Formato CVE-anno-numero, es. CVE-2021-44228 (Log4Shell). Il numero **non dice** la gravità.
+CAPEC :: **Il modo di attaccare**: uno schema ricorrente, con condizioni, passi, conseguenze e difese.
+CPE :: **Il prodotto**: un nome standard per software e versioni, usato dagli strumenti per collegare una CVE a ciò che è installato. Il collegamento può sbagliare e va verificato.
+!!
+!t CVE :: Common Vulnerabilities and Exposures, l'identificatore pubblico di una vulnerabilità specifica in un prodotto.
+!t CWE :: Common Weakness Enumeration, il catalogo delle classi di debolezza.
+!t CAPEC :: Common Attack Pattern Enumeration and Classification, il catalogo degli schemi di attacco ricorrenti.
+!t CPE :: Common Platform Enumeration, nomi standard per prodotti e versioni.
+Una metafora utile: CWE è il **tipo di malattia**, CVE è il **paziente** con nome e cognome. Le relazioni non sono una catena obbligatoria uno a uno: una CWE compare in moltissime CVE, e non ogni CVE ha un CAPEC perfetto.
+I numeri CVE sono assegnati dalle **CNA** (CVE Numbering Authority): produttori, centri di coordinamento, organizzazioni di ricerca autorizzate per un certo ambito. Quando si legge una CVE conviene guardare chi è la CNA e quali fonti cita.
+!t CNA :: CVE Numbering Authority, un'organizzazione autorizzata ad assegnare numeri CVE.
+## sqli | Giorno 2, slide 28 | Un esempio da capire bene: SQL injection
+Un sito controlla utente e password chiedendo al database se esiste una riga con quei valori. Il programma costruisce la domanda **incollando** ciò che l'utente ha scritto:
+```
+QUERY = "SELECT * FROM utenti WHERE username='" + username +
+        "' AND password='" + password + "';"
+```
+!t SQL :: il linguaggio con cui si interrogano i database. `SELECT * FROM utenti WHERE ...` significa "dammi le righe della tabella utenti che rispettano la condizione".
+Con `mario` e `mrrio12` la domanda è normale. Ora l'attaccante scrive, al posto della password: `' OR 1=1 limit 1 ---`
+!f Che cosa succede alla domanda
+L'apostrofo :: Il primo `'` **chiude** il testo della password. Da qui in poi ciò che scrive l'attaccante non è più un dato: è comando.
+OR 1=1 :: Aggiunge una condizione **sempre vera**: tutte le righe vanno bene.
+limit 1 :: Chiede una sola riga, perché il sito considera riuscito il login quando ne riceve esattamente una.
+--- :: Inizia un commento: ciò che resta della domanda originale viene ignorato.
+Risultato :: Il database restituisce un utente e il sito fa entrare l'attaccante **senza password**.
+!!
+La causa è una sola: il programma ha mescolato **codice e dati**. La classe è CWE-89; ogni prodotto in cui succede ha la sua CVE; gli schemi per sfruttarla sono in CAPEC. La difesa corretta è nel capitolo 13.
+## fonti | Giorno 2, slide 31-34 | Le fonti e un metodo in sette passi
+!t NVD :: National Vulnerability Database, l'archivio del NIST che arricchisce le CVE con punteggi, classi e prodotti. Completa il bollettino del produttore, non lo sostituisce.
+!t KEV :: Known Exploited Vulnerabilities, il catalogo dell'agenzia statunitense CISA con le vulnerabilità per cui ci sono prove di sfruttamento reale.
+Il **KEV** cambia la domanda: non "è sfruttabile in teoria?" ma "qualcuno lo sta già facendo?".
+| KEV significa | KEV non significa |
+| ci sono prove di sfruttamento attivo | che la mia azienda è già sotto attacco |
+| devo controllare subito se ho quel prodotto ed è esposto | che le CVE fuori dal catalogo si possano ignorare |
+!f Studiare una CVE
+1. Identifica :: Qual è la CVE esatta?
+2. Produttore e CNA :: Che cosa dice la fonte primaria? Quali versioni?
+3. NVD :: Punteggio, classe, prodotti.
+4. KEV :: È già sfruttata?
+5. CVSS :: Quanto è grave tecnicamente, e perché?
+6. EPSS :: Quanto è probabile lo sfruttamento, **alla data di oggi**?
+7. Il tuo asset :: Ce l'ho? È esposto? È critico? Questo passo trasforma un dato in una **decisione**.
+!!
+## cvss | Giorno 2, slide 36-45 e 70 | CVSS: la gravità tecnica
+!t CVSS :: Common Vulnerability Scoring System, un punteggio da 0 a 10 che descrive la gravità tecnica di una vulnerabilità. Non è il rischio.
+| Punteggio | Fascia |
+| 0.0 | nessuna |
+| 0.1-3.9 | bassa |
+| 4.0-6.9 | media |
+| 7.0-8.9 | alta |
+| 9.0-10.0 | critica |
+CVSS non conosce il valore del tuo asset, la sua esposizione, le tue difese. Quindi **CVSS ≠ rischio**.
+La versione 4.0 è il riferimento; la 3.1 si incontra ancora ovunque, quindi vanno lette entrambe. La 4.0 ha quattro gruppi di metriche.
+!tabs CVSS 4.0
+=== Base
+Caratteristiche **fisse** della vulnerabilità. Quanto è difficile: da dove si attacca (AV), quanto è complesso (AC), quali condizioni servono (AT, novità della 4.0), quali privilegi (PR), se serve l'azione di una vittima (UI). Quanto fa danno: su riservatezza, integrità e disponibilità del **sistema vulnerabile** (VC, VI, VA) e dei **sistemi successivi** (SC, SI, SA).
+=== Threat
+Cambia nel tempo. La metrica principale è la maturità dell'exploit (E): da "nessuno conosciuto" a "attacchi in corso".
+=== Environmental
+Adatta il punteggio al **tuo ambiente**: quanto contano per te C, I e A, quali difese hai.
+=== Supplemental
+Informazioni in più che **non cambiano** il punteggio: impatto sulla safety, automatizzabilità, facilità di ripristino, urgenza del fornitore, sforzo richiesto.
+!!
+Leggere un vettore vale più che calcolarlo. Esempio in versione 3.1:
+```
+CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+```
+| Sigla | Significato | Qui |
+| AV:N | da dove | dalla rete, quindi a distanza |
+| AC:L | complessità | bassa |
+| PR:N | privilegi richiesti | nessuno |
+| UI:N | serve una vittima che clicca? | no |
+| S:U | l'effetto esce dal componente? | no |
+| C:H I:H A:H | impatto | alto su tutte e tre le proprietà |
+Tradotto: chiunque, da lontano, senza account e senza aiuto, può compromettere tutto.
+| Aspetto | v3.1 | v4.0 |
+| Gruppi | Base, Temporal, Environmental | Base, Threat, Environmental, Supplemental |
+| Effetto su altri sistemi | metrica Scope (S) | impatti separati sui sistemi successivi |
+| Condizioni dell'attacco | tutte in AC | AT separa i requisiti |
+| Safety | non prevista | tra le Supplemental |
+## epss | Giorno 2, slide 46-51 | EPSS e la decisione
+!t EPSS :: Exploit Prediction Scoring System, la stima della probabilità che una CVE venga sfruttata nei prossimi 30 giorni. Va da 0 a 1 e si aggiorna ogni giorno.
+EPSS produce due numeri: la **probabilità** (0,12 vuol dire 12%) e il **percentile** (0,95 vuol dire "più alta del 95% delle altre CVE"). Non vanno confusi. Siccome cambia ogni giorno, un valore EPSS si cita sempre **con la data**.
+!k Quattro domande, quattro fonti
+CVSS :: Quanto è **grave** tecnicamente?
+EPSS :: Quanto è **probabile** che venga sfruttata a breve?
+KEV :: Sta **già** succedendo?
+Contesto :: Io ce l'ho? È esposto? Quanto mi costerebbe?
+!!
+!x Hai tempo per un solo intervento
+**A**: CVSS 9.8, EPSS 0,1%, non in KEV, file server interno separato con dati aziendali. **B**: CVSS 7.5, EPSS 78%, in KEV, gateway VPN esposto a Internet, con MFA. **C**: CVSS 8.8, EPSS 2%, non in KEV, database di prova con dati finti, non esposto.
+!s
+**B, poi A, poi C.** B ha il punteggio più basso ma è già sfruttata, è probabile, è esposta e serve a tutti. La MFA aiuta, ma non neutralizza un difetto del gateway stesso. A è critica ma poco raggiungibile: va trattata presto. C si pianifica con calma, non si ignora. È una priorità motivata, non una verità matematica: se il produttore ha già dato una mitigazione per B, l'ordine può cambiare.
+!!
+!x Che cosa cambia la priorità?
+Un server interno ha una vulnerabilità. Di' se ogni variante tocca soprattutto la verosimiglianza o l'impatto: (1) viene esposto a Internet "per una settimana"; (2) un firewall lo rende raggiungibile da un solo punto controllato; (3) contiene solo dati finti; (4) alimenta la produzione e il fermo costa 100.000 € l'ora.
+!s
+(1) e (2) la **verosimiglianza**, in su e in giù. (3) e (4) l'**impatto**, in giù e in su.
+!!
+## intelligence | Giorno 2, slide 53-57 | Dal difetto all'avversario: la threat intelligence
+!t CTI | Threat Intelligence | threat intelligence :: Cyber Threat Intelligence, informazioni sulle minacce raccolte, messe in contesto e analizzate per prendere decisioni.
+Un elenco di indirizzi sospetti è un **dato**. Diventa intelligence con contesto, analisi e una domanda a cui rispondere: chi ci minaccia, con quali capacità, verso quali asset? Il ciclo è: requisiti, raccolta, pulizia, analisi, consegna alla persona giusta, riscontro.
+| Livello | Contenuto | Per chi |
+| Strategico | tendenze, settore, scenari | direzione |
+| Operativo | campagne, tempi, obiettivi | chi pianifica la difesa |
+| Tattico | come operano gli avversari (TTP) | chi scrive i controlli |
+| Tecnico | indicatori concreti (IoC) | gli strumenti |
+!t IoC :: Indicator of Compromise, una traccia tecnica di un attacco: un indirizzo, un dominio, l'impronta di un file.
+!t TTP :: Tactics, Techniques and Procedures, il modo di operare di un avversario.
+!t C2 | Command and Control :: il canale con cui l'attaccante comanda da lontano i sistemi già compromessi.
+Un dominio si cambia in pochi minuti; un modo di lavorare no. Per questo i **TTP durano più degli IoC** e danno rilevamenti più robusti. Per scambiarsi queste informazioni tra organizzazioni ci sono **STIX** (il formato, leggibile dalle macchine) e **TAXII** (il protocollo che lo trasporta).
+!t STIX | TAXII :: STIX è il linguaggio strutturato per descrivere le minacce, TAXII il protocollo per scambiarle.
+## attack | Giorno 2, slide 58-65 e 71 | MITRE ATT&CK: come si comportano gli attaccanti
+!t MITRE ATT&CK | ATT&CK :: una base di conoscenza pubblica dei comportamenti osservati negli attacchi, organizzata in tattiche e tecniche. MITRE è il nome dell'organizzazione, non una sigla.
+| Livello | Domanda | Esempio |
+| Tattica | perché? | ottenere il primo accesso |
+| Tecnica | come? | T1190, sfruttare un'applicazione esposta |
+| Sotto-tecnica | come, più precisamente? | una variante specifica |
+| Procedura | come è stato fatto davvero? | strumenti e comandi in un caso reale |
+Dalla versione 19 (aprile 2026) la matrice per le aziende ha **15 tattiche**: la vecchia "Defense Evasion" è stata divisa in *Stealth* (non farsi vedere) e *Defense Impairment* (indebolire le difese).
+!k Le 15 tattiche
+1 Reconnaissance :: Raccogliere informazioni sul bersaglio.
+2 Resource Development :: Preparare server, account, programmi.
+3 Initial Access :: Entrare la prima volta.
+4 Execution :: Eseguire codice.
+5 Persistence :: Fare in modo di poter restare.
+6 Privilege Escalation :: Ottenere più privilegi.
+7 Stealth :: Ridurre la probabilità di essere visti.
+8 Defense Impairment :: Spegnere o indebolire le difese.
+9 Credential Access :: Rubare credenziali.
+10 Discovery :: Capire l'ambiente in cui si è entrati.
+11 Lateral Movement :: Passare ad altri sistemi.
+12 Collection :: Raccogliere i dati di interesse.
+13 Command and Control :: Tenere un canale di comando.
+14 Exfiltration :: Portare fuori i dati.
+15 Impact :: Cifrare, distruggere, interrompere.
+!!
+ATT&CK **non è una sequenza obbligata**. Molti attacchi saltano fasi o usano accessi già ottenuti. Serve a descrivere, a progettare i rilevamenti e a scoprire i punti ciechi: con il **Navigator** si colorano le tecniche coperte, coperte in parte e scoperte.
+!n Che cosa fa un trojan
+Un trojan è un programma che si finge utile (un gioco, un'immagine) e in realtà obbedisce all'attaccante. Lo schema della lezione:
+1. la vittima lo installa, o qualcuno lo installa sul PC lasciato incustodito;
+2. il trojan **si collega verso l'esterno**, al server dell'attaccante;
+3. resta in attesa di comandi;
+4. li esegue: registra i tasti, cifra file, copia dati, partecipa a un DDoS;
+5. manda indietro il risultato.
+Il punto 2 spiega perché il PC può essere controllato anche se ha un indirizzo privato, irraggiungibile da fuori: è **lui** ad aprire il collegamento. In termini ATT&CK è il canale di Command and Control.
+!!
+!t Trojan :: malware che si presenta come un programma utile e intanto obbedisce all'attaccante.
+!t Keylogger :: programma che registra i tasti premuti, per rubare password e testi.
+## laboratorio | Giorno 2, slide 66-74 | Laboratorio: Ghostcat in azienda
+Nella "Meccanica Avanzata S.p.A.", l'azienda di esempio di tutto il corso, compare **CVE-2020-1938**, detta Ghostcat, su un server Apache Tomcat interno. Riguarda il protocollo AJP: in certe configurazioni permette di leggere file dell'applicazione e, in casi specifici, di fare di più.
+!t Apache Tomcat :: un programma che ospita applicazioni web scritte in Java. AJP è il protocollo con cui parla con altri server web.
+La squadra si divide in tre, e il responsabile unisce le risposte:
+- **Vulnerabilità**: la versione è davvero quella? AJP è attivo? su quale porta?
+- **Rischio**: che cosa fa il server? chi lo raggiunge? che cosa succede se si ferma?
+- **Rilevamento**: come ci accorgeremmo di un tentativo? quali log servono?
+La tecnica ATT&CK plausibile è T1190, **se** il contesto corrisponde. Una CVE non ha una tecnica "di fabbrica": dipende da dove e come viene usata.
+!c
+- CWE è la classe di errore, CVE il caso concreto, CAPEC lo schema di attacco, CPE il nome del prodotto.
+- CVSS misura la gravità tecnica, EPSS la probabilità di sfruttamento a 30 giorni, KEV lo sfruttamento già osservato; la priorità nasce unendo il contesto.
+- Un valore EPSS va sempre citato con la data; percentile e probabilità sono due cose diverse.
+- Gli IoC cambiano in fretta, i TTP restano: rilevare i comportamenti è più robusto.
+- ATT&CK descrive tattiche (perché), tecniche (come), procedure (caso reale); nel 2026 le tattiche Enterprise sono 15 e non sono una sequenza obbligata.
+!!
+!q CVE e CWE descrivono lo stesso oggetto? || No. La CVE identifica una vulnerabilità concreta in un prodotto e in certe versioni; la CWE descrive la classe generale di debolezza. A una CWE corrispondono molte CVE.
+!q CVSS misura il rischio aziendale? || No, misura caratteristiche e gravità tecnica. Non conosce valore dell'asset, esposizione, controlli e conseguenze per l'azienda, che sono necessari per valutare il rischio.
+!q Che cosa stima EPSS e perché va datato? || La probabilità che una CVE venga sfruttata nei 30 giorni successivi. Il modello si aggiorna ogni giorno, quindi il valore senza data non significa nulla.
+!q Che cosa aggiunge il catalogo KEV? || L'evidenza che la vulnerabilità è già sfruttata nel mondo reale. È uno dei segnali di priorità più forti, ma va incrociato con presenza ed esposizione dell'asset, e l'assenza dal catalogo non autorizza a ignorare una CVE.
+!q Spiega come funziona una SQL injection. || Il programma costruisce la query incollando l'input. Un apostrofo chiude il valore, ciò che segue diventa comando (ad esempio OR 1=1), un commento annulla il resto. Il database restituisce righe e l'attaccante entra. La causa è la confusione tra codice e dati.
+!q Perché i TTP durano più degli IoC? || Perché un indirizzo o un file si cambiano in pochi minuti, mentre un modo di operare richiede di riprogettare l'attacco. Rilevare comportamenti è quindi più stabile.
+!q ATT&CK è una kill chain? || No. È una base di conoscenza di comportamenti; un attacco può saltare tattiche, ripeterle o seguirle in ordine diverso. Serve come linguaggio comune, per progettare rilevamenti e trovare lacune.

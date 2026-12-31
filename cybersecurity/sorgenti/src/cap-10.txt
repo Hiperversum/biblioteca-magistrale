@@ -1,0 +1,164 @@
+# Segmentare e filtrare: VLAN, DMZ, firewall | Fonti: Arcieri, Giorno 4 (slide 44-84, 100-116)
+~ Ora sappiamo che cosa viaggia in rete. La domanda successiva è: chi deve poter parlare con chi? In una rete dove tutti raggiungono tutti, un solo PC infetto basta per arrivare ovunque. La risposta è dividere in zone (segmentazione) e mettere un controllo tra una zona e l'altra (firewall). Il punto da non dimenticare: prima si decide quali flussi servono, poi si configura.
+## piatta | Giorno 4, slide 4 e 45-47 | La rete piatta e perché è pericolosa
+!t Rete piatta | flat network :: rete senza divisioni interne, in cui ogni dispositivo può raggiungere tutti gli altri.
+!t Blast radius | raggio d'azione :: quanto si può allargare il danno partendo da un singolo sistema compromesso.
+!t Traffico east-west | north-south :: north-south è il traffico tra interno ed esterno; east-west è quello tra sistemi interni.
+Una rete piatta è comoda e invisibilmente rischiosa: il PC di un ufficio può contattare un impianto che non dovrebbe nemmeno sapere che esiste. **Segmentare significa togliere la fiducia automatica data dalla posizione.**
+| Livello di divisione | Che cosa separa |
+| Macro-segmentazione | grandi gruppi: utenti, server, ospiti, impianti, amministrazione |
+| Microsegmentazione | singole applicazioni o servizi, anche dentro lo stesso ambiente |
+!t Segmentazione | segmentazione di rete :: dividere la rete in parti e far passare il traffico tra una e l'altra attraverso un controllo.
+!t Microsegmentazione :: segmentazione molto fine, fino al singolo servizio o alla singola macchina.
+Il percorso logico è sempre questo: quali **asset** esistono, da che cosa **dipendono**, quali **flussi** servono, dove mettere il **confine**, come **verificare** che funzioni.
+## vlan | Giorno 4, slide 48-52 | VLAN: dividere uno switch
+!t VLAN :: Virtual LAN, una rete locale separata creata via configurazione dentro uno o più switch. Due PC sullo stesso switch ma in VLAN diverse non si raggiungono direttamente.
+!t Porta access | trunk :: *access*: porta di uno switch a cui si collega un dispositivo, assegnata a una VLAN. *Trunk*: collegamento che trasporta molte VLAN tra apparati.
+!t 802.1Q | tag VLAN :: lo standard che aggiunge 4 byte al frame per indicare a quale VLAN appartiene.
+Dei 4 byte del tag, 12 bit sono il numero di VLAN: valori utilizzabili da 1 a 4094. Il tag **classifica**: non cifra e non autentica.
+!k Quattro parole che non sono sinonimi
+VLAN :: Meccanismo tecnico di **livello 2**: chi riceve i broadcast di chi.
+Subnet :: Gruppo di **indirizzi IP**. Spesso coincide con una VLAN, ma non per forza.
+Zona di sicurezza :: Concetto di **progetto**: asset con gli stessi requisiti. È da qui che si parte.
+Microsegmento :: Unità di **regola** molto piccola, fino al singolo servizio.
+!!
+!t Zona di sicurezza | security zone :: gruppo di asset con requisiti di protezione e livello di fiducia simili. Si può realizzare con una o più VLAN.
+**L'errore più citato del corso: "abbiamo le VLAN, quindi siamo sicuri".** La VLAN separa, ma se il router tra le VLAN lascia passare tutto non è cambiato nulla.
+!n VLAN hopping: due modi storici di saltare da una VLAN all'altra
+- **Switch spoofing**: un PC si finge uno switch e negozia un trunk, ottenendo tutte le VLAN. Si evita impostando le porte utente come *access* e spegnendo la negoziazione automatica.
+- **Double tagging**: un frame con due tag; il primo switch toglie il primo, il secondo legge l'altro. Funziona solo in condizioni particolari, legate alla *VLAN nativa*.
+Non è vero che "ogni VLAN si può scavalcare": sono rischi di configurazione, che una buona configurazione riduce molto.
+!!
+!t VLAN nativa :: la VLAN a cui un trunk assegna i frame senza tag. Va gestita in modo esplicito, non usata per sistemi importanti.
+## switch | Giorno 4, slide 36 e 53-54 | Chi può collegarsi: hardening e 802.1X
+!t 802.1X :: standard che fa autenticare un dispositivo o un utente **prima** di dargli accesso alla rete, via cavo o Wi-Fi.
+!t NAC :: Network Access Control, l'insieme di regole che decide chi entra in rete e dove finisce.
+!t RADIUS :: protocollo e server a cui gli apparati di rete chiedono se un utente o un dispositivo può entrare.
+!t AAA :: Authentication, Authorization, Accounting: sapere chi entra, che cosa può fare, e lasciarne traccia.
+!f Come entra un PC con 802.1X
+Supplicant :: Il PC che chiede di entrare.
+Authenticator :: Lo switch o l'access point: tiene la porta chiusa.
+RADIUS :: Il server che verifica identità e dispositivo.
+Decisione :: Porta aperta in una certa VLAN, oppure negata.
+!!
+Il limite: stampanti, macchinari e apparecchi vecchi spesso non sanno farlo. L'eccezione è ammessa, ma va scritta e sorvegliata.
+Oltre a questo, una configurazione base degli switch comprende: trunk solo dove servono, porte inutilizzate spente, DHCP Snooping e DAI, amministrazione su una rete separata con MFA, orologio sincronizzato, copia delle configurazioni, allarme sulle modifiche.
+!t NTP :: Network Time Protocol, sincronizza gli orologi. Senza ore uguali i registri di macchine diverse non si possono confrontare.
+## dmz | Giorno 4, slide 55-59 | DMZ: la zona dei servizi esposti
+Un sito pubblico deve essere raggiungibile da Internet. Se sta nella rete interna e viene violato, l'attaccante è già dentro. Allora lo si mette in una zona intermedia.
+!t DMZ :: zona di rete intermedia che ospita i servizi raggiungibili da Internet, separata sia da Internet sia dalla rete interna.
+!t iDMZ :: Industrial DMZ, la zona intermedia tra la rete degli uffici (IT) e quella degli impianti (OT).
+!t Jump host :: computer controllato da cui si passa per amministrare sistemi delicati. Nessuno li raggiunge direttamente.
+!G {"w":900,"h":230,"cap":"Se il server in DMZ cade, resta un secondo controllo prima dei dati.","nodes":[{"id":"i","t":"Internet","x":80,"y":110},{"id":"f","t":"Firewall esterno","x":270,"y":110,"k":"cls"},{"id":"d","t":"DMZ: sito","x":460,"y":110,"k":"lit"},{"id":"g","t":"Firewall interno","x":650,"y":110,"k":"cls"},{"id":"c","t":"Rete interna","x":830,"y":110}],"edges":[{"f":"i","t":"f"},{"f":"f","t":"d"},{"f":"d","t":"g"},{"f":"g","t":"c"}]}
+La DMZ **non rende sicuro il server**: limita dove può arrivare chi lo viola. E la regola non è "dalla DMZ non esce mai niente", perché il sito ha bisogno del suo database, del DNS, dell'ora esatta. La regola è: **solo i flussi necessari, uno per uno, motivati**.
+!x Il sito e il database
+Un'applicazione in DMZ deve interrogare un database interno. (A) Bloccare sempre DMZ verso interno. (B) Permettere tutto, altrimenti non funziona. (C) Permettere solo quel flusso, da quella sorgente a quella destinazione, con registrazione. (D) Spostare il database in DMZ.
+!s
+**C.** A ferma il servizio, B annulla la segmentazione, D espone proprio i dati. C riconosce la dipendenza reale e permette solo quella.
+!!
+## matrice | Giorno 4, slide 60-62 | La matrice dei flussi: prima l'intenzione, poi la regola
+!t Matrice dei flussi | Traffic Flow Matrix :: tabella che elenca chi può parlare con chi, con quale servizio e per quale motivo. Si scrive prima delle regole del firewall.
+| N. | Da | A | Servizio | Motivo | Azione |
+| F01 | utenti | resolver DNS | DNS | tradurre nomi | permetti e registra |
+| F02 | utenti | rete dei PLC | tutto | nessuno | nega e registra |
+| F03 | MES | Historian | HTTPS | dati di produzione | permetti |
+| F04 | jump host | postazioni OT | RDP o SSH | manutenzione | permetti a tempo, con MFA |
+| F05 | sito in DMZ | database | solo la sua porta | interrogazioni | permetti limitato |
+!t MES :: Manufacturing Execution System, il software che gestisce la produzione in fabbrica.
+!t Historian :: database che raccoglie nel tempo le misure degli impianti.
+!t RDP :: Remote Desktop Protocol, per usare a distanza lo schermo di un computer Windows. Porta 3389.
+!t SSH :: Secure Shell, per comandare a distanza un sistema via testo in un canale cifrato. Porta 22.
+!t JIT | Just-in-Time :: permesso concesso solo quando serve e per un tempo limitato.
+Ogni "permetti" deve avere un **proprietario**, un **motivo** e possibilmente una **data di revisione**.
+## firewall | Giorno 4, slide 56, 63-66, 72-73 | Come decide un firewall
+!t ACL :: Access Control List, elenco ordinato di regole permetti/nega applicate da un router o uno switch.
+!t 5-tupla | 5-tuple :: i cinque dati che identificano un flusso: IP sorgente, IP destinazione, protocollo, porta sorgente, porta destinazione.
+!k Dal più semplice al più ricco
+Senza stato :: Guarda **ogni pacchetto da solo**: indirizzi, porte, direzione. Velocissimo, ma non sa se quel pacchetto è una risposta attesa.
+Con stato :: Ricorda le **conversazioni aperte** in una tabella. Se l'utente ha aperto una connessione, la risposta passa senza bisogno di una regola apposta.
+NGFW :: Aggiunge **applicazione** e **identità**: non "porta 443", ma "il gruppo Contabilità può usare il programma contabile". Spesso include rilevamento di intrusioni.
+Sulla macchina o nel cloud :: Regole vicine al singolo sistema. Ottime per la microsegmentazione, difficili da tenere coerenti.
+!!
+!t Stateful firewall | firewall stateful | stateless :: firewall che tiene memoria delle connessioni in corso. Quello *stateless* valuta ogni pacchetto da solo.
+!t State table | tabella di stato :: la memoria del firewall: connessioni aperte, con scadenza. È una risorsa finita e si può esaurire.
+!t NGFW :: Next-Generation Firewall, nome commerciale per firewall che riconoscono anche applicazioni e utenti.
+Esempio di riga della tabella: `10.10.20.15:51844 → 203.0.113.20:443 · TCP · ESTABLISHED · regola Utenti→Internet`.
+!x Senza stato e con stato
+Un utente apre un sito. La risposta arriva dalla porta 443 del server alla porta 51844 del PC. Quale problema ha un firewall senza stato? Come lo risolve uno con stato?
+!s
+Quello senza stato vede un pacchetto da Internet verso una porta alta del PC e non sa se è una risposta: serve una regola esplicita, più larga del necessario. Quello con stato trova la connessione nella tabella e lascia passare **solo** la risposta a quella conversazione. Attenzione: "con stato" non vuol dire sicuro, conta sempre la regola.
+!!
+**Default deny.** Si parte da "tutto vietato" e si aggiunge solo ciò che serve. L'alternativa, "apriamo tutto e vediamo", non viene mai richiusa.
+!t Default deny :: tutto ciò che non è esplicitamente permesso è vietato.
+## proxy | Giorno 4, slide 67-71 | Proxy e reverse proxy
+!t Proxy | forward proxy :: intermediario che fa le richieste al posto dei client verso Internet.
+!t Reverse proxy :: intermediario davanti ai server: riceve le richieste da Internet e le passa al server interno giusto.
+!t Bilanciatore | load balancer :: distribuisce le richieste tra più server uguali.
+**Perché esiste il reverse proxy.** I siti sono circa 1,5 miliardi, gli indirizzi IPv4 pubblici circa 3,7 miliardi e costano. All'inizio un IP corrispondeva a un sito. Con HTTP/1.1 ogni richiesta porta l'intestazione `Host:` con il nome del sito; così un solo IP può servirne migliaia.
+!f Due siti, un indirizzo
+Client :: Chiede www.due.it. Il DNS risponde 10.10.10.1, lo stesso di www.uno.it.
+Reverse proxy :: Legge `Host: www.due.it`.
+Server interno :: Riceve la richiesta quello giusto, che da Internet non è visibile.
+!!
+È anche un ottimo punto di controllo: lì si termina TLS, si limitano le richieste, si mette il WAF (capitolo 14). Il prezzo: diventa un componente critico.
+## tls-inspection | Giorno 4, slide 74-77 | Guardare dentro il traffico cifrato
+!t TLS inspection | ispezione TLS :: un apparato aziendale apre il traffico cifrato, lo controlla e lo cifra di nuovo verso il server.
+!f Come funziona
+Client :: Si fida di un'autorità di certificazione **aziendale**, installata prima.
+Apparato :: Chiude il canale del client, controlla il contenuto **in chiaro**.
+Secondo canale :: Ne apre uno nuovo verso il server vero.
+!!
+La tecnica somiglia a un Man-in-the-Middle, ma è dichiarata e amministrata. È una decisione di **rischio**, non solo tecnica: quell'apparato vede tutto e diventa un bersaglio; ci sono limiti di legge sul controllo dei lavoratori; alcune applicazioni smettono di funzionare perché accettano solo il proprio certificato (*certificate pinning*). Non è né sempre lecita né sempre vietata: per banca e salute personali è prudente escluderla, documentandolo.
+!t Certificate pinning :: un'applicazione accetta solo un certificato preciso, rifiutando anche quelli di un'autorità altrimenti valida.
+**NAT non è un firewall.** Traduce indirizzi, non applica una politica. Nascondere gli indirizzi interni aiuta un po', ma una regola di *port forwarding* espone un servizio anche dietro NAT. E una rete IPv6 senza NAT può essere filtrata perfettamente.
+!t Port forwarding :: regola del router che inoltra una porta pubblica a un computer interno.
+## igiene | Giorno 4, slide 78-82 | Tenere in ordine le regole
+!k Le regole che marciscono
+Oscurate :: Non vengono mai raggiunte, perché una precedente più ampia prende tutto.
+Any/Any :: "Da chiunque a chiunque", nate per una prova e mai tolte.
+Oggetti morti :: Indirizzi di macchine che non ci sono più, magari riassegnati ad altri.
+Temporanee per sempre :: Senza scadenza né proprietario.
+Senza registro :: Nessuno sa se vengono usate.
+!!
+"La miglior regola è quella che non serve più e viene rimossa in sicurezza."
+**Alta disponibilità.** Un firewall unico è un punto in cui un guasto ferma tutto.
+!t SPOF | Single Point of Failure :: componente unico la cui rottura ferma il servizio.
+!t High Availability | alta disponibilità | failover :: più apparati che si coprono a vicenda; il *failover* è il passaggio dall'uno all'altro.
+- *Attivo/passivo*: uno lavora, l'altro subentra. *Attivo/attivo*: lavorano entrambi.
+- Se i due non condividono la tabella di stato, al passaggio le connessioni cadono.
+- Se andata e ritorno passano da firewall diversi (**percorso asimmetrico**), il secondo non riconosce la conversazione e la blocca.
+- Due firewall sulla stessa presa elettrica restano un punto unico. E il passaggio va **provato**.
+## laboratorio | Giorno 4, slide 100-112 | Laboratorio: ridisegnare Meccanica Avanzata
+!t Purdue :: modello che ordina la fabbrica in livelli, dai sensori fino agli uffici. Spiegato nel capitolo 16.
+30 postazioni d'ufficio, 12 PLC, 2 pannelli HMI vecchi, un manutentore che entra da remoto, tutto troppo collegato. Vincolo: la produzione non si ferma.
+| VLAN | Zona | Che cosa contiene |
+| 10 | Amministrazione | switch, firewall, console |
+| 20 | Utenti | postazioni, telefoni |
+| 30 | Server | dominio, gestionale, file |
+| 40 | DMZ | reverse proxy, ingresso VPN |
+| 50 | iDMZ | jump host, scambio dati |
+| 60 | Supervisione OT | HMI, Historian |
+| 70 | Controllo OT | PLC e macchine |
+| 80 | Backup | copie e ripristino |
+Il manutentore entra così: VPN in DMZ con MFA → jump host in iDMZ, a tempo e registrato → postazione tecnica → PLC. Mai direttamente.
+!x Ore 11:32, ransomware su un PC dell'ufficio acquisti
+(1) Può raggiungere i PLC? (2) Il controller di dominio? (3) Che cosa isoli?
+!s
+(1) No: utenti verso controllo OT è vietato. (2) Sì, per i servizi necessari: resta una strada da proteggere e osservare. (3) Il PC e le credenziali usate lì, **senza** spegnere gli impianti alla cieca. La segmentazione non elimina l'incidente: ne limita la propagazione e rende il contenimento più preciso.
+!!
+!c
+- Segmentare serve a ridurre il raggio d'azione di un attaccante; una rete piatta concede a tutti la massima libertà.
+- Una VLAN è un meccanismo di livello 2, una zona è un concetto di sicurezza: la VLAN da sola non definisce regole.
+- La DMZ isola i servizi esposti e limita dove può arrivare chi li viola; sono ammessi solo flussi necessari e motivati.
+- Il firewall senza stato valuta ogni pacchetto da solo; quello con stato ricorda le connessioni; l'NGFW riconosce applicazioni e utenti.
+- Default deny: è permesso solo ciò che è stato esplicitamente autorizzato.
+- NAT traduce indirizzi, non è un controllo di sicurezza.
+- L'ispezione TLS è una scelta di rischio e di governo, non solo tecnica.
+!!
+!q Qual è la differenza tra VLAN e zona di sicurezza? || La VLAN è un meccanismo di livello 2 che separa domini di broadcast. La zona è un raggruppamento di asset con requisiti simili. Una zona può essere realizzata con VLAN, ma senza un punto che applichi le regole tra VLAN non c'è sicurezza.
+!q Che cosa aggiunge un firewall stateful? || La memoria delle connessioni: riconosce i pacchetti di ritorno di una sessione autorizzata e scarta quelli inattesi. La tabella di stato è però finita e va protetta dall'esaurimento.
+!q A che cosa serve una DMZ? || A ospitare i servizi raggiungibili da Internet separandoli dalla rete interna, così che la compromissione di un server esposto incontri un altro confine. I flussi verso l'interno vanno limitati a quelli necessari.
+!q NAT è una misura di sicurezza? || No, traduce indirizzi e porte. Riduce la visibilità diretta ma non esprime una politica; con port forwarding un servizio resta esposto. La decisione spetta al firewall.
+!q Che cosa significa default deny e che cosa richiede? || Che tutto ciò che non è esplicitamente autorizzato viene negato. Richiede di conoscere asset, dipendenze e flussi, e di mantenere le regole con proprietario, motivo e scadenza.
+!q Perché l'ispezione TLS è una decisione di rischio? || Perché rende leggibili i contenuti su un apparato che diventa critico, coinvolge privacy e norme sul lavoro, può rompere applicazioni con certificate pinning e consuma capacità. Va decisa per scopo, dati, compatibilità e regole.
+!q Come faresti entrare un manutentore esterno in un impianto? || VPN con MFA in DMZ, jump host nella iDMZ con accesso a tempo e registrato, poi solo la postazione tecnica necessaria. Nessun accesso diretto a PLC o HMI.

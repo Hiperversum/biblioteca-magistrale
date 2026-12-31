@@ -1,0 +1,93 @@
+# Entrare da lontano senza aprire la porta a tutti | Fonti: Arcieri, Giorno 25 (slide 23-90)
+~ Un tecnico deve sistemare un server alle tre di notte da casa. Un fornitore deve collegarsi alla macchina a controllo numerico. Sono esigenze vere, ma ogni strada per loro è anche una strada per l'attaccante. Il capitolo guarda prima gli strumenti che comandano molti computer insieme (RMM ed EDR), poi costruisce un percorso di accesso un pezzo alla volta.
+## rmm | Giorno 25, slide 23-35 | RMM: il telecomando di tutti i PC
+!t RMM | Remote Monitoring and Management :: programma con cui l'IT controlla e amministra a distanza molti computer: aggiornamenti, comandi, installazioni.
+!t MSP | Managed Service Provider :: azienda esterna che gestisce l'informatica di altri.
+!k Perché piace agli attaccanti
+È legittimo :: Spesso l'antivirus lo ignora.
+È già pronto :: Non serve portare malware.
+Arriva ovunque :: Una console, centinaia di PC.
+Resta :: Continua a funzionare dopo il riavvio.
+!!
+**Chi prende la console RMM prende tutti i computer.** Quindi: account personali, MFA resistente al phishing, ruoli separati, registro di ogni comando, e un modo per spegnerla in emergenza che non passi dalla console stessa.
+!x Un AnyDesk sconosciuto (slide 110)
+Su tre PC compare un programma di controllo remoto non approvato. È malware?
+!s
+Non automaticamente. Si verifica: chi l'ha installato, da dove, chi lo usa, con chi parla. Se non è autorizzato si isola, si toglie e si cerca **la causa**. È lo stesso strumento che usano molti gruppi ransomware, quindi non si ignora.
+!!
+## edr | Giorno 25, slide 36-50 | EDR: vedere e intervenire
+L'EDR (visto nel rilevamento in rete) registra che cosa fa un computer, collega i fatti e permette di intervenire.
+| | RMM | EDR |
+| Scopo | amministrare | rilevare e rispondere |
+| Azione tipica | installare una patch | isolare un PC |
+| In comune | **controllo privilegiato su tutti i PC** | **idem** |
+!t Living off the Land | LOLBin :: tecnica di attacco che usa solo strumenti già presenti nel sistema, come PowerShell. *Strumento legittimo non vuol dire attività legittima.*
+!t Isolamento di un dispositivo :: comando che stacca un computer dalla rete lasciandogli, di solito, solo il contatto con l'EDR.
+!x Il portatile isolato che sparisce (slide 111)
+Il SOC isola un portatile collegato in VPN. Da quel momento neppure l'EDR lo raggiunge. Perché?
+!s
+Tutto il suo traffico passava dalla VPN. Isolandolo si è interrotto il tunnel, e con esso la strada verso l'EDR. Andava provato prima, scegliendo l'isolamento adatto.
+!!
+Un PC non si rimette in rete "perché il virus è stato cancellato": prima si controllano persistenza, credenziali e causa.
+## esposto | Giorno 25, slide 51-64 | RDP e SSH: il problema non è il protocollo
+**L'errore non è usare RDP o SSH. È esporli direttamente a Internet.**
+!t NLA | Network Level Authentication :: in RDP, chiede le credenziali prima di aprire la sessione grafica.
+!x "C'è NLA, siamo sicuri" (slide 112)
+Un server ha RDP aperto su Internet con NLA. Che cosa rispondi?
+!s
+NLA aiuta, ma non è MFA, non ferma chi ha una password rubata e non ripara le vulnerabilità. Si **toglie dalla rete pubblica** e si passa da un gateway, una VPN o un accesso Zero Trust, con MFA e log. RDP si può continuare a usare.
+!!
+**Per SSH**: chiavi personali, mai condivise, protette da una passphrase o da hardware. Meglio ancora i *certificati SSH*, che scadono da soli.
+!t Gateway di accesso | RD Gateway :: punto unico da cui passano gli accessi remoti: solo lui è visibile da fuori.
+Il **bastion** (o jump host) è il passaggio obbligato verso i server: applica le regole e registra. Ma se il portatile dell'amministratore è infetto, il bastion non basta: la strada va protetta **da un capo all'altro**.
+## vpn | Giorno 25, slide 65-75 | VPN e accesso Zero Trust
+!G {"w":960,"h":360,"cap":"La VPN porta dentro una rete; l'accesso Zero Trust porta a una sola applicazione.","nodes":[{"id":"u","t":"Fornitore","x":110,"y":180},{"id":"v","t":"VPN","x":350,"y":80,"k":"cls"},{"id":"z","t":"ZTNA","x":350,"y":290,"k":"cls"},{"id":"r","t":"Tutta la LAN","x":680,"y":80,"k":"lit"},{"id":"a","t":"Solo la postazione CNC","x":720,"y":290}],"edges":[{"f":"u","t":"v"},{"f":"u","t":"z"},{"f":"v","t":"r","l":"se troppo ampia"},{"f":"z","t":"a","l":"accesso mirato"}]}
+La VPN è un tunnel cifrato: protegge il viaggio, **non decide se chi arriva è affidabile**. E gli apparecchi VPN hanno le loro vulnerabilità.
+| Protocollo | In breve |
+| IPsec con IKEv2 | standard maturo |
+| OpenVPN | basato su TLS, molto configurabile |
+| WireGuard | moderno, piccolo, poche scelte |
+!t Split tunnel | full tunnel :: *full*: tutto il traffico passa dalla VPN; *split*: solo quello aziendale. Nessuno dei due è sempre il migliore.
+!t Postura del dispositivo | device posture :: stato di salute di un dispositivo: aggiornato, cifrato, gestito, con EDR attivo.
+!x Il fornitore che vede tutto (slide 114)
+Il tecnico CNC entra in VPN e raggiunge quasi tutta la rete. Gli serve una postazione. Correggi.
+!s
+Strada solo verso quella postazione; finestra a tempo, approvata; account **personale** con MFA; sessione registrata; accesso che si chiude da solo. Così, se le sue credenziali vengono rubate, il danno resta lì.
+!!
+## pam | Giorno 25, slide 76-90 | Privilegi a tempo
+Nessuno dovrebbe avere pieni poteri 24 ore su 24. PAM e PIM, già incontrati, servono a questo:
+!f Un privilegio che scade
+Richiesta :: "Mi serve il server X per un'ora."
+Verifica :: MFA, motivo, a volte approvazione.
+Sessione :: Passa dal bastion, viene registrata.
+Fine :: Il privilegio sparisce da solo.
+!!
+!x Un anno di registrazioni (slide 115)
+Tutte le sessioni amministrative sono registrate per un anno. Dentro ci sono dati personali e password. Problema?
+!s
+Sì: è un archivio delicato. Servono uno scopo dichiarato, il tempo minimo necessario, pochi lettori, e un registro di chi le guarda.
+!!
+### Non tutta la MFA è uguale
+!f Dal più debole al più forte
+Solo password :: Mai per accessi privilegiati.
+Notifica da approvare :: Si può sfinire l'utente.
+Notifica con numero :: Meglio, ma si può ancora ingannare.
+FIDO2 o smart card :: **Resistente al phishing.**
+!!
+*"È in ufficio, a Roma, in orario: niente MFA"* è una regola pericolosa. Il contesto serve per **chiedere di più**, non per togliere una difesa.
+!c
+- RMM ed EDR comandano molti computer: le loro console sono beni critici.
+- Non si espongono RDP o SSH direttamente su Internet; NLA non basta.
+- La VPN cifra il percorso, non rende affidabile chi entra. ZTNA dà accesso a una sola applicazione.
+- Il bastion è un passaggio controllato e registrato, ma la postazione dell'amministratore deve essere sicura.
+- I privilegi si danno a tempo (JIT), con motivo e registrazione.
+- Per gli accessi privilegiati serve una MFA resistente al phishing (FIDO2 o smart card).
+- Un fornitore riceve accesso personale, a tempo, a un solo sistema.
+!!
+!q Differenza tra RMM ed EDR? || RMM amministra i computer, EDR rileva e risponde agli attacchi. Entrambi hanno privilegi su molti endpoint e vanno protetti allo stesso modo.
+!q Perché un attaccante userebbe un RMM? || Perché è legittimo, spesso permesso, persistente e raggiunge molti computer: gli evita di usare malware.
+!q NLA rende sicuro RDP su Internet? || No: autentica prima della sessione ma non sostituisce MFA, gateway, aggiornamenti e segmentazione.
+!q VPN o ZTNA? || La VPN collega a una rete e va limitata; ZTNA concede accesso a singole applicazioni in base a identità, dispositivo e contesto.
+!q Che cos'è un bastion e qual è il suo limite? || Un intermediario controllato verso i sistemi sensibili. Non protegge se la postazione dell'amministratore è compromessa.
+!q Che cosa vuol dire Just-in-Time? || Il privilegio si attiva solo quando serve, per un tempo e uno scopo definiti, e scade da solo.
+!q Quale MFA per gli amministratori? || FIDO2 o certificati su hardware, perché una pagina falsa non può riutilizzarli.

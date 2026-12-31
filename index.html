@@ -20,16 +20,21 @@ footer{color:var(--mute);font-size:14px;padding:0 max(6vw,20px) 40px}
 </style></head><body>
 <header><h1>Biblioteca della Magistrale</h1><p>Libri di studio in HTML, uno per materia, costruiti sulle slide dei corsi della Laurea Magistrale in Informatica a Tor Vergata. Ogni libro ha indice, spiegazioni collegate, grafi, esercizi interattivi e verifiche.</p></header>
 <main><div class="grid">
-<a class="card" href="knowledge-engineering/index.html" data-book="ke" data-total="16">
+<a class="card" href="knowledge-engineering/index.html" data-key="ke-libro-studiati" data-total="16">
 <span class="tag">Completo</span><h2>Knowledge Engineering</h2>
 <span class="meta">Primo semestre · prof. Armando Stellato, Manuel Fiorelli, Andrea Turbati</span>
 <span class="meta">16 capitoli: Open Data, Web Semantico, RDF/RDFS, OWL e OWL 2, Linked Open Data, SPARQL, SKOS, OntoLex-Lemon, RDF4J, GraphDB, reasoning, SHACL, Protégé e VocBench</span>
+<div class="bar"><i></i></div><span class="meta prog"></span></a>
+<a class="card" href="cybersecurity/index.html" data-key="cyber-libro-studiati" data-total="42">
+<span class="tag">Completo</span><h2>Cybersecurity</h2>
+<span class="meta">prof. Maurizio Talamo, Franco Arcieri · esame orale</span>
+<span class="meta">42 capitoli: fondamenta e crittografia, identità, reti e Web, rischio, SOC e incidenti, grafi e agenti AI, cloud, sicurezza fisica, dispositivi, sistemi cooperativi e blockchain</span>
 <div class="bar"><i></i></div><span class="meta prog"></span></a>
 <div class="card soon"><span class="tag">Prossimamente</span><h2>Altre materie</h2><span class="meta">Le prossime materie verranno aggiunte qui.</span></div>
 </div></main>
 <footer>Appunti personali di studio basati sulle slide dei corsi; le slide restano dei rispettivi docenti. Per usarli offline: scarica il repository (Code → Download ZIP), estrailo e apri index.html.</footer>
 <script>
-for(const c of document.querySelectorAll('[data-book="ke"]')){let d=[];try{d=JSON.parse(localStorage.getItem('ke-libro-studiati')||'[]')}catch(e){}
+for(const c of document.querySelectorAll('[data-key]')){let d=[];try{d=JSON.parse(localStorage.getItem(c.dataset.key)||'[]')}catch(e){}
 const t=+c.dataset.total,n=d.length;if(n){c.querySelector('.bar i').style.width=Math.min(100,n/t*100)+'%';c.querySelector('.prog').textContent=n+' capitoli su '+t+' segnati come studiati';}}
 </script>
 </body></html>

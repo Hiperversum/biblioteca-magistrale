@@ -1,0 +1,163 @@
+# Prima del sistema operativo: firmware e avvio sicuro | Fonti: Arcieri, Giorni 17 e 18
+~ Antivirus e regole partono con il sistema operativo. Ma chi controlla quello che parte **prima**? Se un attaccante si mette lì, può mentire a tutto ciò che viene dopo. Il capitolo segue l'accensione di un computer passo per passo, vede dove si nasconde il malware più profondo, e poi spiega due idee facili da confondere: Secure Boot, che **decide** che cosa può partire, e Measured Boot, che **registra** che cosa è partito.
+## accensione | Giorno 17, slide 5-7 | Che cosa succede quando si accende
+!t BIOS | UEFI :: il primo programma di un computer, conservato in una memoria della scheda madre. Prepara l'hardware e avvia il sistema operativo. UEFI è lo standard moderno, BIOS quello storico.
+!t Bootloader | boot :: il boot è l'avvio del computer; il bootloader è il programma che carica il sistema operativo.
+!t ROM | flash SPI :: ROM è una memoria che conserva i dati senza corrente. La flash SPI è il chip della scheda madre che contiene il firmware, riscrivibile.
+La slide 6 parte da un processore semplicissimo, lo **Z80**, per rispondere a una domanda ingenua: appena accesa, la RAM è vuota; quale istruzione esegue la CPU?
+!f L'accensione di uno Z80
+Reset :: La CPU legge **sempre** l'indirizzo 0.
+Tre byte :: Lì c'è una piccola ROM: `C3 C8 AF`.
+Salto :: C3 vuol dire "salta"; C8 AF è l'indirizzo 45000.
+Avvio :: A 45000 comincia il vero programma di avvio.
+!!
+!n Perché C8 AF e non AF C8?
+45000 in esadecimale è AFC8. Lo Z80 scrive prima il byte meno importante: C8, poi AF. Si chiama ordine *little-endian*.
+!!
+!t Interrupt | NMI :: segnale che interrompe la CPU per farle gestire un evento. Lo Z80 salta all'indirizzo 56 per un interrupt normale e a 102 per uno che non si può ignorare (NMI).
+La lezione vale ancora oggi: **tutto parte da un punto fisso, in una memoria che resta**. Chi controlla quel punto controlla tutto il resto.
+## uefi | Giorno 17, slide 8-27 | Da BIOS a UEFI
+| | BIOS | UEFI |
+| Tabella del disco | MBR, fino a circa 2 TB | GPT, molto oltre |
+| Da dove parte | primo settore del disco | file `.efi` in una partizione dedicata |
+| Estendibile | poco | driver, rete, firme |
+!t MBR | GPT :: due modi di descrivere le partizioni di un disco. MBR usa numeri a 32 bit (limite di circa 2 TB), GPT a 64 bit.
+!t ESP | EFI System Partition :: la partizione che contiene i programmi di avvio UEFI. Chi la modifica cambia l'avvio senza toccare il firmware.
+!f Le fasi dell'avvio
+SEC :: Primo codice, quasi nessuna memoria.
+PEI :: Prepara la RAM.
+DXE :: Carica i driver. Qui la superficie è ampia.
+BDS :: Sceglie da dove partire.
+Loader :: Carica il sistema operativo.
+!!
+La fase si chiama SEC, *security*, ma il nome non garantisce che verifichi tutto.
+!t ExitBootServices :: il momento in cui il sistema operativo prende il controllo e i servizi di avvio del firmware si chiudono.
+!t CSM :: modulo che permette a UEFI di avviare sistemi vecchio stile. Se non serve, si spegne.
+!t PXE :: avvio di un computer dalla rete, usato per installare molti PC.
+!t SMM :: System Management Mode, modalità molto privilegiata delle CPU x86, usata dal firmware e invisibile al sistema operativo.
+## bootkit | Giorno 17, slide 28-46 | Dove si nasconde il malware più profondo
+!t Bootkit :: malware che si esegue durante l'avvio, prima o insieme al sistema operativo.
+!t Firmware implant :: codice malevolo inserito nel firmware. Sopravvive alla reinstallazione del sistema e al cambio del disco.
+| Caso | Dove vive | Lezione |
+| **MoonBounce** (2022) | firmware, flash SPI | reinstallare Windows non basta |
+| **CosmicStrand** (2022) | firmware di schede con chipset H81 | anche le parti di compatibilità sono attaccabili |
+| **BlackLotus** (2023) | partizione ESP | una **firma valida** non basta |
+**BlackLotus nel dettaglio**: usava un vecchio programma di avvio Microsoft, vulnerabile ma **ancora firmato**. Secure Boot lo accettava. La patch esisteva, ma la versione vecchia non era stata *revocata*.
+Questi attacchi richiedono già privilegi alti o accesso fisico: servono a **restare**, più che a entrare. E "l'antivirus è cieco" è esagerato: restano tracce in file, configurazioni e comportamento.
+!x Dove vive? (slide 46)
+1. Un file `.efi` inatteso. 2. Un modulo DXE del firmware modificato. 3. L'MBR alterato. 4. Un driver nascosto nel kernel.
+!s
+1: catena di avvio, nella ESP. 2: firmware. 3: bootkit vecchio stile. 4: rootkit del sistema operativo. Saperlo decide la pulizia: nel caso 2 cambiare disco non serve.
+!!
+!t NIST SP 800-193 :: guida sulla resilienza del firmware: proteggere, rilevare, ripristinare.
+## hardening | Giorno 17, slide 47-90 | Mettere in sicurezza le impostazioni
+!k Che cosa si imposta
+Password di configurazione :: Impedisce di cambiare le impostazioni. **Non cifra il disco.**
+Avvio da USB :: Spento di norma, con una procedura per riaccenderlo quando serve.
+Menu di avvio rapido :: Se resta libero, l'ordine di avvio non basta.
+Avvio da rete :: Solo dove si installano PC, su rete dedicata.
+Virtualizzazione e IOMMU :: **Non spegnerle**: servono ad altre protezioni.
+!!
+**"Disabilita tutto ciò che non usi" può fare danni**: ogni impostazione ha un responsabile, un motivo, una via di ritorno.
+!x Il file .efi inatteso (slide 84)
+Su un portatile: un file `.efi` sconosciuto nella ESP, BitLocker sospeso, ordine di avvio cambiato. È un bootkit?
+!s
+**Fatti**: le tre osservazioni. **Ipotesi**: bootkit, oppure un lavoro di manutenzione lasciato a metà. **Non si sa**: origine, firma, chi ha fatto la modifica. Si isola, si copiano ESP e variabili, si confrontano i ticket. **Prima di cancellare.**
+!!
+Per guardare senza modificare: `msinfo32` su Windows; su Linux la cartella `/sys/firmware/efi` esiste solo se si è partiti in UEFI, ed `efibootmgr -v` mostra l'ordine di avvio.
+## secureboot | Giorno 18, slide 5-34 | Secure Boot: chi può partire
+!t Secure Boot :: funzione di UEFI che esegue all'avvio solo programmi con una firma autorizzata e non revocata.
+La slide 7 costruisce l'idea ragionando:
+!f Come ci si arriva
+Hash :: Calcolo l'hash del programma e lo confronto con quello atteso.
+Problema :: E se l'attaccante cambia anche l'hash atteso?
+Firma :: L'hash è **firmato** dal produttore: si verifica con la sua chiave pubblica.
+Problema :: E chi mi dice che quella chiave pubblica è giusta? Non c'è ancora Internet.
+Soluzione :: Le chiavi fidate stanno **già** nel firmware.
+!!
+!k Quattro archivi di chiavi
+PK :: Chi **comanda** sulla piattaforma.
+KEK :: Chi può **aggiornare** gli elenchi.
+db :: Che cosa è **autorizzato**.
+dbx :: Che cosa è **revocato**.
+!!
+!t PK | KEK (Secure Boot) | db | dbx :: Platform Key, Key Exchange Key, elenco delle firme autorizzate ed elenco di quelle revocate. La KEK di Secure Boot non è la KEK che cifra altre chiavi.
+!G {"w":900,"h":330,"cap":"Un programma parte se è autorizzato da db e non è vietato da dbx.","nodes":[{"id":"p","t":"PK","x":100,"y":70,"k":"cls"},{"id":"k","t":"KEK","x":330,"y":70,"k":"cls"},{"id":"d","t":"db: autorizzati","x":600,"y":70,"k":"lit"},{"id":"x","t":"dbx: revocati","x":330,"y":250,"k":"lit"},{"id":"i","t":"Programma di avvio","x":740,"y":250}],"edges":[{"f":"p","t":"k","l":"autorizza"},{"f":"k","t":"d","l":"aggiorna"},{"f":"k","t":"x","l":"aggiorna"},{"f":"d","t":"i","l":"ammette"},{"f":"x","t":"i","l":"blocca"}]}
+**Firma valida non vuol dire senza difetti.** Secure Boot non analizza il comportamento: per questo esiste `dbx`.
+**Il problema del 2026.** I certificati Microsoft del 2011 scadono nel 2026 e vanno sostituiti con quelli del 2023. Un PC non aggiornato **continua ad accendersi**, ma può non ricevere più le revoche future. Prima si aggiunge il nuovo, si prova, e solo dopo si toglie il vecchio.
+!x La chiavetta di emergenza non parte più (slide 82)
+Dopo un aggiornamento di `dbx`, la vecchia chiavetta diagnostica viene bloccata. Secure Boot ha sbagliato?
+!s
+No, ha fatto il suo dovere: quel programma ora è revocato. Ha sbagliato il piano: prima si inventariano e si aggiornano i supporti di ripristino, si prova su pochi PC, si prepara la chiave BitLocker.
+!!
+## linux | Giorno 18, slide 35-43 | E Linux?
+!t shim | MOK :: shim è un piccolo programma di avvio firmato, che il firmware accetta e che poi verifica il resto di Linux. MOK (Machine Owner Key) sono le chiavi aggiunte dal proprietario della macchina, gestite da shim.
+!f La catena su Linux
+Firmware :: Verifica **shim** con `db`.
+shim :: Verifica **GRUB e kernel** con le proprie chiavi.
+Kernel :: Verifica i **moduli**, anche con le MOK.
+!!
+!x Il driver fatto in casa (slide 83)
+Il modulo non si carica con Secure Boot attivo. Un tecnico vuole spegnere Secure Boot. Alternativa?
+!s
+Creare una chiave, iscriverla come **MOK**, firmare il modulo. Così si autorizza una cosa sola, invece di togliere la protezione a tutte.
+!!
+## tpm | Giorno 18, slide 44-66 | Il TPM e le misure
+Il TPM non decide se il computer è "sano": **conserva misure** in modo che non si possano falsificare.
+!t PCR | Platform Configuration Register :: registri del TPM che accumulano le misure dell'avvio. Non si possono scrivere a piacere: si può solo *estendere* il valore.
+```
+PCR nuovo = HASH( PCR vecchio || misura )
+```
+Il simbolo `||` vuol dire "attaccato a". Ogni passo ingloba i precedenti, quindi cambiare un anello, o anche solo l'ordine, cambia tutti i valori successivi.
+!n Perché non si può barare
+Un programma malevolo partito al passo 3 è già stato misurato **prima** di essere eseguito. Può aggiungere altre misure, ma non tornare indietro: dovrebbe trovare una misura che riporti l'hash al valore giusto, cosa impraticabile.
+!!
+!t Measured Boot :: registrazione nel TPM di ogni componente dell'avvio. Non blocca niente.
+!t Event log (TPM) :: elenco leggibile delle misure. Il PCR dice *se* è cambiato qualcosa, l'elenco dice *che cosa*.
+!k Quattro verbi da non confondere
+Secure Boot **blocca** :: Decide se un programma può partire.
+Measured Boot **registra** :: Scrive che cosa è partito.
+Attestation **dimostra** :: Convince qualcun altro, a distanza.
+Sealing **custodisce** :: Dà un segreto solo se lo stato è quello giusto. Così lavora BitLocker.
+!!
+!t Attestation | attestazione remota :: prova firmata, inviata a un altro sistema, dello stato di avvio di un computer.
+!t Sealing :: legare un segreto a uno stato della macchina: il TPM lo rilascia solo se le misure coincidono.
+!t Endorsement Key | Attestation Key | EK | AK :: EK è la chiave che identifica un TPM autentico; AK è quella con cui firma le attestazioni. Tenerle separate protegge la privacy.
+!f Attestazione remota
+Sfida :: Il verificatore manda un numero casuale (nonce).
+Firma :: Il TPM firma PCR + nonce con la AK.
+Invio :: Parte anche l'elenco delle misure.
+Controllo :: Firma, novità, coerenza.
+Decisione :: Un altro sistema concede o nega l'accesso.
+!!
+Senza il nonce si potrebbe rimandare una risposta **vecchia**, di quando il PC era sano.
+!o La slide 58 spiega con un esempio perché una chiave di firma non deve poter "uscire" attraverso le firme: se firmare fosse moltiplicare per la chiave, basterebbe far firmare il numero 1 per leggerla (1 × K = K). In RSA firmare significa elevare a potenza modulo n: 1 elevato a qualunque numero fa 1, e non rivela nulla.
+!x Il PCR è cambiato dopo un aggiornamento (slide 84)
+Secure Boot è attivo e il ticket è valido. È un bootkit?
+!s
+Probabilmente no: un firmware nuovo produce misure nuove. Si legge l'elenco degli eventi, si confronta con il ticket e, se coincide, si aggiorna il valore di riferimento.
+!!
+!tabs Guardare senza toccare
+=== Windows
+`Confirm-SecureBootUEFI` dice se è attivo. `tpmtool getdeviceinformation` mostra il TPM.
+=== Linux
+`mokutil --sb-state` dice se è attivo, `mokutil --list-enrolled` elenca le MOK, `tpm2_pcrread` legge i PCR.
+=== Da non fare
+Cancellare le chiavi di Secure Boot o azzerare il TPM "per provare": si può perdere l'accesso ai dati cifrati.
+!!
+!c
+- Il firmware è il primo codice eseguito: se è compromesso può ingannare tutto il resto.
+- Un bootkit agisce nella catena di avvio (anche nella ESP); un firmware implant vive nella flash e sopravvive alla reinstallazione.
+- Secure Boot esegue solo ciò che è autorizzato da db e non revocato da dbx. Una firma valida non garantisce assenza di vulnerabilità.
+- PK controlla la piattaforma, KEK autorizza gli aggiornamenti, db autorizza, dbx revoca.
+- Measured Boot registra le misure nei PCR con PCR = HASH(PCR || misura) e non blocca nulla.
+- L'attestazione è una prova firmata con la AK, con un nonce contro il replay.
+- Il sealing rilascia un segreto solo in un certo stato: è ciò che usa BitLocker.
+!!
+!q Differenza tra Secure Boot e Measured Boot? || Secure Boot autorizza o blocca l'esecuzione in base alle firme; Measured Boot registra ciò che viene eseguito nei PCR del TPM, senza bloccare.
+!q Che cosa sono PK, KEK, db e dbx? || PK controlla la policy della piattaforma, KEK contiene le chiavi che possono aggiornare gli elenchi, db quelli autorizzati, dbx quelli revocati.
+!q Bootkit e firmware implant sono sinonimi? || No: il bootkit si esegue durante l'avvio e può stare sul disco o nella ESP, come BlackLotus; il firmware implant è nella flash, come MoonBounce.
+!q Perché BlackLotus superava Secure Boot? || Perché usava un bootloader vulnerabile ma ancora firmato e non revocato. Serviva aggiornare dbx, non solo installare la patch.
+!q Come funziona l'estensione di un PCR? || Il nuovo valore è l'hash del vecchio concatenato alla misura: dipende da tutte le misure e dal loro ordine e non si può riportare indietro.
+!q A che serve il nonce nell'attestazione? || A dimostrare che la risposta è attuale, impedendo di riutilizzarne una vecchia.
+!q Un PCR diverso significa malware? || No: può dipendere da un aggiornamento legittimo. Si confrontano elenco degli eventi e modifiche autorizzate.

@@ -1,0 +1,112 @@
+# Vedere gli attacchi in rete: IDS, IPS, sensori | Fonti: Arcieri, Giorno 4 (slide 85-99, 110-114)
+~ Il firewall applica una regola, ma non dice se qualcuno sta usando male un flusso permesso. Per accorgersene bisogna guardare. Tre domande: chi guarda (IDS, IPS e parenti), come riconosce un attacco (firme, anomalie, comportamento), da dove guarda (copie del traffico e posizione dei sensori).
+## ids-ips | Giorno 4, slide 86-87 | Guardare o fermare
+!t IPS :: Intrusion Prevention System, sta **sul percorso** del traffico e può bloccare.
+Un **IDS** è come una telecamera: vede e avvisa. Un **IPS** è come una guardia sulla porta: può fermare.
+| | IDS | IPS |
+| Dove sta | di lato, riceve una **copia** | in mezzo, il traffico ci passa attraverso |
+| Che cosa fa | genera un avviso | scarta, blocca, interrompe |
+| Se sbaglia | un avviso inutile | **blocca un cliente vero** |
+| Se si rompe | si smette di vedere | può fermarsi il traffico |
+Un IPS è quindi più rischioso di un IDS quando un errore blocca un servizio essenziale. Per questo una regola nuova si prova prima in sola osservazione.
+!t Alert | allarme :: l'avviso prodotto da uno strumento di rilevamento. È un segnale da verificare, non una prova.
+!k Quattro famiglie, quattro punti di vista
+NIDS / NIPS :: Guardano la **rete**. Vedono molte macchine insieme, ma non il contenuto cifrato.
+HIDS / HIPS :: Stanno **sulla macchina**. Vedono processi, file, registri. Vanno installati su ognuna.
+EDR :: Rilevamento e risposta sull'endpoint: vede che cosa fa un programma e può isolare il PC.
+NDR :: Rilevamento e risposta di rete: cerca **comportamenti** anomali nel traffico.
+!!
+!t Endpoint :: un dispositivo usato da persone o servizi: PC, portatile, telefono, server.
+!t EDR :: Endpoint Detection and Response, programma che sorveglia i singoli computer, registra che cosa accade e può isolarli.
+!t NDR :: Network Detection and Response, sorveglia il traffico cercando comportamenti sospetti.
+!t NIDS | HIDS :: IDS che osserva la rete (*Network*) o la singola macchina (*Host*).
+La rete vede le **conversazioni**, la macchina vede le **azioni**. Servono entrambe.
+## metodi | Giorno 4, slide 88 | Tre modi di riconoscere un attacco
+!tabs Metodi a confronto
+=== Firme
+Si cerca qualcosa di **già noto**: una sequenza di byte, un indirizzo, la forma di un exploit. Come una foto segnaletica.
+
+*Pro*: preciso sul noto. *Contro*: cieco sul nuovo, aggirabile cambiando un dettaglio.
+=== Anomalie
+Si impara che cosa è **normale** (quanto traffico, verso dove, a che ora) e si segnala ciò che se ne allontana.
+
+*Pro*: può vedere cose mai viste. *Contro*: insolito non vuol dire malevolo; e se si impara mentre l'attaccante è già dentro, la sua presenza diventa "normale".
+=== Comportamento
+Si cerca una **sequenza** sospetta: un documento che avvia un programma di comandi che contatta un indirizzo mai visto.
+
+*Pro*: robusto ai dettagli. *Contro*: servono dati ricchi.
+!!
+!t Firma (di rilevamento) | signature :: descrizione di un attacco noto usata per riconoscerlo. Niente a che fare con la firma digitale.
+!t Baseline :: la descrizione del comportamento normale, usata come termine di paragone. Nel capitolo 16 la parola indica anche un insieme minimo di controlli.
+A questi si aggiunge la **threat intelligence** (capitolo 17): reputazione di indirizzi e domini. Nessun metodo basta da solo, e nessuna frase assoluta regge: anche una firma può sbagliare.
+## errori | Giorno 4, slide 89 | I quattro esiti possibili
+| | L'attacco c'è | L'attacco non c'è |
+| **Allarme** | vero positivo | **falso positivo**: rumore |
+| **Nessun allarme** | **falso negativo**: pericolo invisibile | vero negativo |
+!t Falso positivo | falsi positivi :: allarme su un'attività legittima.
+!t Falso negativo | falsi negativi :: attacco vero che non genera allarme.
+!t Alert fatigue :: la stanchezza di chi riceve troppi allarmi e finisce per ignorarli, compresi quelli veri.
+!t Tuning :: la regolazione delle regole di rilevamento per avere meno rumore senza perdere segnali.
+I due errori si bilanciano: stringendo la regola calano i falsi positivi ma salgono i falsi negativi. Regolare **non** significa spegnere gli avvisi fastidiosi: significa migliorare il rapporto tra segnale e rumore senza creare punti ciechi.
+!x Dai il nome
+(1) Il backup notturno viene segnalato come furto di dati. (2) Un intruso copia file lentamente e nessuno se ne accorge. (3) Un exploit noto viene segnalato e c'era davvero. (4) Un amministratore disattiva una regola perché suona troppo: che rischio crea?
+!s
+(1) Falso positivo: si può escludere *quel* backup, con quella sorgente e quell'ora, non tutta la regola. (2) Falso negativo. (3) Vero positivo. (4) Un punto cieco: aumenta i falsi negativi. Meglio restringere l'eccezione.
+!!
+## cifrato | Giorno 4, slide 90-91 | Che cosa si vede se il traffico è cifrato
+Il contenuto no, ma il resto sì. Come una lettera chiusa: mittente, destinatario, peso, frequenza.
+- **chi parla con chi**: indirizzi e porte;
+- **quanto e quando**: byte, durata, ripetizioni;
+- **dettagli del canale**: versione TLS e, in certi casi, certificato e nome del sito;
+- **stranezze**: una macchina che contatta lo stesso indirizzo ogni 60 secondi.
+!t Beaconing :: contatti regolari di un malware verso il server che lo comanda, come un segnale periodico: "ci sono, ordini?".
+!t Metadati :: dati che descrivono una comunicazione senza essere il contenuto.
+!t NetFlow | IPFIX | sFlow :: tecnologie che esportano un riassunto dei flussi: chi, con chi, quanto, quando. IPFIX è lo standard aperto; sFlow lavora a campione.
+!t Packet capture :: registrazione completa dei pacchetti.
+I flussi danno **ampiezza** (tutta la rete, per mesi), la cattura completa dà **profondità** (ogni byte, ma tantissimo spazio). Si usano in punti diversi.
+## copie | Giorno 4, slide 92-94 | Come si copia il traffico: SPAN e TAP
+!t SPAN | port mirroring :: funzione dello switch che copia il traffico di una porta o VLAN verso un sensore.
+!t TAP :: Test Access Point, dispositivo inserito sul cavo che fornisce una copia del traffico.
+| | SPAN | TAP |
+| Che cos'è | configurazione | hardware sul collegamento |
+| Costo | basso | medio o alto |
+| Fedeltà | buona, può perdere pacchetti se sovraccarico | molto alta, se dimensionato bene |
+| Quando | laboratorio, diagnosi, uso generale | punti critici, indagini |
+Niente assoluti: "un TAP non perde mai niente" e "lo SPAN perde sempre" sono entrambe frasi sbagliate.
+## dove | Giorno 4, slide 95-99 e 110 | Dove mettere i sensori
+Non su ogni cavo: sui **confini che contano**. A ogni sensore deve corrispondere una domanda: "quale comportamento voglio riconoscere qui?"
+| Confine | Che cosa si cerca |
+| Internet e DMZ | scansioni, exploit, comando remoto, dati che escono |
+| DMZ e rete interna | un server violato che cerca di entrare |
+| Utenti e server | movimento laterale, accessi strani |
+| IT e OT | protocolli o comandi mai visti prima |
+| Rete di amministrazione | nuove sessioni e modifiche |
+!t Pivot :: usare un sistema compromesso come appoggio per raggiungerne altri.
+!t Esfiltrazione :: il trasferimento non autorizzato di dati verso l'esterno.
+!x Il sito violato
+Vuoi accorgerti se un sito in DMZ, dopo essere stato violato, prova a raggiungere il database. Dove metti il sensore: Wi-Fi ospiti, confine DMZ-interno, porta Internet, PC dell'ufficio personale?
+!s
+**Confine tra DMZ e rete interna.** È lì che il comportamento attraversa un confine di fiducia: si vedono i flussi permessi e i tentativi vietati, e si confrontano con la regola del firewall.
+!!
+!f Dal sensore all'azione
+Sensori :: Firewall, IDS, EDR, DNS, accessi.
+SIEM :: Raccoglie e collega gli eventi.
+Analista :: Valuta e decide.
+SOAR :: Esegue i passi ripetitivi.
+Contenimento :: Il firewall blocca, l'EDR isola.
+!!
+"Automatizzare una decisione sbagliata la rende soltanto più veloce." SIEM, SOAR e SOC sono il tema del capitolo 19.
+!c
+- L'IDS osserva una copia del traffico e avvisa; l'IPS sta sul percorso e può bloccare, quindi un suo falso positivo ferma un servizio.
+- Firme per il noto, anomalie per l'insolito, comportamento per le sequenze: si usano insieme.
+- Falso positivo: allarme senza attacco. Falso negativo: attacco senza allarme. Regolare significa bilanciarli.
+- Anche con il traffico cifrato restano visibili indirizzi, volumi, tempi e regolarità.
+- SPAN è una copia fatta dallo switch, TAP è un dispositivo sul cavo.
+- I sensori si mettono sui confini di fiducia, ognuno con una domanda precisa.
+!!
+!q Che differenza c'è tra IDS e IPS e quando un IPS è più rischioso? || L'IDS riceve una copia e genera avvisi; l'IPS è in linea e può bloccare. L'IPS è più rischioso quando un falso positivo interrompe traffico essenziale o quando il suo guasto ferma il collegamento.
+!q Confronta rilevamento a firme, ad anomalie e comportamentale. || Le firme riconoscono schemi noti con precisione ma non il nuovo; le anomalie segnalano deviazioni dalla normalità ma generano falsi positivi; il comportamentale riconosce sequenze sospette ma richiede telemetria ricca. Sono complementari.
+!q Che cosa sono falsi positivi e falsi negativi? || Falso positivo è un allarme su attività legittima, che consuma tempo e porta ad assuefazione; falso negativo è un attacco non segnalato. Il tuning cerca l'equilibrio senza creare punti ciechi.
+!q Che cosa si può rilevare in traffico cifrato? || Metadati: 5-tupla, volumi, tempi, periodicità, caratteristiche dell'handshake TLS, domini dove osservabili. Permettono di scoprire beaconing, destinazioni rare o trasferimenti insoliti, completati dalla telemetria degli endpoint.
+!q SPAN o TAP? || SPAN è una copia configurata sullo switch: economica e flessibile, può perdere pacchetti sotto carico. TAP è hardware dedicato sul link, ad alta fedeltà se dimensionato, più costoso. Si sceglie per requisito di visibilità e criticità.
+!q Dove metteresti un sensore per scoprire un pivot dalla DMZ? || Sul confine tra DMZ e rete interna, unendo i log del firewall e un sensore di rete, perché è il punto in cui il server compromesso deve passare.
