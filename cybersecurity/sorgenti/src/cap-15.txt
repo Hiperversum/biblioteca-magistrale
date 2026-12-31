@@ -91,6 +91,8 @@ TIMEOUT 20 :: Quanto aspettare il secondo evento.
 CONDITION :: Il primo evento.
 VAR tx :: Ricorda l'identificativo della pratica.
 NEXT :: Il secondo evento, che deve avere lo stesso identificativo.
+AND :: Servono tutti gli eventi indicati, in qualsiasi ordine.
+OR :: Basta uno dei rami previsti.
 SET :: Scrive il risultato in una tabella comune.
 REPORT :: Produce il rapporto.
 !!
@@ -112,6 +114,37 @@ Il **laboratorio finanziario** fa lo stesso con tre servizi: `payment` → `vali
 | Catena di fornitura | ordine, verifiche, esito |
 | LAB-07, threat intelligence | trasformare indicatori esterni in regole, con revisione di una persona |
 Tutto gira su loopback con dati finti: non vanno puntati su sistemi reali.
+## prove | Manuale, "Dal problema di sicurezza all'esperimento" e "Prove integrative" | Progettare da soli: il metodo e le tre prove
+Il manuale chiude con tre prove senza soluzione. Non è scritto che facciano parte dell'esame, ma mostrano **che cosa il professore considera una buona risposta**.
+!f Il metodo, prima di scrivere una regola
+Attori :: Chi partecipa? Quali servizi, di chi?
+Minaccia :: Che abuso temo? Quale proprietà deve restare vera?
+Strumento :: Serve decidere **subito** (IPS) o basta riconoscere **dopo** (IDS)?
+Correlazione :: Quale dato lega gli eventi della stessa pratica?
+Tempo :: In che ordine arrivano? Dopo quanto smetto di aspettare?
+Controprova :: Scrivo la regola e anche il caso che **deve passare**.
+Effetti :: Chi blocco per errore? Che cosa succede con due pratiche insieme?
+Traccia :: Annoto comandi e risultati, così altri possono rifare la prova.
+!!
+!k Le tre prove
+Portale con più ruoli :: Base. Pagine pubbliche, profilo in sola lettura, area per l'amministratore. Si verifica che una richiesta vietata **non arrivi** al servizio.
+Catena di fornitura :: Media. Ordine, due verifiche in qualsiasi ordine, consegna o problema. Si provano due pratiche intrecciate, eventi mancanti e doppi.
+Pagamento tra più enti :: Avanzata. Pagamento, validazione, esito. Si distingue ciò che blocca subito da ciò che osserva soltanto. Il pagamento vero resta compito dell'applicazione.
+!!
+| Criterio di valutazione | Punteggio pieno se... |
+| Analisi di sicurezza | confini, abusi e ipotesi sono scritti |
+| Efficacia | si dimostra che la richiesta non è stata inoltrata |
+| Regole ARS | si spiega perché vale la prima regola che corrisponde |
+| Correlazione | si provano pratiche intrecciate |
+| Falsi positivi | ci sono casi leciti e casi vietati |
+| Riproducibilità | preparazione, prove e pulizia sono chiare |
+| Limiti | si dice che cosa la soluzione **non** garantisce |
+Ogni criterio vale da 0 a 4, per un totale di 28. Il manuale suggerisce 20 come soglia, senza nessuno zero su efficacia, regole e limiti. La presenta come proposta didattica.
+!x Prova 3, in piccolo
+Un pagamento risulta `approved` ma non è mai passato da `validated`. Quale strumento lo riconosce, e che cosa può fare?
+!s
+Serve la **correlazione**, quindi l'IDS, con una regola scritta per questo caso: la singola richiesta `approved` è corretta. L'IDS può scrivere un rapporto e segnare la pratica, così l'IPS nega le richieste **successive**. Non può annullare l'approvazione già inoltrata: se deve essere impossibile, il controllo va messo **dentro il servizio che approva**. Controprova: una pratica completa deve passare senza allarmi.
+!!
 !c
 - DCSSF affianca al controllo della singola richiesta la correlazione degli eventi tra servizi cooperanti.
 - La regola IPS decide prima dell'inoltro; la regola IDS osserva dopo e può influire solo sulle richieste successive.
@@ -125,3 +158,4 @@ Tutto gira su loopback con dati finti: non vanno puntati su sistemi reali.
 !q Come dimostri che una richiesta è stata davvero bloccata dal gateway? || Confrontando il comportamento diretto e quello attraverso il gateway: risposta 403 locale e contatore del backend invariato.
 !q Perché una regola che cerca una stringa esatta è aggirabile? || Perché lo stesso valore ha più codifiche. Se il WAF confronta una forma e l'applicazione ne interpreta un'altra, si ha un falso negativo. Serve una normalizzazione coerente con l'applicazione, e il rimedio primario resta nel codice.
 !q Che ruolo ha l'identificativo di transazione? || Permette di associare eventi della stessa pratica anche quando sono intercalati con altri. Essendo fornito dal client non è una prova di identità né di autorizzazione.
+!q Come si progetta una difesa con DCSSF? || Si individuano attori, minaccia e proprietà; si sceglie se decidere subito (IPS) o riconoscere dopo (IDS); si definiscono correlazione e tempi; si scrive la regola con una prova lecita e una vietata; si dichiarano falsi positivi e limiti.
