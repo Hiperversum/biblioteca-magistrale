@@ -2,11 +2,13 @@ import re, json, html, os, sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from graph import render
 from dl import dlwrap
+from gcheck import check as gcheck
 _gid=[0]
 def graphs(t):
     def r(m):
-        _gid[0]+=1
-        return render(json.loads(m.group(1)),_gid[0])
+        _gid[0]+=1;sp=json.loads(m.group(1))
+        for pr in sorted(set(gcheck(sp))):print('ATTENZIONE schema:',sp.get('cap','')[:50],'|',pr)
+        return render(sp,_gid[0])
     return re.sub(r'<!--G(.*?)G-->',r,t,flags=re.S)
 B=sys.argv[1]
 O=sys.argv[2] if len(sys.argv)>2 else B
