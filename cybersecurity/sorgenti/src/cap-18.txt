@@ -1,0 +1,135 @@
+# Conoscere i propri beni: inventario e BIA | Fonti: Arcieri, Giorno 3
+~ Esce una vulnerabilità critica. Prima di chiedersi quanto è grave bisogna sapere se il prodotto è in uso, e per questo serve un inventario. Poi bisogna sapere che cosa si ferma se quel sistema si ferma, e per questo serve una Business Impact Analysis.
+## asset | Giorno 3, slide 5-11 | Che cosa è un asset
+Non solo i computer: anche software, dati, chiavi, contratti, persone chiave, alimentazione elettrica. È asset tutto ciò che risponde alla domanda *che cosa permette all'organizzazione di raggiungere i suoi obiettivi?*
+| | Che cos'è | Esempio |
+| Asset primario | ciò che produce valore: informazione, processo, servizio | gli ordini dei clienti, una formula |
+| Asset di supporto | la tecnologia che lo rende possibile | server, rete, certificato, gruppo elettrico |
+Un disegno tecnico passa dall'archivio al server, al disco, al backup, al portatile del tecnico: il valore sta nel disegno, ma va protetto in ogni passaggio. Il valore di un server dipende da ciò che ospita, non dal suo prezzo.
+!t VM | macchina virtuale :: computer simulato dentro un altro computer. Su un server fisico ne girano molte.
+!t Hypervisor :: il software che crea e gestisce le macchine virtuali.
+!t Container :: pacchetto che contiene un programma e ciò che gli serve, avviabile ovunque in pochi secondi.
+!t SaaS :: Software as a Service, programma usato via Internet senza installarlo, come la posta online.
+!t UPS :: gruppo di continuità, batteria che alimenta gli apparati quando manca la corrente.
+!x È un asset? Di che tipo?
+Password amministrativa, contratto con il fornitore Internet, tecnico esterno, certificato TLS, UPS.
+!s
+Tutti sì. Password: informazione segreta. Contratto: documento e dipendenza. Tecnico: persona critica, per competenza e accessi. Certificato: oggetto crittografico con una scadenza. UPS: infrastruttura fisica. Le categorie servono solo a non dimenticare qualcosa.
+!!
+## vita | Giorno 3, slide 12-14, 17-18 e 53 | Ciclo di vita e responsabili
+!f La vita di un asset
+Pianificare :: Serve davvero? Chi ne risponde?
+Acquisire :: Registrarlo e configurarlo.
+Operare :: Aggiornamenti, copie, accessi.
+Dismettere :: Togliere accessi, conservare ciò che serve.
+Smaltire :: Cancellare i dati in modo sicuro (capitolo 39).
+!!
+!t Asset owner | proprietario dell'asset :: chi decide: classificazione, accessi, priorità. Non è il proprietario legale.
+!t Custodian | custode :: chi esegue: aggiorna, copia, configura, per conto del proprietario.
+**Esempio, il database delle paghe.** Il proprietario è l'ufficio del personale, che conosce finalità e obblighi; il custode è l'informatica. "È dell'IT" è una risposta insufficiente.
+Una scheda di asset contiene almeno: identificativo stabile, proprietario e custode, tipo e **versione**, stato, servizio che sostiene, criticità, dipendenze.
+| Stato | Significato |
+| Autorizzato | noto, approvato, con un proprietario |
+| Non gestito | noto, ma non del tutto sotto controllo |
+| Non autorizzato | non dovrebbe esserci |
+| Sconosciuto | visto, non ancora identificato: da indagare |
+"Visto in rete" non vuol dire "autorizzato".
+!t EOL | EOS :: *End of Life* / *End of Support*: fine della vita o dell'assistenza. Da quel momento niente più correzioni.
+## discovery | Giorno 3, slide 21-29, 32-33 | Discovery: scoprire ciò che esiste
+!t Asset discovery | discovery :: la ricerca degli asset realmente presenti, compresi quelli non dichiarati.
+!t Shadow IT :: strumenti usati senza approvazione: un disco personale, un servizio cloud pagato da un reparto. Se è un servizio di intelligenza artificiale si parla di *shadow AI*.
+!k Quattro modi di cercare
+Attivo :: Si **interroga**: scansioni, richieste. Rapido e preciso, ma genera traffico.
+Passivo :: Si **ascolta** il traffico che già c'è. Non disturba, ma vede solo chi parla e dove si ascolta.
+Con agente :: Un programma sulla macchina riferisce dall'interno: software, versioni, processi.
+Senza agente :: Un sistema centrale entra da remoto con credenziali. Niente da installare, ma quelle credenziali valgono moltissimo.
+!!
+!t Agente (software) :: programma installato su una macchina che ne riferisce lo stato a un sistema centrale. Diverso dall'agente AI.
+**In fabbrica**: "mai scansioni attive" è troppo rigido, "scansiona come in ufficio" è pericoloso. Un vecchio PLC può bloccarsi per una richiesta insolita. Quindi: prima ascolto e documenti, poi prove in laboratorio, poi scansioni lente, concordate con la produzione.
+!t SNMP :: Simple Network Management Protocol, per interrogare e sorvegliare apparati di rete. Porte 161 e 162.
+!t MIB | OID :: nella gestione SNMP, la MIB è l'elenco strutturato di ciò che si può chiedere, l'OID è il numero che identifica una singola voce.
+Le versioni 1 e 2c di SNMP usano una parola in chiaro; la **versione 3** aggiunge autenticazione, integrità e cifratura. Non dà non ripudio.
+!t MDM | UEM :: gestione centralizzata dei dispositivi: solo mobili (*Mobile Device Management*) o tutti (*Unified Endpoint Management*).
+!t CSPM :: Cloud Security Posture Management, controlla le configurazioni del cloud cercando errori.
+!t CASB :: Cloud Access Security Broker, controlla l'uso dei servizi cloud da parte degli utenti.
+!x Quale metodo useresti?
+(1) PLC vecchio in produzione continua. (2) Portatile di un commerciale sempre in viaggio. (3) Archivio cloud. (4) Servizio online comprato da un reparto. (5) Container che vive 5 minuti.
+!s
+(1) Passivo, più i documenti del costruttore. (2) Agente. (3) Interfaccia del fornitore cloud. (4) Registri degli accessi SSO e fatture. (5) Il sistema che lo crea, più il modello da cui nasce. Il criterio di scelta è: *quale fonte lo vede anche quando cambia indirizzo o sparisce?*
+!!
+## identita | Giorno 3, slide 30-31, 38-39, 50-52 | Identificare senza confondere
+Un indirizzo IP cambia; un MAC si può copiare e nel cloud può non esserci. Nessun identificatore tecnico è perfetto da solo: se ne usano più di uno, con regole per capire quando due schede parlano della stessa cosa.
+!t Reconciliation | riconciliazione :: unire le informazioni di fonti diverse sullo stesso asset, senza duplicati e ricordando da dove viene ogni dato.
+!t Source of truth | fonte autorevole :: la fonte a cui credere per un certo dato. Spesso cambia da attributo ad attributo: la versione la sa l'agente, il proprietario lo sa l'ufficio.
+!t Desired state | current state :: come un asset dovrebbe essere e come è davvero.
+!t Configuration drift | drift :: lo scostamento progressivo tra i due. Non sempre è colpa di qualcuno: spesso è un processo mal fatto.
+!n Che cosa farebbe un agente su un server web
+La lezione propone di progettarne uno. Dati utili: porte aperte, versione del server, **hash** del programma (se cambia, qualcuno l'ha modificato), connessioni in uscita, pagine presenti sul disco e pagine davvero richieste, traffico, riavvii, spazio su disco. Una pagina che esiste e che nessuno ha mai pubblicato è un indizio di intrusione.
+!!
+!n Congelare un processo
+Un processo usa memoria, processore, disco, rete. Per fermarlo e riprenderlo "come se nulla fosse" bisogna salvare la memoria, l'elenco dei file e delle connessioni aperte, e lo stato del processore: a che istruzione era (*Program Counter*), dove sta la pila (*Stack Pointer*), tutti i registri. Il tempo di questo passaggio limita quanto velocemente un sistema può alternare i programmi.
+!!
+!t Processo :: un programma in esecuzione, con la sua memoria e i suoi file aperti.
+!t RAM :: la memoria veloce e temporanea del computer: si svuota quando si spegne.
+!t CPU | processore :: il componente che esegue le istruzioni.
+## cmdb | Giorno 3, slide 42-49, 55-56 | CMDB: le relazioni valgono più dell'elenco
+!t ITAM :: IT Asset Management, gestione del ciclo di vita e dei costi: acquisti, licenze, rinnovi.
+!t CMDB :: Configuration Management Database, archivio degli elementi di configurazione e delle relazioni tra loro.
+!t Configuration Item | CI :: ciò che si decide di governare come unità nella CMDB: un server, un'applicazione, un servizio.
+| Strumento | Domanda a cui risponde |
+| Registro degli asset | che cosa abbiamo e di chi è? |
+| ITAM | quanto costa, quando scade? |
+| CMDB | che cosa dipende da che cosa? |
+!G {"w":960,"h":250,"cap":"Si legge da sinistra: ogni elemento dipende dal successivo. Se lo storage si ferma, si fermano anche gli ordini.","nodes":[{"id":"s","t":"Ordini clienti","x":90,"y":70,"k":"lit"},{"id":"a","t":"ERP","x":290,"y":70},{"id":"d","t":"Database","x":470,"y":70},{"id":"v","t":"Macchina virtuale","x":680,"y":70},{"id":"t","t":"Storage","x":880,"y":70,"k":"cls"},{"id":"i","t":"Active Directory","x":290,"y":200}],"edges":[{"f":"s","t":"a"},{"f":"a","t":"d"},{"f":"d","t":"v"},{"f":"v","t":"t"},{"f":"a","t":"i"}]}
+!t Storage :: i dischi, spesso condivisi, su cui più macchine tengono i dati.
+**A che cosa serve in pratica.** L'allarme "10.20.4.15, accessi strani" dice poco. Con la CMDB diventa "database ordini, proprietario Logistica, criticità alta, ripristino entro 2 ore": la priorità cambia.
+## classificare | Giorno 3, slide 57-63 | Classificare le informazioni
+!t Classificazione delle informazioni :: assegnare a un'informazione un livello che decide come va trattata.
+Esempio di livelli: pubblico, interno, confidenziale, riservato. Lo standard ISO 27001 non impone quattro livelli: nomi e numero li sceglie l'organizzazione. Si decide in base alle conseguenze, non al tipo di file. A ogni etichetta vanno collegate regole precise: chi legge, dove si conserva, come si trasmette.
+!t Crown jewels | gioielli della corona :: i pochi asset la cui compromissione avrebbe conseguenze eccezionali.
+!x Riservato non vuol dire importante
+Un piano di evacuazione, una telemetria di temperatura, una chiave per firmare il firmware: quale proprietà conta di più?
+!s
+**Piano di evacuazione**: disponibilità e correttezza, non segretezza. Telemetria: integrità e disponibilità. Chiave di firma: riservatezza e integrità, è un gioiello della corona: chi la ruba fa accettare qualsiasi firmware.
+!!
+## bia | Giorno 3, slide 64-73 | Business Impact Analysis
+!t BIA | Business Impact Analysis :: analisi di che cosa succede all'organizzazione, nel tempo, se un'attività si ferma, e di che cosa serve per ripartire.
+| Risk assessment | BIA |
+| quali scenari possono danneggiarci? | se si ferma, quanto male fa e dopo quanto? |
+| guarda minacce e vulnerabilità | guarda priorità e dipendenze |
+| la causa conta | la causa non conta: incendio o ransomware, il fermo è lo stesso |
+Parte **dal servizio**, non dai server.
+!t RTO | Recovery Time Objective :: entro quanto tempo il servizio deve tornare a un livello accettabile.
+!t RPO | Recovery Point Objective :: a quale momento del passato si deve poter tornare con i dati, cioè quanti dati si accetta di perdere.
+!t MTPD :: Maximum Tolerable Period of Disruption, la durata oltre la quale il danno diventa inaccettabile.
+!t WRT :: Work Recovery Time, il tempo dopo il ripristino tecnico per rimettere in ordine dati e lavoro.
+!G {"w":960,"h":200,"cap":"L'incidente è alle 15:00. RPO guarda indietro, RTO guarda avanti.","nodes":[{"id":"r","t":"14:30 dati","x":80,"y":90,"k":"lit"},{"id":"i","t":"15:00 fermo","x":360,"y":90,"k":"cls"},{"id":"o","t":"17:00 attivo","x":640,"y":90},{"id":"n","t":"normalità","x":885,"y":90}],"edges":[{"f":"i","t":"r","l":"RPO 30 min"},{"f":"i","t":"o","l":"RTO 2 ore"},{"f":"o","t":"n","l":"WRT"}]}
+**Tre equivoci.** RPO non è la frequenza dei backup: è il requisito, il backup è uno dei mezzi. RTO è un obiettivo, non una garanzia: va provato. "Server acceso" non è "servizio ripristinato".
+RTO e RPO a zero per tutto? Costa moltissimo: siti doppi, copie sincrone, personale sempre presente. La BIA serve a spendere dove conta.
+| Processo | RTO | RPO | Perché |
+| Produzione CNC | 30-60 minuti | molto basso | pezzi costosi da buttare, safety |
+| Ordini e spedizioni | 2-4 ore | 30-60 minuti | penali |
+| Formazione interna | 2-3 giorni | 24 ore | si può fare a mano |
+I valori sono didattici: quelli veri vengono da interviste e dati.
+!x La replica basta?
+Un'azienda copia i dati in tempo reale su un secondo sistema e dice: "abbiamo RPO zero, i backup non servono". Dov'è l'errore?
+!s
+La replica copia **anche** le cancellazioni e i file cifrati da un ransomware, all'istante. Protegge dai guasti, non dagli errori e dagli attacchi. Servono anche copie separate e precedenti (capitolo 37).
+!!
+Le **dipendenze condivise** sono le più pericolose: DNS, identità, rete centrale, storage, elettricità. Nessuno le cita come "servizi importanti", ma se cadono si ferma tutto.
+!c
+- Un asset è tutto ciò che permette all'organizzazione di raggiungere i suoi obiettivi, non solo l'hardware.
+- Il proprietario decide, il custode esegue.
+- La scoperta attiva interroga, quella passiva ascolta; in OT si procede con prudenza e in accordo con la produzione.
+- La CMDB contiene elementi e relazioni; l'ITAM governa ciclo di vita e costi.
+- La classificazione dipende dalle conseguenze e i livelli sono scelti dall'organizzazione.
+- La BIA parte dal servizio e studia l'effetto del fermo nel tempo, qualunque sia la causa.
+- RTO è il tempo entro cui ripristinare; RPO è il punto nel tempo a cui tornare con i dati.
+!!
+!q Che differenza c'è tra RTO e RPO? || RTO è l'obiettivo di tempo per riportare il servizio a un livello accettabile; RPO è il punto temporale dei dati a cui occorre poter tornare, cioè la perdita di dati tollerabile. RPO non coincide con la frequenza dei backup.
+!q Che differenza c'è tra risk assessment e BIA? || Il primo studia scenari, minacce, vulnerabilità e plausibilità. La seconda studia come crescono le conseguenze di un'interruzione nel tempo, indipendentemente dalla causa, e quali risorse servono per ripartire.
+!q Discovery attiva e passiva: vantaggi e limiti? || L'attiva invia richieste, è mirata e rapida ma genera traffico e può disturbare sistemi fragili. La passiva osserva traffico esistente, è innocua ma vede solo ciò che comunica nei punti osservati. In pratica si combinano.
+!q In OT la scansione attiva è vietata? || Non in assoluto. Va valutata con fonti passive prima, prove in laboratorio, strumenti compatibili, coordinamento con la produzione, ritmo limitato e possibilità di tornare indietro.
+!q Che cosa aggiunge una CMDB a un elenco? || Le relazioni tra elementi, le configurazioni e il servizio supportato: permette di capire l'impatto di un guasto o di una vulnerabilità e di arricchire gli allarmi.
+!q Asset owner e custodian? || L'owner ha la responsabilità decisionale su classificazione, accessi e requisiti; il custodian applica tecnicamente i controlli per suo conto.
+!q Perché l'indirizzo IP non identifica un asset? || Perché può essere dinamico, riutilizzato o tradotto da NAT. Si usano più identificatori con regole di riconciliazione.

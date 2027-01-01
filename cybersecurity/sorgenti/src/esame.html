@@ -1,0 +1,50 @@
+<section id="esame" class="band"><div class="wrap">
+<h2>Com'è l'esame</h2>
+<div class="text">
+<p>L'esame è <b>un progetto</b>. Dagli appunti pubblici sulle lezioni di Arcieri (dicembre 2026) si ricava la forma: un piccolo servizio che usa il WAF DCSSF del professore e una rete blockchain Hyperledger Fabric, avviati con Docker, con la dimostrazione delle difese adottate. La parte 11 del libro spiega come sceglierlo, costruirlo e presentarlo, con un esempio completo e funzionante.</p>
+<p class="btns"><a class="btn" href="capitoli/45-scegliere-il-progetto.html">Inizia dal progetto</a> <a class="btn alt" href="https://github.com/Hiperversum/biblioteca-magistrale/tree/main/cybersecurity/progetto-esempio">Codice dell'esempio</a></p>
+</div>
+<h3>Che cosa è certo e che cosa va chiesto</h3>
+<table class="tb stack">
+<thead><tr><th>Informazione</th><th>Fonte</th></tr></thead><tbody>
+<tr><td data-l="Informazione">9 CFU, docenti Maurizio Talamo e Franco Arcieri, nessun prerequisito</td><td data-l="Fonte"><a href="https://didattica.uniroma2.it/it/informazioni/index/insegnamento/220351/">scheda ufficiale</a></td></tr>
+<tr><td data-l="Informazione">WAF e rete Fabric in Docker; esempi: alert su blockchain, contributi a un articolo di ricerca, filiera</td><td data-l="Fonte"><a href="https://github.com/shaxness/uni-notes/blob/main/Fondamenti_Cyber/Arcieri/3HTTP_Autenticazione_Blockchain.md">appunti di uno studente</a> sulla lezione di Arcieri</td></tr>
+<tr><td data-l="Informazione">Criteri con cui valutare un progetto DCSSF, 7 voci da 0 a 4</td><td data-l="Fonte">manuale DCSSF, <a href="capitoli/15-laboratori-dcssf.html#c15-prove">capitolo 15</a>; non è scritto che siano quelli dell'esame</td></tr>
+<tr><td data-l="Informazione">Lavoro singolo o in gruppo, consegna, scadenza, discussione</td><td data-l="Fonte">non trovato: va chiesto al docente</td></tr>
+<tr><td data-l="Informazione">Prossimi appelli (quelli del 2026 sono passati)</td><td data-l="Fonte">Delphi</td></tr>
+</tbody></table>
+<div class="text">
+<p><span class="add">Osservazione</span> La scheda ufficiale, letta il 31 dicembre 2026, riporta ancora la modalità "orale". Può non essere aggiornata, oppure indicare la discussione del progetto. Conviene chiederlo.</p>
+<p>A Tor Vergata c'è anche un altro esame sulla sicurezza, dedicato a Internet e alle infrastrutture di rete. Questo libro non lo riguarda: è utile saperlo quando si cercano appunti online.</p>
+</div>
+<h3>Che cosa studiare per fare il progetto</h3>
+<table class="tb stack">
+<thead><tr><th>Quando</th><th>Capitoli</th><th>A che cosa servono nel progetto</th></tr></thead><tbody>
+<tr><td data-l="Quando">Prima di scegliere l'idea</td><td data-l="Capitoli">01-04, 45</td><td data-l="A che cosa servono nel progetto">beni, minacce, superficie di attacco, hash e firme</td></tr>
+<tr><td data-l="Quando">Prima di scrivere l'applicazione</td><td data-l="Capitoli">05, 06, 12, 13</td><td data-l="A che cosa servono nel progetto">login, token, sessioni, errori web più comuni</td></tr>
+<tr><td data-l="Quando">Prima di scrivere le regole</td><td data-l="Capitoli">09-11, 14, 15</td><td data-l="A che cosa servono nel progetto">come viaggia una richiesta, WAF, IPS e IDS, linguaggio ARS</td></tr>
+<tr><td data-l="Quando">Prima di toccare la blockchain</td><td data-l="Capitoli">42-44</td><td data-l="A che cosa servono nel progetto">ledger, consenso, Hyperledger Fabric dal vivo</td></tr>
+<tr><td data-l="Quando">Durante il lavoro</td><td data-l="Capitoli">19, 20, 46, 47</td><td data-l="A che cosa servono nel progetto">alert, falsi positivi, costruzione, prove</td></tr>
+<tr><td data-l="Quando">Per rispondere sulle scelte</td><td data-l="Capitoli">07, 08, 16-18, 22-26</td><td data-l="A che cosa servono nel progetto">deleghe, Zero Trust, rischio, incidenti, modelli formali</td></tr>
+<tr><td data-l="Quando">Per completare il programma</td><td data-l="Capitoli">21, 27-41</td><td data-l="A che cosa servono nel progetto">cloud, sicurezza fisica, postazioni</td></tr>
+</tbody></table>
+<h3>Il programma ufficiale e dove studiarlo</h3>
+<table class="tb stack">
+<thead><tr><th>Punto del programma</th><th>Capitoli</th></tr></thead><tbody>
+<tr><td data-l="Punto del programma">1. Sistema gerarchico: server web, autenticazione, riservatezza, integrità, crittografia, SSL, PKI e certificati</td><td data-l="Capitoli">01-06, 12-14</td></tr>
+<tr><td data-l="Punto del programma">2. Sistema cooperativo: definizione, obiettivi, assenza di gerarchia, monitoraggio di reti, database e file system, regole predefinite e apprese</td><td data-l="Capitoli">07, 08, 11, 15, 25, 42</td></tr>
+<tr><td data-l="Punto del programma">3. Cybersecurity e machine learning: social network analysis</td><td data-l="Capitoli">20, 21, 24, 26, 42</td></tr>
+<tr><td data-l="Punto del programma">4. Piena informazione: database e ledger distribuiti, eliminazione degli intermediari, blockchain</td><td data-l="Capitoli">43, 44</td></tr>
+</tbody></table>
+<h3>Che cosa il professore chiede di saper fare</h3>
+<div class="text">
+<p>L'ultima lezione di Arcieri (Giorno 32, slide 158-172) contiene una "preparazione alla valutazione finale" del suo modulo. Vale anche per discutere un progetto:</p>
+<ul>
+<li>collegare i concetti tra loro, senza elencare numeri isolati;</li>
+<li>motivare la scelta di un controllo e proporre un modo per verificarlo;</li>
+<li>riconoscere le affermazioni assolute sbagliate, come "la VPN protegge da tutto";</li>
+<li>distinguere standard, buona pratica, regola interna e obbligo di legge.</li>
+</ul>
+<p>Per allenarsi a discutere le scelte, <a href="capitoli/domande.html">le domande a caso</a> pescano da tutto il libro o da un solo capitolo.</p>
+</div>
+</div></section>

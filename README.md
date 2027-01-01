@@ -8,6 +8,7 @@ Ogni libro segue le slide del corso in ordine, con spiegazioni collegate, grafi,
 | Materia | Stato | Apri |
 |---|---|---|
 | Knowledge Engineering | completo, 16 capitoli | [apri il libro](knowledge-engineering/index.html) · [cartella](knowledge-engineering/) |
+| Cybersecurity | completo, 47 capitoli e un progetto d'esempio | [apri il libro](cybersecurity/index.html) · [cartella](cybersecurity/) |
 
 ## Come usarli
 
@@ -24,6 +25,7 @@ knowledge-engineering/     tutto il materiale di Knowledge Engineering
   capitoli/                le pagine dei capitoli
   css/  js/                grafica ed esercizi interattivi
   sorgenti/                testi e script per rigenerare il libro
+cybersecurity/             tutto il materiale di Cybersecurity, organizzato allo stesso modo
 ```
 Ogni nuova materia avrà la sua cartella, organizzata allo stesso modo.
 

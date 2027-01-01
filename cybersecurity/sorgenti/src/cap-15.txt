@@ -1,0 +1,161 @@
+# I laboratori del professore: DCSSF | Fonti: repository dcssf-student (manuale e laboratori), F. Arcieri
+~ Il professore ha scritto uno strumento, DCSSF, che mette insieme ciò che si è visto finora: un WAF che decide sulla richiesta, un IDS che osserva le sequenze, un IPS che blocca. I laboratori mostrano il caso di una richiesta corretta da sola ma sbagliata nella sequenza. Lo stesso strumento serve per il progetto d'esame (capitoli 45-47).
+## che-cose | Manuale, introduzione | Che cos'è DCSSF e che problema risolve
+!t DCSSF :: *Distributed Cooperative Systems Security Framework*, strumento didattico e operativo che applica regole alle richieste e collega gli eventi tra servizi che cooperano.
+!t Sistemi cooperativi | sistema informatico cooperativo :: più servizi, spesso di organizzazioni diverse, che portano avanti insieme un processo senza un capo che li comandi tutti.
+**Il problema.** Un pagamento passa per tre servizi: richiesta, validazione, approvazione. Un normale WAF guarda una richiesta alla volta: "approva il pagamento A" è scritta bene, quindi passa. Ma se A non è mai stato validato? Nessuna singola richiesta lo rivela: bisogna collegare gli eventi nel tempo.
+!k Tre ruoli nello stesso strumento
+WAF :: Controlla la richiesta HTTP in arrivo: percorso, metodo, parametri.
+IPS :: Decide **subito**, prima di inoltrare: passa o risponde 403.
+IDS :: Osserva **dopo**, collega gli eventi, scrive un rapporto o aggiorna uno stato.
+!!
+Ciò che **non** fa: non autentica gli utenti, non garantisce che un pagamento sia avvenuto davvero, non annulla richieste già inoltrate. Queste cose restano ai servizi.
+## collocazione | Manuale, capitolo Architettura | Dove si mette nella rete
+!G {"w":960,"h":230,"cap":"DCSSF sta nella DMZ. I servizi interni non devono essere raggiungibili saltandolo.","nodes":[{"id":"u","t":"Utenti","x":70,"y":110},{"id":"f","t":"Firewall esterno","x":255,"y":110,"k":"cls"},{"id":"d","t":"DMZ: DCSSF","x":460,"y":110,"k":"lit"},{"id":"g","t":"Firewall interno","x":665,"y":110,"k":"cls"},{"id":"s","t":"Servizi","x":870,"y":110}],"edges":[{"f":"u","t":"f"},{"f":"f","t":"d"},{"f":"d","t":"g"},{"f":"g","t":"s"}]}
+Fa anche da reverse proxy (capitolo 10). Il firewall interno permette solo ciò che serve. Domande da farsi prima di usarlo: dove termina TLS? chi può dire qual è l'indirizzo vero del client? che cosa succede se il servizio dietro non risponde?
+## ars | Laboratorio "Una pagina da proteggere" | Leggere una regola
+!t ARS :: il linguaggio in cui si scrivono le regole di DCSSF. I file `.ars` contengono le regole, i `.conf` la configurazione.
+!t Docker :: strumento per avviare programmi dentro container, uguali su ogni computer. L'immagine del corso è `francoarcieri/dcssf:07.05`.
+```
+DEFINE IPS "blocca-pagina-riservata"
+    CONDITION http.url is "/riservata"
+    ACTION ANSWER 403 "Accesso molto ma molto negato"
+;
+DEFINE IPS "inoltra-pagina-pubblica"
+    CONDITION http.url is "/pubblica"
+    ACTION tcp.redirect "127.0.0.1:35410"
+;
+DEFINE IPS "buco nero"
+    CONDITION v_vero is TRUE
+    ACTION ANSWER 403 "Url errata"
+;
+```
+| Pezzo | Significato |
+| `DEFINE IPS "nome"` | definisco una regola che decide subito |
+| `CONDITION` | quando vale |
+| `ACTION ANSWER 403` | rispondo io: la richiesta non arriva al servizio |
+| `ACTION tcp.redirect` | inoltro al servizio a quell'indirizzo |
+| `;` | fine della regola |
+L'ultima regola, "buco nero", ha una condizione sempre vera: prende tutto ciò che non è stato accettato prima. È il **default deny** del capitolo 10, scritto in tre righe.
+!x Che cosa succede se si toglie l'ultima regola?
+E se invece la si sposta per prima?
+!s
+Senza, un percorso non previsto non ha una decisione esplicita. Per prima, blocca **tutto**, anche `/pubblica`: è sempre vera e si applica la prima regola che corrisponde. L'ordine delle regole è parte del loro significato.
+!!
+## primo-lab | labs/first-page | Primo laboratorio: una pagina da proteggere
+Serve Linux, Docker, Python 3.9 o più recente e `curl`.
+!t curl :: programma da riga di comando per inviare richieste HTTP e vedere la risposta.
+!t Loopback | 127.0.0.1 | localhost :: l'indirizzo con cui un computer parla con sé stesso. Nessuno da fuori lo raggiunge.
+```
+./scripts/check-runtime-image.sh        c'è l'immagine?
+./scripts/pull-runtime-image.sh         se manca, la scarica
+cd labs/first-page
+./start-backend.sh                      terminale 1: il servizio finto, porta 35410
+./start-dcssf.sh                        terminale 2: DCSSF, porta 35400
+
+curl -i http://127.0.0.1:35400/riservata     atteso: 403
+curl -i http://127.0.0.1:35400/pubblica      atteso: 200
+```
+La prova si fa sul contatore del servizio, non sul 403: se dopo la richiesta bloccata non è aumentato, la richiesta non è mai arrivata. Un 403 potrebbe averlo dato anche il servizio stesso.
+!f Il metodo di ogni laboratorio
+Diretto :: Chiama il servizio senza DCSSF. Annota risposta e contatore.
+Protetto :: Ripeti passando da DCSSF.
+Confronta :: Risposta **e** contatore.
+Limiti :: Che cosa la regola non copre?
+!!
+## sqli | LAB-01, "SQL injection e pattern matching" | Secondo laboratorio: perché una firma non basta
+Un servizio finto cerca nel catalogo. La regola blocca la stringa esatta:
+```
+CONDITION http.url is "/api/search"  e  http.query["q"] is "'+OR+'1'='1"
+ACTION ANSWER 403 "SQLI_DEMO_BLOCKED"
+```
+| Come si scrive lo spazio | DCSSF vede | Risultato atteso |
+| `+` (la forma prodotta da curl) | `'+OR+'1'='1` | bloccata |
+| `%20` | `' OR '1'='1` | passa: la stringa è diversa |
+Il servizio dietro interpreta entrambe allo stesso modo. È un **falso negativo**: il controllore e il controllato hanno letto cose diverse.
+!t Encoding :: la regola con cui i caratteri diventano byte. `é` in UTF-8 sono i due byte C3 A9; in un URL lo spazio può diventare `%20` o `+`.
+!t UTF-8 :: il modo più usato per rappresentare i caratteri di tutte le lingue come byte.
+!t Hyperscan :: motore che cerca molti schemi di testo insieme, molto velocemente.
+Il WAF deve leggere la richiesta come la leggerà l'applicazione. Ma decodificare più volte "per sicurezza" crea altre differenze. Il rimedio principale resta la query parametrizzata (capitolo 13).
+!o Il manuale segnala che per LAB-01 e LAB-02 gli esiti sono quelli *attesi*, non verificati in esecuzione: se il risultato sul proprio computer è diverso, conta ciò che si osserva.
+## sequenze | LAB-06 e laboratorio finanziario | Terzo laboratorio: riconoscere una sequenza
+Due servizi: A riceve `/flow/start`, B riceve `/flow/commit`. Presi da soli, sono normali. Insieme, per la **stessa pratica**, sono la sequenza da riconoscere (è una scelta del laboratorio, non un attacco reale).
+!f Come collaborano IDS e IPS
+start :: Inoltrata ad A. L'IDS nota: "pratica mix-A iniziata" e aspetta fino a 20 secondi.
+commit :: Inoltrata a B. L'IDS riconosce la **stessa** pratica.
+Stato :: L'IDS scrive: mix-A in quarantena, e un rapporto.
+protected :: Nuova richiesta per mix-A: l'**IPS** legge lo stato e risponde 403.
+!!
+!k Le parole della regola IDS
+TIMEOUT 20 :: Quanto aspettare il secondo evento.
+CONDITION :: Il primo evento.
+VAR tx :: Ricorda l'identificativo della pratica.
+NEXT :: Il secondo evento, che deve avere lo stesso identificativo.
+AND :: Servono tutti gli eventi indicati, in qualsiasi ordine.
+OR :: Basta uno dei rami previsti.
+SET :: Scrive il risultato in una tabella comune.
+REPORT :: Produce il rapporto.
+!!
+**Tre conseguenze di questo funzionamento.**
+1. L'IDS lavora **dopo**: non può fermare start e commit, già passati. Può solo preparare la decisione successiva.
+2. L'identificativo `tx` serve a non mescolare pratiche diverse che si alternano. Ma lo scrive il client: non prova chi è.
+3. Collegare eventi non significa garantire la transazione: se un servizio fallisce a metà, DCSSF non lo ripara.
+!t Transazione :: insieme di operazioni che deve riuscire tutto o non avere effetto.
+!x Pratiche intrecciate
+Arrivano in quest'ordine: start A, start B, commit A, commit C. Quali sequenze sono complete? Che cosa risponde `/flow/protected` per A, B e C?
+!s
+Completa solo **A**. B aspetta ancora; C ha un commit senza start, che non conta. Quindi A riceve 403, B e C passano (C passa anche se è strano: la regola non lo prevedeva). Se si vuole segnalare un commit senza start, serve un'altra regola.
+!!
+Il **laboratorio finanziario** fa lo stesso con tre servizi: `payment` → `validated` → `approved` oppure `denied`. Il rapporto di A non deve comparire prima di A-validated, neanche se in mezzo arriva B-validated.
+## altri | Catalogo dei laboratori | Gli altri laboratori
+| Laboratorio | Che cosa mostra |
+| LAB-02, abuso di autenticazione | due accessi con utenti diversi fanno scattare l'IDS; poi `/account` è negato. Può colpire anche utenti veri |
+| Sanità | richiesta, risultato, referto: la sequenza tra organizzazioni |
+| Catena di fornitura | ordine, verifiche, esito |
+| LAB-07, threat intelligence | trasformare indicatori esterni in regole, con revisione di una persona |
+Tutto gira su loopback con dati finti: non vanno puntati su sistemi reali.
+## prove | Manuale, "Dal problema di sicurezza all'esperimento" e "Prove integrative" | Progettare da soli: il metodo e le tre prove
+Il manuale chiude con tre prove senza soluzione. Non è scritto che facciano parte dell'esame, ma la griglia mostra che cosa il professore guarda in un lavoro come il progetto.
+!f Il metodo, prima di scrivere una regola
+Attori :: Chi partecipa? Quali servizi, di chi?
+Minaccia :: Che abuso temo? Quale proprietà deve restare vera?
+Strumento :: Serve decidere **subito** (IPS) o basta riconoscere dopo (IDS)?
+Correlazione :: Quale dato lega gli eventi della stessa pratica?
+Tempo :: In che ordine arrivano? Dopo quanto smetto di aspettare?
+Controprova :: Scrivo la regola e anche il caso che **deve passare**.
+Effetti :: Chi blocco per errore? Che cosa succede con due pratiche insieme?
+Traccia :: Annoto comandi e risultati, così altri possono rifare la prova.
+!!
+!k Le tre prove
+Portale con più ruoli :: Base. Pagine pubbliche, profilo in sola lettura, area per l'amministratore. Si verifica che una richiesta vietata **non arrivi** al servizio.
+Catena di fornitura :: Media. Ordine, due verifiche in qualsiasi ordine, consegna o problema. Si provano due pratiche intrecciate, eventi mancanti e doppi.
+Pagamento tra più enti :: Avanzata. Pagamento, validazione, esito. Si distingue ciò che blocca subito da ciò che osserva soltanto. Il pagamento vero resta compito dell'applicazione.
+!!
+| Criterio di valutazione | Punteggio pieno se... |
+| Analisi di sicurezza | confini, abusi e ipotesi sono scritti |
+| Efficacia | si dimostra che la richiesta non è stata inoltrata |
+| Regole ARS | si spiega perché vale la prima regola che corrisponde |
+| Correlazione | si provano pratiche intrecciate |
+| Falsi positivi | ci sono casi leciti e casi vietati |
+| Riproducibilità | preparazione, prove e pulizia sono chiare |
+| Limiti | si dice che cosa la soluzione non garantisce |
+Ogni criterio vale da 0 a 4, per un totale di 28. Il manuale suggerisce 20 come soglia, senza nessuno zero su efficacia, regole e limiti. La presenta come proposta didattica.
+!x Prova 3, in piccolo
+Un pagamento risulta `approved` ma non è mai passato da `validated`. Quale strumento lo riconosce, e che cosa può fare?
+!s
+Serve la **correlazione**, quindi l'IDS, con una regola scritta per questo caso: la singola richiesta `approved` è corretta. L'IDS può scrivere un rapporto e segnare la pratica, così l'IPS nega le richieste successive. Non può annullare l'approvazione già inoltrata: se deve essere impossibile, il controllo va messo dentro il servizio che approva. Controprova: una pratica completa deve passare senza allarmi.
+!!
+!c
+- DCSSF affianca al controllo della singola richiesta la correlazione degli eventi tra servizi cooperanti.
+- La regola IPS decide prima dell'inoltro; la regola IDS osserva dopo e può influire solo sulle richieste successive.
+- La prova di un blocco è il contatore del servizio che non aumenta, non solo il codice 403.
+- Una firma esatta produce falsi negativi se WAF e applicazione interpretano la codifica in modo diverso.
+- L'identificativo di correlazione è fornito dal client: collega gli eventi, non prova l'identità.
+- La correlazione non garantisce atomicità né l'esito della transazione.
+!!
+!q Che cosa aggiunge DCSSF a un WAF tradizionale? || La correlazione di eventi nel tempo tra servizi diversi: un WAF classico valuta ogni richiesta da sola, DCSSF può riconoscere sequenze e usare quello stato per decidere sulle richieste successive.
+!q Perché l'IDS non può bloccare la richiesta che osserva? || Perché opera in modo asincrono dopo l'inoltro. Può scrivere uno stato condiviso che una regola IPS, in linea, leggerà per negare una richiesta successiva.
+!q Come dimostri che una richiesta è stata davvero bloccata dal gateway? || Confrontando il comportamento diretto e quello attraverso il gateway: risposta 403 locale e contatore del backend invariato.
+!q Perché una regola che cerca una stringa esatta è aggirabile? || Perché lo stesso valore ha più codifiche. Se il WAF confronta una forma e l'applicazione ne interpreta un'altra, si ha un falso negativo. Serve una normalizzazione coerente con l'applicazione, e il rimedio primario resta nel codice.
+!q Che ruolo ha l'identificativo di transazione? || Permette di associare eventi della stessa pratica anche quando sono intercalati con altri. Essendo fornito dal client non è una prova di identità né di autorizzazione.
+!q Come si progetta una difesa con DCSSF? || Si individuano attori, minaccia e proprietà; si sceglie se decidere subito (IPS) o riconoscere dopo (IDS); si definiscono correlazione e tempi; si scrive la regola con una prova lecita e una vietata; si dichiarano falsi positivi e limiti.

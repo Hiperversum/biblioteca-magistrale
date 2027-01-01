@@ -1,0 +1,100 @@
+# Che cos'è la cybersecurity | Fonti: Talamo, Lezione 1 (2025); Arcieri, Giorno 1, slide 6-13
+~ Si parte da zero. La materia sembra disordinata perché è cresciuta come somma di risposte a problemi diversi, arrivati uno dopo l'altro. Vediamo quindi la storia in breve, poi le tre proprietà che si vogliono difendere (riservatezza, integrità, disponibilità), poi i due mondi in cui si applicano, quello delle informazioni e quello delle macchine fisiche. Si chiude con il motivo per cui il corso comincia dall'identità.
+## definizione | Talamo, Lezione 1 | Una prima definizione
+La cybersecurity è l'insieme di tecniche, regole e organizzazione che protegge sistemi, reti, dati e persone da chi vuole danneggiarli o usarli senza permesso. Non è solo tecnica: un ottimo firewall non serve se chi lo gestisce non sa quali collegamenti deve permettere.
+!t Sistema informatico :: l'insieme di computer, programmi, reti, dati e persone che insieme svolgono un servizio, per esempio il portale di un'università.
+!t Attaccante :: chi prova a usare un sistema in un modo che il proprietario non ha autorizzato. Può essere un criminale, un concorrente, uno Stato o anche un dipendente.
+!t Rete :: un insieme di dispositivi collegati che si scambiano dati. Internet è una rete di reti.
+!t Server :: un programma (e per estensione il computer che lo ospita) che aspetta richieste e risponde.
+!t Client :: il programma che fa la richiesta. Il browser è il client, il sito è il server.
+La lezione di apertura insiste su un punto: la sicurezza è spesso trattata come un **accessorio** aggiunto alla fine, mentre dovrebbe essere una proprietà strutturale del sistema, decisa mentre lo si progetta. 
+## storia | Talamo, Lezione 1 | Perché la materia è così frammentata
+Ogni epoca ha avuto un problema nuovo e ha prodotto una soluzione nuova. Le soluzioni vecchie sono rimaste in uso accanto a quelle nuove.
+!f Cinquant'anni di problemi
+Anni '60 e '70 :: Il computer è uno solo, enorme (**mainframe**), usato da militari e scienziati. Il problema è controllare chi può accedervi e con quali privilegi.
+Anni '80 :: Arrivano i personal computer e le reti locali. I dati non stanno più in un posto solo, quindi si proteggono i **sistemi operativi** e i dati sparsi.
+Anni '90 :: Internet e i protocolli TCP/IP collegano tutti con tutti. Nascono **firewall**, antivirus e i primi sistemi che rilevano le intrusioni (IDS).
+Anni 2000 :: Commercio elettronico e servizi online: servono **transazioni protette**, crittografia, gestione delle identità, tutela dei dati personali.
+Dal 2010 :: Telefoni, cloud e oggetti connessi. La superficie esposta diventa planetaria e il problema tocca infrastrutture critiche, economia e geopolitica.
+!!
+!t Protocollo :: un accordo preciso su come due programmi si parlano: quali messaggi, in che ordine, con quale formato.
+!t Firewall :: un controllo che decide quali collegamenti di rete possono passare e quali no. Capitolo 10.
+!t Antivirus :: un programma che cerca e blocca software dannoso su un computer.
+!t Malware :: software scritto per fare danni o per agire di nascosto: virus, trojan, ransomware.
+!t IDS | Intrusion Detection System :: un sistema che osserva traffico o eventi e avvisa quando vede qualcosa di sospetto. Capitolo 11.
+!t Cloud :: computer, archivi e programmi di un fornitore, usati via Internet e pagati a consumo. Capitoli 27 e 28.
+!t IoT | Internet of Things :: oggetti con un piccolo computer e una connessione: sensori, telecamere, termostati.
+Il risultato è un **ecosistema eterogeneo**: molti standard tecnici (ISO/IEC 27001, NIST serie 800, CIS Controls, linee guida ENISA), schemi nazionali e internazionali con approcci diversi, prodotti proprietari che non si parlano. Questa varietà, insieme alla velocità con cui le tecnologie invecchiano, crea a sua volta debolezze.
+!t Standard :: un documento concordato che dice come fare una cosa, così che organizzazioni diverse la facciano in modo confrontabile.
+!t NIST :: National Institute of Standards and Technology, l'ente statunitense che pubblica molte delle guide usate in questo corso. La sigla SP 800-qualcosa indica una sua Special Publication.
+!t ISO/IEC 27001 :: lo standard internazionale su come organizzare la gestione della sicurezza delle informazioni. Capitolo 16.
+!t ENISA :: l'agenzia dell'Unione europea per la cybersecurity.
+Le debolezze di oggi vengono in gran parte da scelte di ieri: protocolli nati senza requisiti di sicurezza, modelli di fiducia implicita ("se sei nella rete interna sei dei nostri"), soluzioni locali poi estese a tutto il mondo. Si aggiungono la complessità crescente, la dipendenza da fornitori e la scarsità di persone con competenze trasversali.
+## discipline | Talamo, Lezione 1 | Cinque discipline, un problema solo
+!k Chi porta che cosa
+Informatica e ingegneria :: Gli strumenti: come si costruiscono e si proteggono sistemi e reti.
+Matematica e crittografia :: I fondamenti: perché un dato cifrato non si legge, perché una firma non si falsifica.
+Diritto e governance :: Le responsabilità: chi risponde, quali obblighi, quali scadenze. Esempi: GDPR (dati personali), NIS2 (servizi essenziali), Cyber Resilience Act (prodotti digitali).
+Scienze sociali e cognitive :: Le persone: come si viene ingannati. L'**ingegneria sociale** è uno dei modi di attacco più usati.
+Economia e gestione del rischio :: Le priorità: quanto costa un danno, quanto conviene spendere per evitarlo.
+!!
+!t GDPR :: il regolamento europeo sulla protezione dei dati personali. Chiede tra l'altro di raccogliere solo i dati necessari e di notificare certe violazioni.
+!t NIS2 :: la direttiva europea che impone misure di sicurezza e notifica degli incidenti a chi fornisce servizi importanti (energia, sanità, trasporti, digitale e altri).
+!t Ingegneria sociale :: convincere una persona a fare qualcosa che aiuta l'attaccante, invece di forzare una macchina.
+!t Governance :: il modo in cui un'organizzazione decide, assegna responsabilità e controlla che le decisioni siano rispettate.
+Mancano però un linguaggio comune e una teoria unificata. In questo libro la stessa parola può avere significati diversi in due capitoli: quando succede, viene segnalato.
+## cia | Arcieri, Giorno 1, slide 10 | Che cosa si difende: la triade CIA
+Quando si dice che un sistema è "sicuro", bisogna dire rispetto a che cosa. Le proprietà fondamentali sono tre.
+| Proprietà | Significa | Esempio di violazione |
+| Confidentiality, riservatezza | solo chi è autorizzato può conoscere l'informazione | un estraneo legge il database dei clienti |
+| Integrity, integrità | dati e configurazioni non cambiano senza autorizzazione | in un bonifico viene cambiato il beneficiario |
+| Availability, disponibilità | informazioni e servizi sono accessibili quando servono | il gestionale degli ordini è fermo durante la produzione |
+!t Triade CIA | CIA | triade CIA :: le tre proprietà di base della sicurezza: riservatezza, integrità, disponibilità.
+!t Database :: un archivio organizzato di dati che i programmi possono interrogare e modificare.
+La triade non stabilisce un ordine fisso. Il peso di C, I e A dipende dal processo. In una banca può dominare l'integrità; in un sito di vendite la disponibilità; in un archivio sanitario la riservatezza.
+!x Prova subito
+Per ogni caso di' quale proprietà è colpita per prima: (a) un hacker copia le cartelle cliniche; (b) un temporale spegne il server per due giorni; (c) uno studente si cambia un voto nel sistema; (d) un ransomware cifra tutti i file.
+!s
+(a) Riservatezza. (b) Disponibilità: la sicurezza riguarda anche eventi senza un colpevole. (c) Integrità. (d) Prima di tutto disponibilità, perché i file non si aprono più; se i dati sono stati anche copiati prima di cifrarli, anche la riservatezza. Un solo evento può colpire più proprietà.
+!!
+!t Ransomware :: malware che rende inutilizzabili i dati, di solito cifrandoli, e chiede un riscatto.
+Il programma ufficiale del corso cita anche l'**autenticazione** tra gli obiettivi della sicurezza: essere certi di chi c'è dall'altra parte. È il tema della Parte 2.
+## it-ot | Arcieri, Giorno 1, slide 6-13 | Due mondi: informazioni e processi fisici
+La stessa triade cambia peso secondo il mondo in cui si lavora.
+**IT** (Information Technology) è la tecnologia che elabora e trasmette informazioni: server, database, computer portatili, gestionali, servizi cloud. Un attacco qui di solito fa perdere, alterare o bloccare dati.
+**OT** (Operational Technology) è la tecnologia che controlla un processo fisico: una fabbrica, un acquedotto, una centrale. Un attacco qui può fermare una pompa o aprire una valvola.
+!t IT :: Information Technology, i sistemi che gestiscono informazioni.
+!t OT :: Operational Technology, i sistemi che osservano o comandano un processo fisico.
+!t PLC :: Programmable Logic Controller, il piccolo computer industriale che legge i sensori e comanda le macchine.
+!t HMI :: Human-Machine Interface, lo schermo da cui l'operatore vede e comanda l'impianto.
+!t Attuatore :: il componente che agisce sul mondo fisico: un motore, una valvola.
+!f Dal sensore alla valvola
+Sensore :: Misura 85 °C e lo comunica. Se il valore viene **alterato**, tutto ciò che segue ragiona su un dato falso.
+PLC :: Applica la logica: "sopra 80 °C apri la valvola". Decide correttamente, ma solo se il dato in ingresso è vero.
+Rete OT :: Trasporta il comando. Se il comando è **ritardato o bloccato**, nessun segreto è stato rubato, eppure il processo è fuori controllo.
+Attuatore :: Apre la valvola: qui un errore digitale diventa un fatto fisico.
+Processo :: La temperatura scende, oppure no.
+!!
+Nell'OT la triade resta, ma entra in gioco la **safety**: un comando malevolo o un guasto non deve mettere in pericolo persone o ambiente.
+!t Safety :: la sicurezza intesa come incolumità di persone e ambiente. In italiano si traduce anch'essa "sicurezza", ma è diversa dalla security, che riguarda la difesa da azioni ostili.
+| Aspetto | IT, tendenza frequente | OT, tendenza frequente |
+| Oggetto protetto | informazioni e servizi | processo fisico e informazioni |
+| Vita dei sistemi | anni | spesso decenni |
+| Aggiornamenti | frequenti | da validare e pianificare |
+| Fermo del sistema | spesso pianificabile | può essere costoso o pericoloso |
+| Safety | di solito indiretta | può essere il primo requisito |
+Sono tendenze generali: anche un servizio Internet può avere bisogno di disponibilità quasi continua. Il capitolo 16 riprende il tema con le architetture industriali.
+## identita | Talamo, Lezione 1 | Perché il corso parte dall'identità
+Tra tutti i punti di partenza possibili, il corso sceglie l'**identità digitale**. Il motivo è che quasi ogni decisione di sicurezza si riduce a tre domande: chi sta chiedendo, che cosa può fare, a chi si attribuisce ciò che è successo. Un errore sulla prima rende inutili le altre due.
+L'identità è anche il punto in cui si toccano le discipline viste sopra: tecnologia (come si verifica), diritto (chi risponde), società (di chi ci si fida). Prima di arrivarci servono però altri tre strumenti: il vocabolario del rischio, l'idea di perimetro e un po' di crittografia. Sono i prossimi capitoli.
+!c
+- La cybersecurity è cresciuta come somma di risposte a problemi successivi, per questo è frammentata in standard e prodotti diversi.
+- Le tre proprietà da difendere sono riservatezza, integrità e disponibilità; il loro peso dipende dal processo, non c'è un ordine fisso.
+- L'IT protegge informazioni e servizi; l'OT controlla processi fisici, quindi aggiunge la safety di persone e ambiente.
+- Molte debolezze attuali vengono da protocolli nati senza sicurezza e da modelli di fiducia implicita.
+- Il corso parte dall'identità perché ogni decisione di accesso e ogni attribuzione di responsabilità dipende da essa.
+!!
+!q Perché la cybersecurity è una disciplina frammentata? || Perché si è sviluppata per risposte successive a problemi specifici (mainframe, PC, Internet, commercio elettronico, cloud e IoT) e non da una teoria unitaria. Ne derivano standard, framework e prodotti eterogenei, spesso non interoperabili, e la mancanza di un linguaggio comune tra discipline diverse.
+!q Che cos'è la triade CIA? Esiste un ordine di importanza? || Riservatezza, integrità e disponibilità. Non esiste un ordine fisso: il peso dipende dal processo e dal rischio. In una banca può prevalere l'integrità, in un servizio online la disponibilità.
+!q Qual è la differenza concettuale più importante tra IT e OT? || L'OT ha autorità su un processo fisico. Un errore digitale può avere conseguenze materiali, quindi entra in gioco la safety, cioè la protezione di persone e ambiente.
+!q Perché l'identità digitale è un buon punto di partenza per studiare la sicurezza? || Perché è alla base di autenticazione, autorizzazione e responsabilità: stabilisce chi accede, che cosa può fare e a chi si attribuisce un'azione. È anche il punto in cui si incontrano tecnologia, diritto e società.

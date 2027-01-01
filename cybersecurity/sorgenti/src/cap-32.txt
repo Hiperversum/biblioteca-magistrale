@@ -1,0 +1,183 @@
+# Cifrare dischi e file | Fonti: Arcieri, Giorno 13 (slide 23-91) e Giorno 14
+~ Se un portatile rubato ha il disco cifrato, chi lo prende non legge i documenti. Il capitolo dice da che cosa protegge la cifratura del disco e da che cosa no, poi mostra come funziona su Windows (BitLocker) e su Linux (LUKS), e infine come si cifra un singolo file che deve viaggiare. Per ogni sistema si guarda dove sta la chiave e chi la può recuperare.
+## fde | Giorno 13, slide 23-36 | Che cosa protegge la cifratura del disco
+!t FDE | Full Disk Encryption :: cifratura di quasi tutto il disco di un dispositivo. Dopo lo sblocco lettura e scrittura sono trasparenti per l'utente.
+!t Volume | partizione :: porzione di disco che il sistema tratta come un'unità a sé.
+| Situazione | La FDE aiuta? |
+| portatile spento rubato | sì |
+| disco smontato e collegato altrove | sì |
+| ransomware dopo il login | no |
+| amministratore che copia file a PC acceso | no |
+A computer acceso e sbloccato, infatti, il sistema decifra per chiunque sia autorizzato, malware compreso.
+!k Spento, sospeso, ibernato
+Sospeso :: Lo stato, chiavi comprese, è in RAM. Più esposto.
+Ibernato :: Lo stato è scritto sul disco, che è cifrato.
+Spento :: Le chiavi non sono in memoria. Il caso migliore.
+!!
+!t Cold boot :: attacco che legge la RAM subito dopo aver tolto corrente, perché i dati vi restano per poco tempo. Oggi conta meno del furto di un portatile lasciato acceso.
+**E la legge?** "PC cifrato perso, nessun data breach" è sbagliato. La cifratura riduce molto il rischio, e può evitare l'avviso agli interessati (art. 34), ma la valutazione va fatta.
+**Chiave di recupero**: se nessuno ha la chiave di recupero, il dato è sicuro *e perso*.
+!t Escrow | chiave di recupero | recovery key :: custodire centralmente una chiave di riserva per recuperare i dati. Chi la ottiene scavalca la protezione normale.
+## bitlocker | Giorno 13, slide 37-59 | Windows: BitLocker
+!t BitLocker :: la cifratura dei volumi integrata in Windows.
+!t TPM :: Trusted Platform Module, componente che protegge chiavi e registra misure dello stato di avvio. Può essere un chip separato, integrato o realizzato nel firmware.
+!f Che cosa succede all'accensione
+Avvio :: Il firmware avvia il primo programma.
+Misura :: Il TPM registra che cosa è partito.
+Confronto :: Lo stato è quello atteso?
+Rilascio :: Il TPM consegna il segreto.
+Sblocco :: Il volume si apre.
+!!
+Se lo stato è cambiato, Windows chiede la chiave di recupero. **Non** vuol dire "c'è un virus": spesso è un aggiornamento del firmware.
+!t Protettore | protector :: in BitLocker, il modo con cui si protegge la chiave del volume: TPM, TPM con PIN, chiavetta, password di recupero. Ce ne può essere più di uno.
+| Protettore | Per chi | Prezzo da pagare |
+| solo TPM | PC da ufficio | nessuno, è automatico |
+| TPM + PIN | portatile di un dirigente | un codice a ogni avvio |
+| chiavetta | PC vecchi senza TPM | se viaggia con il PC, serve a poco |
+Il TPM non è sempre obbligatorio per BitLocker, anche se Windows 11 lo richiede tra i requisiti.
+!t XTS-AES | XTS :: modo di usare AES pensato per i dischi. Cifra ma non garantisce l'integrità, a differenza di GCM.
+!x "256 è il doppio di 128, quindi è due volte più sicuro" (slide 78)
+Come rispondi all'auditor?
+!s
+No. AES-128 è già molto forte ed è l'impostazione predefinita di BitLocker. (Con una chiave più lunga di 128 bit le combinazioni non raddoppiano: si moltiplicano per 2¹²⁸. Ma nessuno prova già le prime.) AES-256 ha senso se lo chiede una norma. I rischi veri sono altrove: una chiave di recupero esposta, un PC compromesso.
+!!
+**Sospendere non è decifrare.** Prima di un aggiornamento del firmware si può *sospendere* la protezione: il disco resta cifrato, ma non fa il controllo una volta. *Disattivare* invece lo decifra.
+## recupero | Giorno 13, slide 60-84 | Il vero lavoro: le chiavi di recupero
+Attivare BitLocker su un computer è semplice; su mille servono criteri centrali e un posto dove salvare le chiavi.
+"Cifrato: sì" non basta. Si controlla anche: metodo, protettore, chiave salvata, protezione non sospesa.
+!f Un recupero fatto bene
+Chi sei? :: Verifica dell'identità.
+Perché? :: Aggiornamento previsto o cosa strana?
+Autorizza :: Si preleva la chiave.
+Registra :: Operatore, ora, motivo.
+Correggi :: Si toglie la causa.
+!!
+!x Tre casi (slide 75-77)
+1. Portatile rubato, BitLocker attivo, chiave salvata in azienda. 2. Dopo un aggiornamento 12 portatili chiedono la chiave; l'assistenza vuole mandarle per email. 3. Una chiave di recupero finisce in un ticket visibile a molti.
+!s
+1. Verificare che la cifratura fosse davvero attiva e che fosse spento o bloccato. Revocare sessioni e token. Valutare il rischio privacy.
+2. No: per email resta copiata ovunque. Canale autorizzato e registrato. La prossima volta si prova su pochi e si sospende prima.
+3. È una credenziale compromessa: chiudere il ticket, vedere chi l'ha letto, **generarne una nuova**. Cambiare la password di Windows non serve.
+!!
+## luks | Giorno 14, slide 5-29 | Linux: LUKS
+!t LUKS | dm-crypt | cryptsetup :: LUKS è il formato che descrive un disco cifrato su Linux; dm-crypt è la parte del kernel che cifra i blocchi; cryptsetup è il comando per gestirli.
+!t Kernel :: il nucleo del sistema operativo, che gestisce memoria, processi e hardware.
+!t File system :: il modo in cui un disco è organizzato in file e cartelle.
+!G {"w":960,"h":300,"cap":"La passphrase apre uno slot, lo slot contiene la chiave del volume, la chiave del volume cifra i dati.","nodes":[{"id":"p","t":"Passphrase A","x":110,"y":60},{"id":"q","t":"Passphrase B","x":110,"y":230},{"id":"s","t":"Slot 1","x":390,"y":60,"k":"lit"},{"id":"u","t":"Slot 2","x":390,"y":230,"k":"lit"},{"id":"v","t":"Chiave del volume","x":620,"y":145,"k":"cls"},{"id":"d","t":"Dati","x":880,"y":145}],"edges":[{"f":"p","t":"s","l":"Argon2id"},{"f":"q","t":"u","l":"Argon2id"},{"f":"s","t":"v"},{"f":"u","t":"v"},{"f":"v","t":"d","l":"cifra"}]}
+!t Keyslot | chiave del volume | volume key :: la chiave del volume cifra i dati. Uno slot (*keyslot*) ne conserva una copia, a sua volta protetta da una passphrase. Più slot significa più modi per aprire lo stesso disco.
+!t PBKDF | Argon2 | funzione di derivazione :: funzione che trasforma una password in una chiave, volutamente lenta. Argon2id richiede anche molta memoria, per ostacolare chi prova milioni di password.
+Dallo schema si ricavano le operazioni sulle chiavi:
+- Cambiare passphrase è veloce: si riscrive uno slot, non si ricifra il disco.
+- Togliere uno slot revoca una passphrase, ma la chiave del volume resta la stessa.
+- L'inizio del disco (*header*) contiene gli slot: se si rovina, i dati sono persi.
+Il backup dell'header permette di recuperare un disco con l'header rovinato, ma conserva anche gli slot vecchi, quindi le passphrase già revocate.
+!x La passphrase dell'ex tecnico (slide 87)
+Un tecnico se ne va e il suo slot viene rimosso. Poi si scopre che mesi prima aveva ricevuto una copia dell'header. La revoca è completa?
+!s
+**No.** Vecchio header + vecchia passphrase danno la chiave del volume, che non è cambiata. Se ottiene anche il disco, legge tutto. Bisogna distruggere le copie dell'header e, se il rischio è alto, ricifrare con una nuova chiave del volume.
+!!
+**TPM su Linux**: averlo configurato non significa che controlli il firmware. Va detto esplicitamente *quali misure* verificare. "La sicurezza è la configurazione reale, non la presenza del logo TPM."
+## luks-prova | Osservazione | Prova pratica: la passphrase dell'ex tecnico
+L'esercizio precedente si può rifare con un file al posto del disco. `luksFormat` cancella tutto ciò che c'era: va usato solo su un file di prova o in una macchina virtuale.
+```
+truncate -s 40M prova.img                        # file vuoto da 40 MB
+sudo cryptsetup luksFormat --type luks2 --pbkdf-memory 65536 prova.img   # passphrase di Anna, slot 0
+sudo cryptsetup luksAddKey prova.img                # passphrase del tecnico, slot 1
+sudo cryptsetup luksDump prova.img
+```
+Dalla lettura dell'header (righe principali):
+```
+Data segments:
+  0: crypt
+        cipher: aes-xts-plain64
+Keyslots:
+  0: luks2
+        Key:        512 bits
+        PBKDF:      argon2id
+        Memory:     65536
+        AF stripes: 4000
+  1: luks2
+        ...
+```
+| Campo | Significato |
+| `aes-xts-plain64` | AES in modalità XTS, pensata per i dischi: ogni settore si cifra in modo diverso in base alla sua posizione |
+| 512 bits | XTS usa due chiavi da 256 bit, quindi l'algoritmo è AES-256 |
+| `argon2id`, 65536 | ogni tentativo di passphrase richiede 64 MB di memoria (qui il valore è stato abbassato; senza l'opzione può arrivare a 1 GB) |
+| AF stripes 4000 | la chiave è sparsa su 4000 blocchi: per distruggere lo slot basta che ne sparisca una parte |
+Ora il tecnico copia l'header, poi il suo slot viene rimosso:
+```
+sudo cryptsetup luksHeaderBackup prova.img --header-backup-file vecchio.bak
+sudo cryptsetup luksRemoveKey prova.img             # si digita la passphrase del tecnico
+
+sudo cryptsetup open --test-passphrase prova.img
+No key available with this passphrase.
+
+sudo cryptsetup open --test-passphrase --header vecchio.bak prova.img
+echo $?
+0
+```
+L'opzione `--test-passphrase` controlla soltanto se la passphrase apre uno slot. Con l'header attuale il tecnico è respinto; con quello vecchio il codice di uscita è 0, cioè la chiave del volume è stata ricavata. L'unico rimedio completo è `cryptsetup reencrypt`, che genera una nuova chiave del volume e ricifra i dati.
+Per usare il disco si continua con `cryptsetup open prova.img prova` (compare `/dev/mapper/prova`), `mkfs.ext4`, `mount`, e alla fine `umount` e `cryptsetup close prova`.
+## container | Giorno 14, slide 30-42 | Contenitori cifrati
+!t VeraCrypt :: programma libero che crea un file o un disco cifrato apribile su Windows, Linux e macOS.
+Un contenitore è un file che, aperto, diventa un disco. Chiuso, è illeggibile. Aperto, è in chiaro per tutti i programmi.
+!t Negabilità plausibile | hidden volume :: possibilità di nascondere un volume dentro un altro, così da poter negare che esista. Non è una garanzia assoluta.
+Tre slogan che le slide smontano:
+- *"Inattaccabile"*: bastano una password debole o un PC infetto.
+- *"Tre algoritmi, tripla sicurezza"*: non rimedia a una password debole.
+- *"Nessuno potrà dimostrare che c'è un volume nascosto"*: nel 2026 un difetto corretto in VeraCrypt indeboliva proprio questa proprietà.
+## file | Giorno 14, slide 43-61 | Cifrare un singolo file
+Quando il file esce dal disco, la FDE **non lo segue**.
+!f Cifratura ibrida di un file (slide 51)
+Chiave :: Si genera una chiave simmetrica casuale.
+Cifra :: Con quella si cifra il file.
+Busta :: La chiave si cifra con la **pubblica** del destinatario e si mette in testa al file.
+Apre :: Il destinatario usa la **privata** per ottenere la chiave.
+Legge :: Con la chiave decifra il file.
+!!
+Per due destinatari si mettono due "buste" nello stesso file: nessuna password da condividere.
+!t EFS :: Encrypting File System, cifratura di singoli file in Windows, legata all'utente. BitLocker invece protegge tutto il volume.
+!t OpenPGP | GnuPG | gpg :: standard e programma per cifrare e firmare file con chiavi pubbliche.
+!t age :: strumento moderno e semplice per cifrare file per uno o più destinatari.
+!t Fingerprint | impronta di una chiave :: hash breve di una chiave pubblica, da confrontare a voce o di persona per essere sicuri che sia quella giusta.
+!x Il disegno per il fornitore (slide 89)
+Deve arrivare a due persone. Proposta: un contenitore con password "Supplier2026!" inviata in chat. Che cosa proponi?
+!s
+Cifrare per **due destinatari individuali** con age o OpenPGP, dopo aver verificato l'impronta delle loro chiavi. Nessuna password debole né condivisa; se uno se ne va, la prossima volta lo si esclude.
+!!
+**Revocare non richiama indietro.** Chi ha già ricevuto un file può continuare ad aprirlo. La revoca vale per il futuro.
+E una trappola: "il file è cifrato sul disco" non significa che lo sia **nel backup**. Il programma di copia può averlo letto già decifrato.
+## vita | Giorno 14, slide 62-80 | La vita di una chiave
+!f Dalla nascita alla distruzione
+Genera :: Con il generatore casuale del sistema.
+Registra :: Chi la usa, per che cosa.
+Usa :: Per il periodo previsto.
+Ruota :: Si sostituisce.
+Revoca :: Non è più valida.
+Distruggi :: Il materiale sparisce.
+!!
+!t CSPRNG | generatore casuale crittografico :: generatore di numeri imprevedibili, adatto a creare chiavi. Su Linux si usa `getrandom()`.
+!t Cryptoshredding :: rendere illeggibili dei dati cifrati distruggendo la chiave. Funziona solo se non ne esistono altre copie.
+"Ruotare la chiave" è una frase incompleta. Quale?
+| Che cosa è stato rubato | Che cosa si fa |
+| una passphrase LUKS | si cambia lo slot e si controllano le copie dell'header |
+| la KEK di un KMS | nuova KEK, si riavvolgono le DEK: i dati non si toccano |
+| la chiave del volume | si ricifrano i dati |
+| la privata di un destinatario | nuova coppia; i vecchi file sono da considerare letti |
+Una chiave rubata non fa partire in automatico le 72 ore del GDPR: serve capire se dei dati personali sono stati compromessi.
+!c
+- La FDE protegge un dispositivo spento o un disco smontato, non un sistema acceso e sbloccato.
+- BitLocker usa protettori (TPM, TPM+PIN, chiavetta, recupero) per proteggere la chiave del volume.
+- La richiesta della chiave di recupero segnala uno stato diverso, non necessariamente un attacco.
+- In LUKS la passphrase apre uno slot che contiene la chiave del volume. Cambiare passphrase non cambia la chiave del volume.
+- Una copia dell'header più una vecchia passphrase può riaprire il disco.
+- La cifratura del disco non segue il file: per condividere si cifra per ciascun destinatario.
+- La chiave di recupero è un bene critico: custodita, registrata, provata.
+!!
+!q Da che cosa protegge la FDE? || Dalla lettura offline: dispositivo spento rubato o disco rimosso. Non da malware, utenti autorizzati o esfiltrazione a volume sbloccato.
+!q Che cosa aggiunge il PIN al TPM? || Un'autorizzazione prima dell'avvio: il TPM rilascia il segreto solo se lo stato è quello previsto e il PIN è corretto. Utile se viene rubato l'intero dispositivo.
+!q Differenza tra LUKS e dm-crypt? || LUKS è il formato con metadati e slot delle chiavi; dm-crypt è il componente del kernel che cifra e decifra i blocchi.
+!q Rimuovere un keyslot cambia la chiave del volume? || No. Toglie un modo di sblocco; i dati restano cifrati con la stessa chiave, quindi un vecchio backup dell'header resta pericoloso.
+!q BitLocker ed EFS risolvono lo stesso problema? || No: BitLocker cifra il volume, EFS singoli file legati a un utente.
+!q Come funziona la cifratura ibrida di un file? || Una chiave simmetrica casuale cifra il file; quella chiave viene cifrata con la chiave pubblica di ogni destinatario e allegata.
+!q Perché la chiave di recupero è un bene critico? || Perché permette di sbloccare il volume senza il normale protettore: chi la ottiene legge i dati.

@@ -1,0 +1,202 @@
+# Costruire il progetto: applicazione, WAF e blockchain | Fonti: laboratori DCSSF (LAB-06), BChainGenerator, codice scritto e provato per questo libro
+~ Il progetto è disegnato. Ora si costruisce in un ordine che permette di provare ogni pezzo da solo: prima la blockchain, poi l'applicazione, poi il WAF davanti, infine la registrazione degli alert. Tutto il codice è nella cartella [progetto-esempio](https://github.com/Hiperversum/biblioteca-magistrale/tree/main/cybersecurity/progetto-esempio), è stato eseguito e i risultati riportati sono quelli ottenuti.
+## ordine | Codice dell'esempio | I file e l'ordine di lavoro
+```
+progetto-esempio/
+  app/backend.py          applicazione: login, passaggi, storia
+  app/notaio.py           copia gli alert del WAF sulla blockchain
+  waf/custodia.ars        policy del WAF
+  waf/custodia.conf       porte e file del WAF
+  fabric-api/api-server.ars   policy corretta per l'API Fabric
+  blockchain/chaincode/   regole dei passaggi in Go
+  blockchain/verifica_catena.py   ricalcola gli hash dei blocchi
+  avvia-app.sh  avvia-waf.sh  ferma.sh
+  prova.py                18 prove con risultato atteso
+```
+| Passo | Si considera finito quando |
+| 1. Rete Fabric | `AddKV` e `GetKV` funzionano con `curl` |
+| 2. API chiusa | la stessa chiamata senza segreto riceve 403 |
+| 3. Applicazione | i tre passaggi si registrano chiamando la porta 32911 |
+| 4. WAF | le stesse chiamate funzionano sulla porta 32901, quelle vietate no |
+| 5. Alert | dopo quattro login sbagliati compare una riga nel report e una transazione |
+| 6. Prove | `prova.py` termina con 0 FAIL |
+Conviene salvare il lavoro (un commit) alla fine di ogni passo. Se al passo 4 qualcosa non va, si sa che il problema è nel WAF.
+!o L'esempio serve a capire come si monta un progetto. Consegnarlo così com'è non avrebbe senso: lo scenario è pubblico e la parte che viene valutata è il ragionamento su un problema scelto da chi lo presenta.
+## api | BChainGenerator, `api-server.ars` | Primo passo: chiudere l'API
+Il capitolo 44 mostra che l'API del laboratorio accetta chiunque. Il servizio è a sua volta un programma DCSSF, quindi si corregge con una policy. L'originale manda ogni richiesta a `/api` al gestore. La versione corretta controlla prima un segreto:
+```
+DEFINE urlset api_json = { /api };
+
+DEFINE IPS "SOLO_IL_BACKEND"
+    CONDITION NOT http.header["X-Servizio"] is "segreto-di-laboratorio"
+    ACTION ANSWER 403 "SERVIZIO_NON_RICONOSCIUTO"
+;
+DEFINE AR "json"
+    CONDITION http.url is in api_json
+    ACTION MANAGE "API"
+;
+```
+In `api-server.conf` si cambia anche l'indirizzo di ascolto: `LbUser_ListenIp=127.0.0.1`. Il risultato:
+```
+$ curl ... -d '{"cmd":"DelKV","class":"CAMPIONI","key":["C-0001"]}'
+SERVIZIO_NON_RICONOSCIUTO [403]
+```
+Il segreto in chiaro nella policy va bene in laboratorio. Fuori si userebbe TLS con certificati da entrambe le parti (mTLS, capitolo 4), così non viaggia nessun segreto riutilizzabile.
+## token | Capitolo 6; lezione di Arcieri sull'autenticazione | L'applicazione: chi sei
+A lezione è stato discusso un token autocontenuto, con utente, scadenza e un valore casuale, che il server può controllare senza tenere una tabella delle sessioni. L'applicazione lo realizza con un HMAC:
+```python
+def emetti(utente, ruolo):
+    corpo = json.dumps({"u": utente, "r": ruolo, "exp": int(time.time()) + DURATA,
+                        "n": secrets.token_hex(8)}).encode()
+    firma = hmac.new(CHIAVE, corpo, hashlib.sha256).digest()
+    return b64(corpo) + "." + b64(firma)
+```
+Il contenuto si può leggere, perché è solo codificato in Base64. Non si può cambiare: senza la chiave non si ricalcola la firma. Alla verifica si controllano firma e scadenza, e si confrontano le firme con `hmac.compare_digest`, che impiega lo stesso tempo qualunque sia il primo carattere diverso.
+!t Confronto a tempo costante | timing attack :: un confronto normale si ferma al primo carattere diverso, e il tempo di risposta rivela quanti erano giusti. Un confronto a tempo costante guarda sempre tutti i caratteri.
+Le password sono conservate con PBKDF2-HMAC-SHA256, 600.000 iterazioni e un sale diverso per utente (capitolo 4). È il numero indicato da OWASP per questa funzione; se si può installare una libreria, la prima scelta è Argon2id.
+!x Il logout che non c'è
+Un token rubato è valido fino alla scadenza, qui 15 minuti, anche se l'utente esce. Come si rimedia, e che cosa si perde?
+!s
+Si tiene un elenco dei token revocati, identificati dal campo casuale `n`, fino alla loro scadenza. Si perde il vantaggio iniziale, perché il server torna ad avere uno stato da conservare e da condividere tra più copie. In alternativa si accorcia la durata.
+!!
+## passaggi | Codice dell'esempio | L'applicazione: che cosa puoi fare
+La regola del processo sta in una tabella di tre righe, che si legge e si controlla a colpo d'occhio:
+```python
+PASSAGGI = {"PRELEVATO":   ("prelievo",    None),
+            "IN_VIAGGIO":  ("trasporto",   "PRELEVATO"),
+            "CONSEGNATO":  ("laboratorio", "IN_VIAGGIO")}
+```
+Il gestore la applica in quest'ordine, dal controllo che costa meno a quello che interroga la blockchain:
+| Controllo | Se fallisce |
+| Il token è firmato e non scaduto? | 401 |
+| L'identificativo ha la forma `C-0000` e lo stato esiste? | 400 |
+| Il ruolo può registrare questo stato? | 403 |
+| Lo stato attuale è quello che deve venire prima? | 409 |
+| La blockchain ha confermato la scrittura (`answer` vero)? | 502 |
+La lettura dello stato e la scrittura stanno dentro un `Lock`, altrimenti due richieste contemporanee leggerebbero entrambe `PRELEVATO` e scriverebbero due volte.
+!t TOCTOU :: *time of check to time of use*: la condizione di gara del capitolo 25 in cui il dato cambia tra il momento in cui lo si controlla e quello in cui lo si usa.
+Il `Lock` vale per un solo processo. Se l'applicazione girasse in due copie servirebbe un controllo condiviso, e il posto giusto è il chaincode del capitolo 44, dove lo garantisce la blockchain.
+## policy | Laboratori DCSSF; ARS (capitolo 15) | Il WAF: la policy
+La policy parte dal divieto: ciò che non è elencato riceve 404. Le regole IPS si leggono dall'alto e vale la prima che corrisponde.
+```
+define dictionary bloccati = {};
+define urlset pubblici = { /login };
+define urlset protetti = { /passaggi, /storia };
+define urlset ammessi  = { /login, /passaggi, /storia };
+
+DEFINE IPS "SOLO_PERCORSI_NOTI"
+    CONDITION NOT http.url is in ammessi
+    ACTION ANSWER 404 "PERCORSO_NON_AMMESSO"
+;
+DEFINE IPS "PASSAGGI_SOLO_POST"
+    CONDITION http.url is "/passaggi"
+        NOT http.method is HTTP.POST
+    ACTION ANSWER 405 "METODO_NON_AMMESSO"
+;
+DEFINE IPS "TOKEN_OBBLIGATORIO"
+    CONDITION http.url is in protetti
+        NOT EXISTS http.header["Authorization"]
+    ACTION ANSWER 401 "TOKEN_MANCANTE"
+;
+DEFINE IPS "LOGIN_SOSPESO"
+    CONDITION http.url is in pubblici
+        bloccati[http.data["utente"]] is TRUE
+    ACTION ANSWER 429 "LOGIN_SOSPESO"
+;
+DEFINE IPS "INOLTRA"
+    CONDITION http.url is in ammessi
+    ACTION tcp.redirect "127.0.0.1:32911"
+;
+```
+`TOKEN_OBBLIGATORIO` controlla che il token ci sia, non che sia valido: la chiave per verificarlo la ha solo l'applicazione. Il WAF scarta il traffico evidentemente sbagliato e lascia le decisioni di merito a chi ha i dati.
+La rilevazione è una regola IDS. Riconosce quattro richieste di login per lo stesso utente entro 20 secondi:
+```
+DEFINE IDS "TENTATIVI_RIPETUTI"
+    TIMEOUT 20
+    CONDITION
+        obs.event is net.send
+        http.method is HTTP.POST
+        http.url is in pubblici
+        EXISTS http.data["utente"]
+    VAR
+        chi = http.data["utente"]
+    NEXT
+        obs.event is net.send
+        http.url is in pubblici
+        http.data["utente"] is chi
+    NEXT  ...   (altre due volte, uguale)
+    ACTION
+        SET bloccati[chi] = TRUE
+        REPORT tentativi_login { CAT { "LOGIN_RIPETUTI utente=", chi } }
+;
+```
+!f Che cosa accade al quinto tentativo
+Tentativi 1-4 :: Passano tutti. L'applicazione risponde 401 a ognuno, perché la password è sbagliata.
+Completamento :: Dopo il quarto la sequenza IDS è completa: il nome entra in `bloccati` e viene scritto il report.
+Tentativo 5 :: La regola IPS `LOGIN_SOSPESO` legge `bloccati` e risponde 429. L'applicazione non riceve più nulla.
+Password giusta :: Viene respinta anche quella, finché il WAF non riparte. È il prezzo di questa difesa.
+!!
+!x La regola conta gli errori?
+Un utente fa quattro login riusciti in 20 secondi, per esempio con uno script. Che cosa succede?
+!s
+Viene sospeso. La regola conta le richieste, perché osserva ciò che entra e non la risposta dell'applicazione. È un falso positivo prevedibile, da scrivere nella relazione. Per contare solo gli errori, l'applicazione dovrebbe segnalarli, per esempio chiamando un percorso interno osservato dal WAF.
+!!
+## avvio-waf | Laboratorio LAB-06 | Avviare il WAF
+Il file di configurazione deriva da quello del laboratorio LAB-06. Le righe che si cambiano sono poche:
+```
+LbUser_VA_VRules=custodia.ars        # la policy
+LbUser_VA_VReports=run/report        # dove scrive i report
+LbUser_ListenIp=127.0.0.1
+LbUser_ListenPort=32901              # la porta degli utenti
+LbUser_LspCode=custodia.scm
+```
+Il container si avvia con la rete dell'host, i percorsi delle librerie Guile e un limite sui file aperti, come negli script del professore:
+```
+docker run -d --name custodia-waf --restart on-failure --net host \
+  --ulimit nofile=8192:8192 --mount "type=bind,src=$PWD,dst=/lab" -w /lab \
+  -e GUILE_LOAD_PATH=... -e GUILE_LOAD_COMPILED_PATH=... -e LD_LIBRARY_PATH=... \
+  --entrypoint /va francoarcieri/dcssf:07.05 custodia.conf
+docker logs custodia-waf | grep "Parse complete"
+```
+`Parse complete. Result ok.` conferma che la policy è stata accettata. Se la sintassi è sbagliata il WAF non parte e il log indica riga e colonna, per esempio `custodia.ars:15:27: syntax error, unexpected is`. In questo esempio la policy viene letta all'avvio: dopo una modifica si riavvia il container.
+Il ciclo completo, dal login alla storia:
+```
+$ curl -s http://127.0.0.1:32901/login -d 'utente=anna&password=anna-lab'
+{"token": "eyJ1IjogImFubmEiLCAiciI6ICJwcmVsaWV2byIsICJleHAi..."}
+
+$ curl -s http://127.0.0.1:32901/passaggi -H "Authorization: Bearer $T" \
+       -d 'campione=C-0001&stato=PRELEVATO'
+{"campione": "C-0001", "stato": "PRELEVATO", "da": "anna"}
+
+$ curl -s "http://127.0.0.1:32901/storia?campione=C-0001" -H "Authorization: Bearer $T"
+{"campione": "C-0001", "storia": [{"quando": "2026-12-31T15:02:14.32Z",
+  "tx": "dfa70b7b2e6b…", "cancellato": false,
+  "dato": {"da": "anna", "stato": "PRELEVATO"}}]}
+```
+## alert | Appunti delle lezioni ("eventi e alert su blockchain") | Gli alert sulla blockchain
+Un attaccante che entra nel server del WAF può cancellare i report. Se ogni alert è già stato registrato su Fabric, la cancellazione non serve più: le altre organizzazioni ne hanno una copia.
+Il programma `notaio.py` legge i report e scrive una transazione per ogni riga nuova, nella classe `ALERT`:
+```
+$ python3 app/notaio.py waf/run/report --una-volta
+registrato tentativi_login 1 LOGIN_RIPETUTI utente=carla
+registrato tentativi_login 2 LOGIN_RIPETUTI utente=carla
+```
+Tiene un segnalibro con il numero di righe già registrate, così dopo un riavvio non le ripete. Per ogni riga salva il testo, l'ora e lo SHA-256.
+In un'azienda questo lavoro lo farebbe il SIEM (capitolo 19): raccoglie gli alert di tutte le fonti, li confronta e apre un caso. La blockchain non lo sostituisce, conserva la prova che l'alert esisteva.
+!x Un minuto di ritardo
+Il notaio legge ogni secondo. L'attaccante cancella il report 300 millisecondi dopo che è stato scritto. Che cosa resta?
+!s
+Niente: la riga non è mai arrivata sulla blockchain. Il registro protegge ciò che ha ricevuto. Per ridurre la finestra il WAF dovrebbe inviare l'alert direttamente, senza passare da un file, oppure il notaio dovrebbe segnalare quando il numero di righe diminuisce.
+!!
+!c
+- Si costruisce dal basso: blockchain, API chiusa, applicazione, WAF, alert, prove. A ogni passo si verifica prima di proseguire.
+- Il token contiene utente, ruolo e scadenza ed è protetto da un HMAC: si legge ma non si modifica.
+- L'applicazione controlla nell'ordine token, forma dei dati, ruolo, stato precedente, conferma della blockchain.
+- La policy ARS parte dal divieto e inoltra solo ciò che è previsto. La IDS riconosce la sequenza, la IPS applica la conseguenza alle richieste dopo.
+- Il blocco dei login ha un costo: sospende anche l'utente vero.
+- Un alert registrato sulla blockchain resta anche se il report viene cancellato, purché sia stato registrato prima.
+!!
+!q Perché il WAF non verifica la firma del token? || Perché la chiave è solo nell'applicazione. Il WAF controlla che il token ci sia e scarta le richieste evidentemente sbagliate; la validità la decide chi ha la chiave.
+!q Come collaborano IDS e IPS nella tua policy? || La IDS osserva quattro login per lo stesso utente in 20 secondi e scrive il nome in una tabella condivisa; la IPS legge la tabella e nega i login successivi di quell'utente.
+!q Perché serve un Lock nel backend? || Perché tra la lettura dello stato e la scrittura potrebbe inserirsi un'altra richiesta. Il Lock vale per un processo solo; con più copie il controllo va messo nel chaincode.
+!q A che cosa serve registrare gli alert su blockchain? || A conservarne una copia presso più organizzazioni: chi compromette il WAF può cancellare i file locali ma non la transazione già registrata.

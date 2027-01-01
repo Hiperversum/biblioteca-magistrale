@@ -1,0 +1,106 @@
+# Il WAF: un firewall che legge HTTP | Fonti: Arcieri, Giorno 5 (slide 77-90 e 110)
+~ Correggere un'applicazione richiede tempo, e intanto è esposta. Il WAF si mette davanti e blocca le richieste che sembrano attacchi. Vede però la forma della richiesta e non il suo significato. Il capitolo spiega dove si mette, come decide, come si regola e che cosa non può vedere.
+## che-cose | Giorno 5, slide 78-80 | Che cosa vede in più di un firewall
+| | Firewall di rete | WAF |
+| Guarda | indirizzi, porte, stato | indirizzo della pagina, parametri, cookie, corpo |
+| Capisce | "utente verso sito, porta 443" | "nel campo *cerca* c'è qualcosa che somiglia a SQL" |
+| Livello | 3 e 4 | 7 |
+Sono complementari: vedono problemi diversi.
+!k Dove si può mettere
+Reverse proxy :: Davanti al server: apre TLS, controlla, inoltra. Molto controllo.
+Cloud :: Presso un fornitore, vicino a Internet. Spesso con protezione DDoS.
+Modulo :: Dentro il server web, come *ModSecurity*.
+Di lato :: Osserva una copia. Non blocca, utile per imparare.
+!!
+!t ModSecurity :: motore WAF a codice aperto, usato come modulo di server web.
+!t API Gateway :: ingresso unico per le API: verifica identità, quote, instradamento. Non sostituisce il WAF né il codice sicuro.
+!t RASP :: Runtime Application Self-Protection, protezione che gira dentro l'applicazione stessa.
+Il WAF deve stare dove il traffico è in chiaro. Se TLS viene aperto dopo di lui, non può leggere nulla.
+## crs | Giorno 5, slide 81-82 | Come decide: regole e punteggio
+!t CRS | OWASP Core Rule Set :: raccolta aperta di regole generiche per riconoscere gli attacchi web, per ModSecurity e WAF compatibili. Linea corrente: CRS 4.
+!t Anomaly scoring | punteggio di anomalia :: ogni regola che scatta aggiunge punti; si blocca solo se la somma supera una soglia.
+!f Una richiesta attraverso il WAF
+Normalizza :: Decodifica i trucchi: `%27` torna a essere un apostrofo.
+Regole :: Molte regole confrontano i vari pezzi.
+Punteggio :: Ogni riscontro aggiunge punti secondo la gravità.
+Soglia :: La somma supera il limite?
+Azione :: Registra, blocca, o chiede una prova.
+!!
+!t Normalizzazione :: riportare un dato a una forma unica prima di controllarlo, così non si aggira la regola scrivendo lo stesso carattere in altro modo.
+!x Conta i punti
+Soglia 5. Le regole: apostrofo sospetto = 2, parola chiave SQL = 3, sequenza `OR 1=1` = 5. (a) Un cliente di nome *D'Angelo* si registra. (b) Qualcuno scrive `x' OR 1=1`. Che cosa succede?
+!s
+(a) 2 punti: passa. Un apostrofo da solo è normale in un cognome. (b) 2 + 3 + 5 = 10, bloccato. Il punteggio serve proprio a non decidere su un indizio solo. *I valori sono inventati per l'esercizio.*
+!!
+Una soglia bassa blocca clienti veri; una alta fa passare attacchi. Il compromesso è lo stesso del capitolo 11.
+## tuning | Giorno 5, slide 83 | Regolarlo senza fermare il lavoro
+1. **Osservare**: si parte in sola registrazione.
+2. **Capire**: quale campo, su quale pagina, fa scattare la regola?
+3. Escludere in modo preciso: quel campo, quella pagina, quella regola.
+4. **Riprovare**: attacchi noti ancora bloccati, uso normale ancora permesso.
+"Disattiva la regola perché rompe l'applicazione" è l'equivalente di aprire tutto sul firewall. Si restringe l'eccezione al parametro e al percorso che la richiedono.
+## virtual-patching | Giorno 5, slide 84 | Virtual patching: guadagnare tempo
+!t Virtual patching :: regola del WAF che blocca lo sfruttamento di una vulnerabilità precisa in attesa della correzione vera.
+!f Il ciclo completo
+Scoperta :: Esce una CVE o si trova un errore.
+Regola mirata :: Il WAF blocca quella richiesta.
+Osserva :: Qualcuno la aggira? Blocca clienti veri?
+Correzione vera :: Si sistema il codice.
+Rimozione :: La regola si toglie.
+!!
+È una **misura temporanea**: deve avere proprietario, scadenza e collegamento alla correzione. Senza scadenza, di solito resta per sempre.
+## cieco | Giorno 5, slide 85-90 | Dove il WAF è cieco
+`GET /fatture/1053` è una richiesta **perfettamente normale**. Solo il backend sa se quella fattura è tua.
+| Problema | Il WAF aiuta? | Perché |
+| SQL injection | sì, come difesa aggiuntiva | ha una forma riconoscibile |
+| XSS | sì, in parte | idem |
+| IDOR | quasi no | la forma è normale, manca il contesto |
+| Frode, abuso di sconti | no | la sequenza è lecita in ogni passo |
+| Token rubato | quasi no | il token è valido |
+!t Rate limiting :: limite al numero di richieste in un certo tempo, per utente, token o indirizzo.
+!t Bot :: programma automatico che visita siti o invia richieste.
+!t CAPTCHA :: prova pensata per distinguere una persona da un programma.
+Il limite di richieste solo per indirizzo IP non ferma un attacco distribuito: va legato a ciò che si vuole proteggere, come account, dispositivo o operazione.
+!x Chi deve risolvere?
+Un utente autenticato cambia l'identificatore nell'URL e apre il documento di un altro. (A) Regola WAF che blocca i numeri nell'URL, (B) autorizzazione sul server, (C) HSTS, (D) DNSSEC.
+!s
+**B.** Il controllo migliore è quello che possiede il contesto per decidere: solo il backend sa a chi appartiene il documento.
+!!
+Gli eventi del WAF valgono di più se uniti ai registri dell'applicazione tramite un **identificatore di richiesta** comune. Mai registrare password, token o cookie.
+## iptables | Giorno 5, slide 110 | Un esempio reale di regole di rete
+!t iptables :: strumento Linux per scrivere regole di firewall.
+Le slide chiudono con regole `iptables` da saper leggere.
+| Pezzo | Significato |
+| `-A INPUT` | aggiungi una regola per ciò che arriva a questa macchina |
+| `-A FORWARD` | per ciò che attraversa la macchina |
+| `-t nat -A PREROUTING` | per cambiare destinazione prima di instradare |
+| `-p tcp` | protocollo |
+| `-s` / `-d` | sorgente / destinazione |
+| `--dport 80` | porta di destinazione |
+| `-j ACCEPT`, `DROP`, `DNAT` | accetta, scarta in silenzio, cambia destinazione |
+```
+iptables -A FORWARD -p tcp -s 200.200.1.50 -d 10.0.0.5 --dport 80 -j ACCEPT
+```
+"Accetta ciò che va da 200.200.1.50 alla porta 80 di 10.0.0.5."
+```
+iptables -A INPUT -p tcp -s 200.200.1.100 --dport 90 -j DROP
+```
+"Scarta ciò che arriva da 200.200.1.100 verso la porta 90."
+!o Nella slide l'ultima regola è scritta senza `-p tcp`: `--dport` funziona solo se il protocollo è indicato, quindi qui è aggiunto.
+!x Leggi la regola
+`iptables -t nat -A PREROUTING -p tcp -s 200.200.1.50 --dport 2222 -j DNAT --to-destination 10.0.0.5:22`
+!s
+Ciò che arriva da 200.200.1.50 sulla porta 2222 viene inoltrato alla macchina interna 10.0.0.5, porta 22 (SSH). È un port forwarding: espone un servizio interno, ma solo a quell'indirizzo.
+!!
+!c
+- Il WAF interpreta HTTP: percorso, parametri, intestazioni, cookie e corpo. Deve stare dove il traffico è in chiaro.
+- Il CRS è un insieme di regole generiche; con il punteggio di anomalia più indizi si sommano e si confrontano con una soglia.
+- Si inizia in osservazione, poi si escludono solo i casi precisi.
+- Il virtual patching è una mitigazione temporanea con proprietario e scadenza.
+- Il WAF riconosce forme, non significati: non sostituisce autorizzazione e correzione del codice.
+!!
+!q Che differenza c'è tra WAF e firewall di rete? || Il firewall decide su indirizzi, porte e stato; il WAF interpreta HTTP e riconosce schemi di attacco applicativo. Sono complementari.
+!q Come funziona il punteggio di anomalia? || La richiesta viene normalizzata, più regole possono scattare e ognuna aggiunge punti; se la somma supera la soglia la richiesta è bloccata o registrata. Evita di decidere su un solo indicatore, ma richiede regolazione.
+!q Che cos'è il virtual patching? || Una regola mirata sul WAF che impedisce lo sfruttamento di una vulnerabilità nota mentre si prepara la correzione. È compensativa e temporanea, con proprietario, scadenza e verifica.
+!q Perché un WAF non risolve un IDOR? || Perché la richiesta è sintatticamente normale e il WAF non conosce proprietà, ruolo e cliente. La decisione richiede il contesto che solo il backend possiede.
+!q Come si regola un WAF? || Si parte in modalità di rilevamento, si analizzano i falsi positivi per parametro ed endpoint, si introducono esclusioni minime e si ripetono test con attacchi noti e traffico legittimo.

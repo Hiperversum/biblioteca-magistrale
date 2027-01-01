@@ -1,0 +1,86 @@
+# Sistemi cooperativi e analisi delle relazioni | Fonti: programma ufficiale (punti 1-3), laboratori DCSSF, Talamo (identità e deleghe)
+~ Finora c'era quasi sempre qualcuno che decideva per tutti: un server, un Domain Controller, un SOC. Il corso si chiamava *Sistemi distribuiti cooperativi* e studia il caso opposto, in cui più organizzazioni svolgono insieme un processo e nessuna può dare ordini alle altre. Questo capitolo mostra come si controlla un sistema così: osservando gli eventi di tutti e analizzando i legami tra chi vi partecipa. I due capitoli seguenti affrontano il registro comune, cioè la blockchain.
+## gerarchico | Programma, punti 1 e 2 | Gerarchico e cooperativo
+!o La social network analysis è nel programma ufficiale, ma tra i file del corso non ci sono slide che la trattino. La sezione 3 è scritta da conoscenze generali della materia.
+!t Sistema gerarchico :: sistema in cui un'autorità riconosciuta da tutti decide chi può fare che cosa, e gli altri obbediscono. Il caso classico è un sito web con il suo server.
+In un **sistema gerarchico** si sa a chi chiedere. Il programma lo collega agli argomenti già studiati: server web, autenticazione, riservatezza, integrità, crittografia, TLS, PKI.
+In un **sistema informatico cooperativo** (SIC) più organizzazioni svolgono insieme un processo, e ognuna è padrona del proprio pezzo. Per un sussidio, per esempio, collaborano Comune, INPS e banca: nessuno dei tre può dare ordini agli altri due.
+| | Gerarchico | Cooperativo |
+| Chi decide | un'autorità | ciascuno per la sua parte |
+| Dove sono le regole | in un punto | in un accordo comune |
+| Chi vede tutto | il centro | nessuno, se non lo si progetta |
+| Domanda tipica | "è autorizzato?" | "l'intera sequenza è corretta?" |
+| Difese tipiche | login, permessi, TLS | monitoraggio, regole sul processo, registro comune |
+!t Sistema passivo :: sistema che si limita a rispondere a chi lo interroga e non controlla se la richiesta ha senso nel processo complessivo.
+!o Il programma nomina "assenza di gerarchia e sistemi passivi" senza definirli. La lettura data qui è la più coerente con i laboratori DCSSF: un database esegue la scrittura che riceve e non sa se è avvenuta nell'ordine giusto.
+!x Ogni pezzo funziona, l'insieme no
+Il Comune registra la domanda, l'INPS calcola, la banca paga. Un giorno la banca riceve un ordine di pagamento valido e firmato, ma il Comune non ha mai ricevuto la domanda. Chi se ne accorge?
+!s
+**Nessuno dei tre, da solo.** La banca ha visto un ordine valido; il Comune non ha visto nulla di strano, perché non ha visto nulla. L'errore sta nella relazione tra gli eventi. Serve qualcuno che li osservi insieme, oppure un registro condiviso che la banca possa consultare prima di pagare.
+!!
+## osservare | Programma, punto 2; laboratori DCSSF | Osservare, e con quali regole
+Se nessuno comanda, il primo passo è **vedere**. Il programma indica tre luoghi:
+!k Tre posti dove guardare
+Rete :: Chi parla con chi, quando, quanto. Capitolo 11.
+Database :: Chi ha letto o cambiato quale dato. Un valore cambiato **senza** passare dall'applicazione è sospetto.
+File system :: Quali file sono cambiati. Si confronta l'hash di oggi con quello di ieri.
+!!
+!t File Integrity Monitoring | FIM :: controllo che calcola l'hash dei file importanti e avvisa se cambia.
+Poi servono regole per giudicare ciò che si vede. Sono di due tipi.
+| | Predefinite | Apprese |
+| Da dove vengono | le scrive una persona | le ricava un programma dai dati passati |
+| Esempio | "non si paga senza convalida" | "questo ufficio paga di solito tra le 9 e le 17" |
+| Punto forte | si spiegano, danno sempre la stessa risposta | trovano ciò che nessuno aveva previsto |
+| Punto debole | non vedono ciò che non è scritto | falsi allarmi, e se i dati passati contengono un attacco lo imparano come normale |
+| Capitoli | 15 e 25 | 20 |
+Di solito si usano **insieme**: le predefinite per bloccare ciò che è sicuramente vietato, le apprese per segnalare a una persona ciò che è insolito.
+!x Quale regola serve?
+1. Un pagamento approvato due volte. 2. Un account che di colpo scarica mille volte più del solito. 3. Un ordine approvato dalla stessa persona che l'ha creato.
+!s
+1. **Predefinita**: "un pagamento si approva una volta sola". 2. Appresa: serve sapere che cosa è "il solito" per quell'account. 3. Predefinita: è la separazione dei compiti, e vale sempre.
+!!
+## reti | Programma, punto 3 | Social network analysis: guardare le relazioni
+!t Social network analysis | SNA | analisi delle reti sociali :: studio di un gruppo a partire dai legami tra i suoi membri, disegnati come un grafo. Il nome non riguarda i social network come Instagram: vale per persone, computer o conti bancari.
+**Perché serve in sicurezza.** Un singolo bonifico può essere normale. Dieci conti che si passano gli stessi soldi in cerchio non lo sono. L'anomalia non sta in un nodo: sta nella forma dei legami.
+!G {"w":960,"h":360,"cap":"Due gruppi uniti da un solo legame: Carla e Dario sono il ponte.","nodes":[{"id":"a","t":"Anna","x":90,"y":70},{"id":"b","t":"Bruno","x":90,"y":290},{"id":"c","t":"Carla","x":330,"y":180,"k":"cls"},{"id":"d","t":"Dario","x":630,"y":180,"k":"cls"},{"id":"e","t":"Elena","x":870,"y":70},{"id":"f","t":"Franco","x":870,"y":290}],"edges":[{"f":"a","t":"b"},{"f":"a","t":"c"},{"f":"b","t":"c"},{"f":"c","t":"d","l":"ponte"},{"f":"d","t":"e"},{"f":"d","t":"f"},{"f":"e","t":"f"}]}
+In questo disegno i legami valgono nei due sensi: le frecce indicano solo il collegamento.
+!t Grado | degree centrality :: quanti legami diretti ha un nodo.
+!t Betweenness | centralità di intermediazione :: quante volte un nodo si trova sul cammino più breve tra altri due. Alta betweenness vuol dire "se lo togli, gli altri faticano a comunicare".
+!t Closeness | centralità di vicinanza :: quanto un nodo è vicino a tutti gli altri. Si calcola dividendo il numero degli altri nodi per la somma delle distanze.
+!t Comunità | cluster :: gruppo di nodi con molti legami tra loro e pochi verso l'esterno.
+| Misura | Anna | Carla | Domanda a cui risponde |
+| Grado | 2 | 3 | Con quanti parla? |
+| Betweenness | 0 coppie | 6 coppie | Quanti dipendono da lui per comunicare? |
+| Closeness | 5/10 = 0,50 | 5/7 = 0,71 | In quanti passi raggiunge tutti? |
+!n Il conto, passo per passo
+**Betweenness di Carla.** Prendo le coppie che, per parlarsi, passano da lei. Anna e Bruno stanno da una parte; Dario, Elena e Franco dall'altra. Sono 2 × 3 = 6 coppie.
+**Closeness di Carla.** Distanze: Anna 1, Bruno 1, Dario 1, Elena 2, Franco 2. Somma 7. Gli altri nodi sono 5, quindi 5/7.
+**Closeness di Anna.** Distanze: Bruno 1, Carla 1, Dario 2, Elena 3, Franco 3. Somma 10, quindi 5/10.
+!!
+!tabs Che cosa si cerca, in pratica
+=== Account rubato
+Un account che parlava con cinque colleghi scrive a trecento persone. Il suo **grado** esplode.
+=== Movimento laterale
+Un PC dell'amministrazione comincia a collegarsi a server di produzione. Nasce un **ponte** tra due comunità che non si parlavano.
+=== Frode
+Molti conti nuovi hanno lo stesso telefono e lo stesso indirizzo. Formano una **comunità** che non dovrebbe esistere.
+=== Botnet
+Centinaia di macchine parlano solo con lo stesso nodo. È una **stella**, e il centro è il server che le comanda.
+!!
+Il collegamento con il **machine learning**: queste misure diventano numeri da dare a un modello, che impara quali valori sono abituali e segnala quelli insoliti. Valgono tutti i limiti del capitolo 20.
+Un nodo centrale non è un nodo colpevole. Può essere il centralino, o un backup. La misura dice *dove guardare*, non *chi accusare*. E poiché si analizzano relazioni tra persone, servono finalità e limiti chiari sui dati personali.
+!x Togliere un nodo
+Il disegno rappresenta sei computer. Se ne può isolare **uno** per fermare un'infezione partita da Anna prima che arrivi al gruppo di Elena. Quale?
+!s
+**Carla** (o Dario, ma allora Dario stesso resta raggiungibile da Carla finché non è isolato). Isolando Carla, l'infezione resta tra Anna e Bruno. È lo stesso ragionamento della segmentazione nel capitolo 10: si taglia il ponte.
+!!
+!c
+- Sistema gerarchico: un'autorità decide. Sistema cooperativo: più organizzazioni, ognuna responsabile della propria parte.
+- In un sistema cooperativo ogni evento può essere valido e la sequenza sbagliata.
+- Si osservano rete, database e file system. Le regole sono predefinite (scritte da persone) o apprese (ricavate dai dati).
+- La social network analysis studia i legami: grado, betweenness, closeness, comunità. Una misura alta indica dove guardare e non prova una colpa.
+!!
+!q Che cos'è un sistema informatico cooperativo? || Un insieme di sistemi di organizzazioni diverse che svolgono un processo comune senza un'autorità unica. La sicurezza riguarda anche la correttezza della sequenza tra i servizi, non solo la singola richiesta.
+!q In che cosa differisce da un sistema gerarchico? || Nel gerarchico un'autorità autentica e autorizza; nel cooperativo ciascuno controlla la propria parte, quindi servono osservazione comune, regole sul processo e registri condivisi.
+!q Regole predefinite e regole apprese: vantaggi e limiti? || Le prime sono spiegabili e prevedibili ma vedono solo ciò che è scritto; le seconde trovano l'insolito ma producono falsi positivi e dipendono dai dati di addestramento.
+!q A che cosa serve la social network analysis nella sicurezza? || A trovare anomalie nelle relazioni: account che cambiano comportamento, ponti tra gruppi, frodi coordinate. Si usano grado, betweenness, closeness e comunità.

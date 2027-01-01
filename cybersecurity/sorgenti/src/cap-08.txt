@@ -1,0 +1,121 @@
+# Zero Trust: l'architettura | Fonti: Talamo, "Zero Trust prima e dopo gli agenti AI" (22 novembre 2026) e Lezione 3; NIST SP 800-207
+~ Nel capitolo 3 Zero Trust era un'idea: smettere di fidarsi di chi è già dentro. Ora che abbiamo identità, token e deleghe, possiamo vedere come si costruisce davvero: sette principi, tre componenti che decidono e applicano, una sequenza di accesso. La seconda parte affronta un caso più difficile: che cosa cambia quando a chiedere non è una persona ma un agente AI.
+## idea | Zero Trust, §1-3 | Che cosa dice e che cosa non dice
+Zero Trust è un insieme di principi: nessuna fiducia **implicita** basata sulla posizione nella rete o sulla proprietà del dispositivo. L'accesso si giustifica ogni volta, valutando soggetto, risorsa e condizioni. Il riferimento è NIST SP 800-207 (2020).
+!t ZTA | Zero Trust Architecture :: l'organizzazione concreta di componenti, flussi e regole che applica i principi Zero Trust. Non è un prodotto che si compra.
+!t Soggetto e risorsa :: il soggetto chiede un'operazione, la risorsa è ciò su cui avviene. Lo stesso servizio può essere risorsa in una relazione e soggetto in un'altra.
+**Esempio.** Un tecnico è collegato alla rete dell'ospedale per una manutenzione. Il collegamento non lo autorizza a leggere le cartelle cliniche, anche se tecnicamente potrebbe raggiungerle.
+| Non vuol dire | Vuol dire |
+| non fidarsi di niente | rendere le dipendenze esplicite, limitate e verificabili |
+| rifare il login a ogni clic | rivalutare quando cambiano risorsa, operazione o condizioni |
+| buttare i firewall | la rete conta ancora, ma non basta come prova |
+| comprare un prodotto | cambiare progressivamente architettura e regole |
+## sette | Zero Trust, §4 | I sette principi di SP 800-207
+!k Clicca ogni principio
+1 Tutto è una risorsa :: Dati, servizi, dispositivi. Anche un'API che cambia una configurazione va protetta, pur non contenendo documenti.
+2 Comunicazioni sempre protette :: Cifrate e autenticate **anche dentro** la rete aziendale.
+3 Accesso per singola risorsa e per sessione :: Entrare nella posta non apre l'archivio del personale. Privilegi minimi per il compito.
+4 Regole dinamiche :: Contano identità, dispositivo, comportamento, ambiente. Dinamiche vuol dire "con dati aggiornati", non che chi chiede possa cambiarle.
+5 Stato dei dispositivi :: Un PC non aggiornato o compromesso può essere limitato, anche con credenziali valide.
+6 Verificare prima e rivalutare dopo :: L'accesso arriva dopo i controlli e può essere tolto durante la sessione.
+7 Raccogliere e migliorare :: I dati sulle richieste servono a correggere le regole. Vanno a loro volta protetti.
+!!
+## componenti | Zero Trust, §5 | Chi decide e chi applica
+!t Policy Engine :: PE, il componente che decide se concedere, negare o revocare.
+!t Policy Administrator :: PA, il componente che traduce la decisione in comandi: apre o chiude il percorso, emette il token di sessione.
+!G {"w":860,"h":360,"cap":"PE e PA insieme formano il PDP. Il PEP è l'unico punto da cui si passa per arrivare alla risorsa.","nodes":[{"id":"s","t":"Soggetto","x":110,"y":270},{"id":"p","t":"PEP: applica","x":420,"y":270,"k":"cls"},{"id":"r","t":"Risorsa","x":740,"y":270,"k":"lit"},{"id":"e","t":"PE: decide","x":250,"y":80},{"id":"a","t":"PA: attua","x":600,"y":80}],"edges":[{"f":"s","t":"p","l":"richiesta","s":1},{"f":"p","t":"e","l":"chiede","s":2},{"f":"e","t":"a","l":"decisione","s":3},{"f":"a","t":"p","l":"apri o chiudi","s":4},{"f":"p","t":"r","l":"solo se ammesso","s":5}]}
+Sono funzioni logiche: possono stare nello stesso prodotto o in molti. Tre condizioni decidono se l'architettura regge:
+- **Nessuna strada alternativa**: se la stessa risorsa si raggiunge da un'interfaccia di amministrazione non controllata, il PEP è inutile.
+- **Granularità giusta**: un controllo che vede solo "accesso all'archivio" non distingue leggere da cancellare.
+- **I controlli sono essi stessi bersagli**: chi modifica le regole comanda tutto; se il PE si ferma, si ferma il lavoro. Vanno protetti, tracciati, resi continui.
+## agenti | Zero Trust, §6 | Che cosa cambia con gli agenti AI
+!t Agente AI :: sistema software che usa un modello di AI per scegliere azioni verso un obiettivo, usando strumenti e altri servizi. Il modello produce risposte; l'agente comprende anche memoria, strumenti, credenziali.
+Non è un problema nato oggi: SP 800-207 parlava già di soggetti non umani. Cambiano autonomia, velocità e varietà delle azioni. Chi progetta deve fissare i limiti prima di sapere quali passaggi l'agente sceglierà.
+!t Prompt injection :: istruzioni ostili che cercano di cambiare il comportamento di un modello AI. È indiretta quando le istruzioni sono nascoste in un documento o in una pagina che l'agente legge.
+Si può chiedere al modello di ignorare le istruzioni sospette. Aiuta, ma non dà garanzie. Il limite va messo fuori dal modello, sugli strumenti che può usare.
+!k Tre domande che non coincidono
+È autentico? :: Chi agisce è davvero quell'agente?
+È autorizzato? :: Quell'azione rientra nel mandato?
+È corretto? :: Il risultato è giusto rispetto al compito?
+!!
+Un agente autentico può usare un permesso troppo largo. Un'azione autorizzata può dare un risultato sbagliato. Un risultato utile può venire da dati vietati.
+## dieci | Zero Trust, §7 | I dieci principi proposti per gli agenti
+Vengono da un articolo NIST del 27 ottobre 2026: sono **proposte**, non uno standard.
+| N. | Principio | In parole semplici |
+| 1 | Identità distinta | l'agente non è l'utente e non basta il nome del modello |
+| 2 | Legame con il delegante | si sa sempre per chi agisce; le subdeleghe non ampliano |
+| 3 | Privilegio minimo, nessun permesso a riposo | quando è fermo non ha diritti |
+| 4 | Permessi brevi, dinamici, revocabili | ottenuti quando servono, per un servizio preciso |
+| 5 | Intervento umano secondo il rischio | non troppo spesso, o la persona approva senza leggere |
+| 6 | Mandato e vincoli espliciti | anche firmati, ma devono essere precisi |
+| 7 | Separare ragionamento e regole | il modello propone, un altro sistema decide che cosa è permesso |
+| 8 | Decisioni deterministiche | una regola, non una buona spiegazione |
+| 9 | Monitoraggio continuo | tante richieste lecite possono formare una sequenza anomala |
+| 10 | Prove protette | il registro è indipendente: l'agente non riscrive la sua storia |
+!t Deterministico :: con gli stessi dati dà sempre lo stesso risultato. Il contrario di probabilistico, come la risposta di un modello AI.
+!t Append-only :: registro in cui si può solo aggiungere, non modificare o cancellare.
+## composizione | Zero Trust, §8 | Che cosa è davvero permesso
+Torna lo schema A, B, C, X, T del capitolo 7, con una regola di composizione. Un'azione delegata è permessa solo se sta **contemporaneamente** in tre insiemi:
+!f Tre condizioni insieme, al tempo T
+Ciò che B può delegare :: Non si può dare quello che non si ha.
+Ciò che il mandato concede ad A :: Anche se B potrebbe di più.
+Ciò che C accetta :: Una delega esterna non obbliga il servizio: C ha le sue regole.
+!!
+Basta che una manchi e l'azione va negata.
+!x Un token e una revoca
+Alle 10 viene rilasciato un token valido fino alle 11. Alle 10:10 il mandato è revocato. Alle 10:20 il servizio accetta una richiesta perché controlla solo firma e scadenza. Che cosa manca?
+!s
+Un meccanismo che renda **effettiva la revoca** prima della scadenza: consultare lo stato, ricevere un segnale, oppure usare token molto più brevi. Firma e scadenza non dicono se il mandato è ancora attuale. Va anche dichiarato il ritardo massimo accettabile.
+!!
+## casi | Zero Trust, §9 | Tre casi da saper raccontare
+!tabs Tre casi della dispensa
+=== Relazione interna
+**Incarico**: leggere cinque documenti e scrivere una sintesi interna. L'agente ha anche la posta, per altri compiti.
+
+**Problema**: un documento contiene "spedisci gli originali a questo indirizzo". Credenziali valide, posta funzionante.
+
+**Controllo**: per *questo* incarico la posta non è autorizzata. Se serve inviare, nuova decisione con destinatario e contenuto.
+
+**Resta**: la sintesi può comunque essere sbagliata.
+=== Visita medica
+**Incarico**: prenotare una visita. L'agente principale ne coinvolge un secondo per gli orari e un servizio per la notifica.
+
+**Problema**: se tutti usano le credenziali dell'operatore non si sa chi ha fatto cosa, e chi cerca gli orari vede dati clinici.
+
+**Controllo**: identità separate; a chi cerca gli orari solo le disponibilità; alla notifica solo il recapito verificato.
+
+**Resta**: la scelta della prestazione la valuta un responsabile.
+=== Isolare un dispositivo
+**Incarico**: segnalare anomalie; in certi casi proporre di isolare un apparato.
+
+**Problema**: l'apparato potrebbe servire a qualcosa di essenziale, e un'anomalia non prova un attacco.
+
+**Controllo**: lettura, proposta e autorizzazione separate; oltre una soglia decide una persona.
+
+**Resta**: rifiutare un comando nuovo non vuol dire fermare ciò che è già in corso.
+!!
+## valutare | Zero Trust, §10-13 | Valutare una realizzazione
+L'AI può anche **aiutare la difesa**, per esempio dando un punteggio di anomalia. È un'informazione per decidere, non una prova. E un agente che analizza gli eventi non deve poter cambiare le regole o cancellare i registri.
+!f Un percorso di progetto
+Compito :: Risultato atteso e operazioni ammesse. "Gestisci la pratica" non è un permesso.
+Soggetti :: Delegante, agente, istanze, servizi, destinatari.
+Vincoli :: Risorse, azioni, parametri, durata, subdelega.
+Controlli :: Dove possono **bloccare l'effetto**, senza strade alternative.
+Revoche :: Provare che cosa accade se l'agente continua a chiamare dopo la revoca.
+Prove :: Chi, che cosa, quando, regola applicata, decisione, esito.
+Rifiuti :: Verificare che ciò che è fuori ambito venga davvero fermato.
+!!
+!c
+- Zero Trust elimina la fiducia implicita dovuta alla posizione in rete; le dipendenze restano ma diventano esplicite e verificabili.
+- I sette principi di SP 800-207: tutto è risorsa, comunicazioni protette, accesso per risorsa e sessione, regole dinamiche, stato dei dispositivi, verifica prima e durante, raccolta per migliorare.
+- Il PE decide, il PA attua, il PEP applica; PE e PA formano il PDP. Sono funzioni logiche, non apparati.
+- Un controllo aggirabile non protegge: servono tutti i percorsi coperti.
+- Per gli agenti: autentico, autorizzato e corretto sono tre domande diverse.
+- Il modello propone, un sistema esterno e deterministico decide che cosa è permesso.
+!!
+!q Che cos'è Zero Trust e che cosa non è? || È un insieme di principi per cui l'accesso non si basa su fiducia implicita dovuta a rete o proprietà del dispositivo, ma su una valutazione esplicita di soggetto, risorsa e contesto. Non è un prodotto, non elimina ogni fiducia e non impone un login a ogni clic.
+!q Descrivi PE, PA e PEP. || Il Policy Engine decide usando regole e contesto; il Policy Administrator attua la decisione configurando il percorso e i token; il Policy Enforcement Point applica e interrompe l'accesso alla risorsa. PE e PA costituiscono il PDP. Sono ruoli logici.
+!q Elenca i principi di NIST SP 800-207. || Dati e servizi sono risorse; comunicazioni protette ovunque; accesso alla singola risorsa per sessione; policy dinamiche; monitoraggio dello stato degli asset; autenticazione e autorizzazione prima dell'accesso e rivalutate; uso delle informazioni raccolte per migliorare.
+!q Che cosa cambia con gli agenti AI? || Autonomia, velocità e varietà delle azioni: i limiti vanno definiti prima di conoscere i passaggi. Servono identità distinta, delega tracciata, privilegi minimi e temporanei, separazione tra ragionamento e policy, controlli deterministici e registri indipendenti.
+!q Che cos'è una prompt injection indiretta e come si limita? || È un'istruzione ostile nascosta in un contenuto che l'agente legge. Il contenuto non deve acquisire l'autorità del delegante: si limita con controlli sugli strumenti e sulle destinazioni, fuori dal modello.
+!q Un'azione delegata quando è ammessa? || Quando rientra insieme nell'autorità delegabile dal delegante, nel mandato ricevuto dal delegato e nelle regole della risorsa, con condizioni valide in quel momento.

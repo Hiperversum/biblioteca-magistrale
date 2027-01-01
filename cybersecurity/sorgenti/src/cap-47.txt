@@ -1,0 +1,137 @@
+# Provare, attaccare e presentare il progetto | Fonti: manuale DCSSF ("Prove integrative" e griglia), lezione di Arcieri del Giorno 32, prove eseguite sull'esempio
+~ Il progetto funziona quando lo usa chi lo ha scritto. Resta da mostrare che resiste a chi prova a romperlo, e che chi lo presenta sa dove finisce la protezione. Questo capitolo trasforma le difese in prove ripetibili, racconta due aggiramenti trovati davvero nell'esempio, poi passa alla relazione, alla dimostrazione e alle domande che ci si può aspettare.
+## prove | Manuale DCSSF; codice dell'esempio | Dalle difese alle prove
+Una prova ha tre parti: la richiesta, il risultato atteso scritto prima di eseguirla, il risultato ottenuto. Per ogni difesa ne servono due, una che deve essere respinta e una lecita che deve passare. Senza la seconda, un WAF che blocca tutto supererebbe l'esame.
+```
+$ python3 prova.py
+campione di prova: C-9251
+Funzionamento
+PASS  F1   anna registra il prelievo                  atteso 201, avuto 201
+PASS  F4   la storia contiene i tre passaggi          atteso 200, avuto 200
+WAF: si ferma prima dell'applicazione
+PASS  W1   percorso non previsto                      atteso 404, avuto 404
+PASS  W3   nessun token                               atteso 401, avuto 401
+Applicazione: cio' che il WAF non puo' sapere
+PASS  A1   token con il ruolo modificato              atteso 401, avuto 401
+PASS  A3   passaggio ripetuto (replay)                atteso 409, avuto 409
+PASS  A4   consegna senza prelievo                    atteso 409, avuto 409
+Blockchain: chi non passa dall'applicazione
+PASS  B1   cancellazione diretta sull'API senza segreto  atteso 403, avuto 403
+Rilevazione e aggiramenti
+PASS  R1   login sospeso dopo i tentativi             atteso 429, avuto 429
+PASS  R2   gli altri utenti entrano ancora            atteso 200, avuto 200
+...
+18 PASS, 0 FAIL
+```
+Il codice di stato da solo non basta: un 401 può venire dal WAF o dall'applicazione. Le prove controllano anche il testo. `TOKEN_MANCANTE` lo scrive solo il WAF, quindi l'applicazione non è stata raggiunta. Il manuale DCSSF chiede la stessa cosa con un contatore sul servizio protetto.
+!x Una prova che non prova
+Uno studente scrive: "Ho inviato un attacco SQL e ho ricevuto 403, quindi il WAF protegge dalle SQL injection". Che cosa manca?
+!s
+Manca la prova che la stessa richiesta, senza attacco, passi. Mancano varianti dello stesso attacco, con codifiche diverse. Manca la conferma che l'applicazione sarebbe stata vulnerabile senza WAF: se usa query parametrizzate il 403 non ha evitato nulla. La conclusione corretta è limitata: "il WAF ha respinto questa richiesta".
+!!
+## aggirare | Prove eseguite sull'esempio | Due aggiramenti trovati davvero
+La prima versione della policy superava tutte le prove di base. Poi si è cercato di entrare con l'utente `carla`, già sospeso, cambiando la forma della richiesta.
+| Tentativo | Risultato | Commento |
+| `utente=carl%61` | 429 | il WAF decodifica prima di confrontare |
+| `utente=zeta&utente=carla` | 429 | il WAF legge l'ultimo valore |
+| `utente=carla&utente=zeta` | 200, login riuscito | il WAF legge `zeta`, l'applicazione legge `carla` |
+| `POST //login` | 200, login riuscito | la regola confrontava il percorso esatto `/login` |
+| `/login/` | 404 | l'applicazione non conosce quel percorso |
+!t HTTP Parameter Pollution | HPP :: inviare lo stesso parametro più volte perché due componenti ne leggano uno diverso. Il primo componente controlla un valore, il secondo ne usa un altro.
+**Il parametro ripetuto.** Né il WAF né l'applicazione sbagliano da soli: scelgono in modo diverso tra due valori. È lo stesso difetto visto nel capitolo 15 con `+` e `%20`. La correzione sta nell'applicazione, che ora respinge le richieste ambigue:
+```python
+if any(len(v) > 1 for v in campi.values()):
+    return None                      # diventa 400 "richiesta ambigua"
+```
+**La doppia barra.** Nella policy la regola di inoltro usava `http.url is in ammessi`, che accettava anche `//login`; la regola di sospensione e quella di rilevazione usavano `http.url is "/login"`, che non lo riconosceva. La libreria Python riduce `//login` a `/login`, quindi la richiesta funzionava. L'effetto era doppio: l'utente sospeso entrava, e i tentativi fatti su `//login` non venivano nemmeno contati. Ora tutte le regole usano lo stesso insieme, `pubblici`.
+!x Che cosa aggiungere alle prove?
+I due difetti sono corretti. Come ci si assicura che non tornino tra un mese, quando qualcuno modifica la policy?
+!s
+Si trasformano in casi della suite: nell'esempio sono `R4` e `R5`. Ogni difetto trovato diventa una prova permanente (test di regressione). In una relazione vale la pena raccontarli: mostrano che la difesa è stata messa in discussione e non solo descritta.
+!!
+Altri tentativi da provare sul proprio progetto:
+- intestazione `Transfer-Encoding: chunked` al posto di `Content-Length`: se il WAF non la gestisce, davanti va messo un proxy che la normalizzi;
+- metodi insoliti (`HEAD`, `OPTIONS`, `PUT`) su ogni percorso;
+- corpo vuoto, corpo enorme, tipo di contenuto sbagliato;
+- lo stesso identificativo con maiuscole diverse o spazi in coda;
+- due richieste identiche nello stesso istante.
+Tutto va eseguito solo sul proprio computer e sui propri servizi.
+## limiti | Manuale DCSSF, griglia di valutazione | I limiti da dichiarare
+Il manuale assegna un criterio intero ai limiti, e suggerisce che uno zero lì non sia compensabile. Per l'esempio sono questi:
+| Limite | Conseguenza | Che cosa servirebbe |
+| La sospensione è per nome utente | chiunque può bloccare Carla sbagliando quattro volte apposta | contare anche per indirizzo, sospendere a tempo, aggiungere un secondo fattore |
+| La sospensione dura fino al riavvio del WAF | serve un intervento manuale | scadenza, sblocco da un amministratore |
+| Tutto gira su un computer | chi lo controlla controlla le due organizzazioni | macchine separate, amministrate da soggetti diversi |
+| Un solo orderer | se si ferma non si scrive più | almeno tre orderer su macchine diverse |
+| L'API firma sempre come Admin | nel blocco non c'è la persona, solo un campo scritto dall'applicazione | un certificato Fabric per utente |
+| HTTP senza TLS sul computer locale | in rete le password sarebbero leggibili | TLS davanti al WAF, mTLS dietro |
+| Il campione fisico può essere sostituito | la storia resta corretta e il dato è falso | sigilli numerati, controlli |
+Un limite dichiarato con la conseguenza e il rimedio vale più di una difesa descritta senza prova.
+## relazione | Manuale DCSSF; lezione del Giorno 32 | La relazione
+!o Il docente può avere richieste diverse su forma e lunghezza. Questo indice copre i sette criteri della griglia del manuale DCSSF.
+| Sezione | Contenuto | Lunghezza indicativa |
+| 1. Problema | chi sono le organizzazioni, che cosa non si fidano di fare | mezza pagina |
+| 2. Minacce | beni, attaccanti, tabella STRIDE con difesa e componente | 1-2 pagine |
+| 3. Architettura | un disegno, porte, flussi leciti | 1 pagina |
+| 4. Scelte | perché una blockchain, perché permissioned, perché quella regola nel WAF e quell'altra nell'applicazione | 1-2 pagine |
+| 5. Regole | le regole ARS commentate, IPS e IDS distinte | 1-2 pagine |
+| 6. Prove | tabella con richiesta, atteso, ottenuto; aggiramenti trovati e corretti | 2 pagine |
+| 7. Limiti | la tabella della sezione precedente | mezza pagina |
+| 8. Come rifarlo | versioni, comandi di avvio e pulizia | mezza pagina |
+Alla relazione si allega il codice, con un file che spiega come avviarlo da zero. Una prova utile: farlo avviare a un compagno che non ha mai visto il progetto.
+!x Riscrivere una frase
+"Il nostro sistema è sicuro perché usa la blockchain, che è immutabile." Come si riscrive in modo che regga una domanda?
+!s
+Per esempio: "I passaggi registrati non si possono modificare senza che l'altra organizzazione se ne accorga, perché ogni scrittura richiede la firma di entrambe e ciascuna conserva la propria copia. Il sistema non garantisce che il dato inserito sia vero."
+!!
+## demo | Codice dell'esempio | La dimostrazione in dieci minuti
+Le dimostrazioni dal vivo falliscono per motivi banali: una porta occupata, un container fermo, un comando scritto di fretta. Si preparano come una procedura.
+1. Prima di iniziare: rete Fabric accesa da almeno cinque minuti, `prova.py` appena eseguito, comandi pronti in un file.
+2. Il percorso normale: tre passaggi, poi la storia con gli identificativi di transazione.
+3. Un attacco fermato dal WAF e uno fermato dall'applicazione, per mostrare che sono due livelli diversi.
+4. La cancellazione diretta sull'API, respinta. Se c'è tempo, la stessa chiamata sull'API originale, che riesce.
+5. I quattro login sbagliati, il 429, il report, l'alert sulla blockchain.
+6. La rottura della catena con `verifica_catena.py` su una copia modificata.
+7. Un limite, detto prima che lo chieda qualcuno.
+Conviene avere una registrazione dello schermo o l'output salvato, nel caso qualcosa non parta.
+## domande | Lezione del Giorno 32; griglia DCSSF | Le domande da aspettarsi
+Chi valuta un progetto cerca di capire se le scelte sono state capite. Queste domande si possono preparare:
+| Domanda | Che cosa vuole sapere |
+| Perché non bastava un database? | se la blockchain risponde a un bisogno |
+| Che cosa succede se tolgo il WAF? | quali difese restano nell'applicazione |
+| Che cosa succede se tolgo l'applicazione? | se le regole sono anche nel chaincode |
+| Come fai a dire che la richiesta non è arrivata? | se la prova è completa |
+| Che cosa blocca per errore questa regola? | se sono stati cercati i falsi positivi |
+| E se due richieste arrivano insieme? | se è stata considerata la concorrenza |
+| Chi ha firmato questa transazione? | la differenza tra utente e certificato |
+| Che cosa non garantisce? | se si conoscono i limiti |
+Le cinque domande dell'ultima lezione di Arcieri funzionano come scaletta per rispondere: qual è il rischio concreto, che cosa proteggiamo, quale controllo lo riduce davvero, come può fallire, come lo verifichiamo.
+## tre-prove | Manuale DCSSF, "Prove integrative" | Se la richiesta è una delle prove del manuale
+Il capitolo 15 presenta le tre prove del manuale DCSSF. Le soluzioni non sono pubblicate, per scelta del docente. Questi sono suggerimenti su come partire.
+!tabs Da dove cominciare
+=== Portale con più ruoli
+Si parte dalla tabella percorso, metodo, ruolo, risposta attesa, comprese le combinazioni vietate. Poi si scrive una regola per riga, dalla più specifica alla più generale, e in fondo il divieto. La domanda da farsi: il ruolo che il WAF legge nell'intestazione chi lo ha scritto? Se lo scrive il client, non dimostra nulla.
+=== Catena di fornitura
+Le due verifiche possono arrivare in qualsiasi ordine: è il caso dell'operatore `AND` nelle regole IDS. Si prova con due pratiche intrecciate (ordine A, ordine B, verifica B, verifica A) e con una verifica doppia. Va scelto che cosa succede se una verifica non arriva mai: serve un timeout e una regola che lo osservi.
+=== Pagamento tra più enti
+Si separano su carta le condizioni che si conoscono al momento della richiesta da quelle che dipendono da eventi precedenti. Le prime sono IPS, le seconde IDS. Poi si risponde alla domanda più delicata: se l'IDS si accorge del problema dopo che l'approvazione è passata, chi rimedia? La risposta sta nell'applicazione.
+!!
+!n Un calendario di quattro settimane
+**Settimana 1.** Idea, una pagina con organizzazioni e stati, tabella delle minacce, domanda al docente. Intanto si avviano la rete Fabric e un laboratorio DCSSF così come sono.
+**Settimana 2.** Applicazione con i passaggi, API chiusa, scrittura e lettura della storia.
+**Settimana 3.** Policy del WAF, rilevazione, alert. Suite di prove, ricerca degli aggiramenti.
+**Settimana 4.** Relazione, prova di avvio da zero su un altro computer, dimostrazione cronometrata.
+!!
+!c
+- Ogni difesa ha una prova con risultato atteso, più un caso lecito che deve passare.
+- Un codice 403 o 401 non dice chi ha risposto: si controlla il testo o il contatore del servizio.
+- WAF e applicazione devono leggere la richiesta allo stesso modo. Parametri ripetuti e percorsi con forme diverse sono i primi tentativi da fare.
+- Ogni aggiramento corretto diventa una prova permanente.
+- Un limite si dichiara con la sua conseguenza e con il rimedio.
+- La dimostrazione si prepara come una procedura e include un attacco riuscito prima della correzione.
+!!
+!q Come dimostri che il WAF ha fermato la richiesta? || Il testo della risposta è quello della regola del WAF e il contatore, o il log, dell'applicazione non cambia. Il solo codice di stato non basta.
+!q Che cos'è l'HTTP Parameter Pollution? || L'invio dello stesso parametro più volte per sfruttare la differenza tra i componenti: il WAF controlla un valore e l'applicazione ne usa un altro. Si rimedia respingendo le richieste con parametri ripetuti.
+!q Quale aggiramento hai trovato e come lo hai corretto? || Nell'esempio, `//login` evitava la regola scritta per `/login` ma raggiungeva l'applicazione. Tutte le regole ora usano lo stesso insieme di percorsi, e il caso è nella suite di prove.
+!q Quali falsi positivi produce la tua regola? || Nell'esempio, un utente che fa quattro login riusciti in 20 secondi viene sospeso, perché la regola conta le richieste e non gli errori.
+!q Se tutto gira su un computer, la blockchain serve ancora? || Come dimostrazione del meccanismo sì; come garanzia no, perché chi controlla il computer controlla tutte le copie. In un'installazione reale i nodi stanno presso organizzazioni diverse.

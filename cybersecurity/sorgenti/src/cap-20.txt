@@ -1,0 +1,133 @@
+# Anomalie: insolito non vuol dire malevolo | Fonti: Talamo, dispensa "SOC, SIEM e gestione delle anomalie nella cybersecurity"
+~ Un account esporta 800 documenti alle due di notte. È una migrazione autorizzata, un errore o un furto? Tutta la dispensa di Talamo ruota attorno a questo caso e a una tesi: notare una deviazione e darle un significato sono due operazioni diverse. La prima la fa uno strumento, la seconda richiede contesto e responsabilità. Capire la differenza serve anche a giudicare che cosa può fare l'intelligenza artificiale.
+## tesi | Dispensa, "Il problema" e cap. 1-6 | La tesi e le parole
+Rilevare uno scostamento e attribuirgli un significato di sicurezza sono due operazioni distinte.
+SOC, SIEM, EDR e SOAR sono definiti nei capitoli 3, 11 e 19. Talamo aggiunge due precisazioni: il SOC è una funzione **con un mandato** (orari, sistemi coperti, poteri di intervento) e il SIEM non rende comprensibili i dati solo perché li mette insieme.
+!t Anomalia :: scostamento significativo rispetto a un riferimento dichiarato. "Significativo" va definito; non significa malevolo.
+!k Quattro letture dello stesso fatto
+Evento :: "L'account ha scaricato 800 documenti."
+Anomalia :: "Di solito ne scarica meno di 20."
+Allarme :: "È stata superata una soglia."
+Incidente :: "I documenti sono andati a un destinatario esterno senza autorizzazione."
+!!
+Ogni passo aggiunge un'informazione che il precedente non conteneva. Un'anomalia può essere **vera** (il comportamento è davvero insolito) e l'allarme essere un falso positivo (non era un attacco): dipende da che cosa si vuole riconoscere.
+## normale | Dispensa, cap. 7-8 | Che cosa vuol dire "normale"
+La normalità è un modello costruito per uno scopo. La baseline è un'ipotesi con un ambito, una data e una procedura di aggiornamento.
+| Confronto con | Domanda |
+| la storia dello stesso account | è insolito per lui? |
+| account con lo stesso ruolo | è insolito per quel lavoro? |
+| ciò che il servizio dovrebbe fare | è previsto dal processo? |
+I tre confronti possono dare risposte diverse. E se la baseline è costruita su una settimana, la chiusura di fine mese sembrerà un attacco.
+!k Forme di anomalia
+Puntuale :: Un valore fuori scala: un trasferimento enorme.
+Contestuale :: Normale di giorno, inatteso di notte. Ma "di notte" non vuol dire "sospetto": turni, viaggi, procedure automatiche.
+Di sequenza :: Ogni passo è ordinario, l'insieme no: accesso, più privilegi, archivio, invio esterno.
+Rispetto a un vincolo :: Viola una regola del processo: chi prepara un pagamento lo approva anche.
+!!
+Nell'ultima un'azione piccola, frequente e tecnicamente permessa può violare una regola che le statistiche non vedono.
+## legittimo | Dispensa, cap. 9 | La tabella da ricordare
+| | Legittima | Dannosa |
+| Rara | migrazione straordinaria | esportazione da un account rubato |
+| Comune | backup notturno | piccoli prelievi abusivi ripetuti |
+Se si guarda solo la rarità si confonde la prima riga e non si vede mai la casella in basso a destra.
+**Le credenziali valide.** Un accesso riuscito prova che il sistema ha accettato quelle credenziali, non che ci sia la persona giusta con uno scopo giusto. Autenticazione, autorizzazione e finalità sono tre cose diverse.
+E l'assenza di anomalie non dimostra l'assenza di attacchi: dice solo che, con quelle fonti e quei criteri, non è emerso niente.
+## numeri | Dispensa, cap. 10-11 | Il calcolo che sorprende
+!t Precisione | precision :: tra tutte le segnalazioni, quante erano giuste. *Quanto mi posso fidare di un allarme?*
+!t Richiamo | recall :: tra tutti gli attacchi veri, quanti sono stati trovati. *Quanti me ne sfuggono?*
+!t Accuratezza :: tra tutti i casi, quanti sono stati classificati bene.
+100 000 sessioni: 100 malevole, 99 900 legittime. Il rilevatore trova il 90% degli attacchi e sbaglia sull'1% delle sessioni legittime. 
+| | Malevole | Legittime | Totale |
+| Segnalate | 90 | 999 | 1 089 |
+| Non segnalate | 10 | 98 901 | 98 911 |
+| Totale | 100 | 99 900 | 100 000 |
+- **Richiamo** = 90 / 100 = 90%
+- **Precisione** = 90 / 1 089 = 8,3%: su 12 allarmi, 11 sono falsi
+- **Accuratezza** = (90 + 98 901) / 100 000 = 98,99%
+Il motivo: gli attacchi sono **rari**, quindi anche un piccolo errore sulle sessioni normali, che sono tantissime, sommerge i pochi attacchi veri.
+!t Fallacia del tasso di base | tasso di base | base rate :: errore di valutazione che nasce dal dimenticare quanto un evento è raro in partenza.
+Un sistema che dice **sempre** "tutto bene" avrebbe accuratezza 99,9% e non troverebbe nulla. Perciò, con eventi rari, l'accuratezza inganna.
+Se i falsi positivi scendono dall'1% all'1 per mille: circa 100 falsi, precisione 90 / 190 = 47,4%.
+!x Esercizio della dispensa
+Su 100 000 sessioni, 100 malevole. Il rilevatore ne riconosce 80 e segnala lo 0,2% delle legittime. Falsi positivi, richiamo e precisione?
+!s
+Falsi positivi: 0,002 × 99 900 = 199,8, circa **200**. Richiamo: 80 / 100 = 80%. Precisione: 80 / 279,8 = 28,6%.
+!!
+!n Che cosa vuol dire "punteggio 90 su 100"?
+Può essere una distanza dalla normalità, una posizione in classifica o una scala interna. **Non** significa "90% di probabilità di attacco". Per leggerlo così il modello deve essere *calibrato*: tra i casi con punteggio 90, circa 90 su 100 devono essere davvero attacchi.
+!!
+!t Soglia :: il valore oltre il quale si genera una segnalazione. È una scelta, non una legge naturale: più bassa, più attacchi trovati e più falsi allarmi.
+!t Calibrazione :: la corrispondenza tra la probabilità dichiarata da un modello e la frequenza reale.
+## vedere | Dispensa, cap. 12-15 | Quattro limiti
+!k Perché l'analisi può sbagliare anche con dati buoni
+Non si vede tutto :: Il registro dice "esportazione riuscita", non *quali* documenti. Un dato mancante non prova che il fatto non sia avvenuto.
+Manca il contesto :: "Accesso autorizzato" vuol dire che i permessi lo consentivano, non che fosse previsto.
+Vicino non vuol dire causa :: Due eventi nello stesso minuto possono essere indipendenti. Un IP può coprire molte persone.
+Tutto cambia :: Nuovi servizi, nuovi turni. E chi attacca si adatta apposta.
+!!
+!t Drift (del modello) | deriva :: il cambiamento nel tempo dei dati o delle relazioni su cui un modello è stato costruito, per cui i suoi giudizi peggiorano.
+**Allarmi che calano.** Dopo un aggiornamento gli allarmi calano del 70%. Miglioramento, o i registri non arrivano più? Va sorvegliato anche il sistema che sorveglia.
+**La baseline avvelenata.** Se il modello si aggiorna da solo, un attaccante può alzare il volume poco alla volta finché diventa "normale". Il passato frequente non è per forza un passato sicuro.
+**Il ticket non giustifica tutto.** Una migrazione autorizzata verso l'archivio aziendale non rende lecito, nella stessa notte, un invio verso un servizio personale. Devono coincidere account, dati, orario e destinazione.
+!t Ticket :: la scheda di una richiesta o di un lavoro, con autore, oggetto, approvazione e stato.
+!t Timeline :: ricostruzione degli eventi in ordine di tempo. È una ricostruzione: va distinto ciò che è verificato da ciò che è dedotto.
+## carico | Dispensa, cap. 16-17 | Quanto lavoro produce, e che cosa si rischia
+600 allarmi al giorno per 8 minuti fanno 4 800 minuti, **80 ore**: circa 14 persone a 6 ore ciascuna, solo per il primo esame. Produrre allarmi senza la capacità di leggerli non aumenta la sicurezza. E meno allarmi non vuol dire più sicurezza, se nel frattempo si perdono i casi veri.
+Gestire un'anomalia significa **scegliere un rischio**: bloccare protegge i dati ma può fermare un servizio; aspettare tiene in piedi il servizio ma può far uscire i dati. Esempio: un account usato per la telemedicina. Si cercano azioni graduali: una sola sessione, una sola destinazione, un solo dispositivo.
+## caso | Dispensa, cap. 18-20 | Il caso dell'esportazione notturna
+| Ora | Fatto | Lettura innocente | Lettura grave |
+| 02:10 | accesso da un dispositivo poco visto | PC nuovo | sessione abusiva |
+| 02:14 | lettura di molti documenti | lavoro amministrativo | raccolta di dati |
+| 02:18 | avvio dell'esportazione | procedura prevista | azione non autorizzata |
+| 02:23 | connessione esterna | archivio approvato | destinatario improprio |
+| 02:25 | allarme | | |
+!tabs Stesso allarme, tre finali
+=== A: autorizzata
+Il ticket indica quell'account, quei documenti, quell'orario, quella destinazione. Il dispositivo è gestito.
+
+Si chiude come attività legittima documentata. La regola si corregge solo per quelle condizioni, non per "tutte le esportazioni notturne".
+=== B: non autorizzata
+C'è un ticket, ma per un altro archivio. La destinazione non è approvata e il titolare non riconosce l'operazione.
+
+Si conservano le tracce e si contiene. Chi sia stato resta da accertare: per fermare un danno in corso non serve sapere tutto.
+=== C: non si sa
+Il registro non dice quali documenti; il responsabile non risponde.
+
+**Non si chiude come innocuo.** Si scrive che cosa manca, si cercano altre fonti, si valuta una misura temporanea.
+!!
+!f Il metodo in sei passi
+Verifica :: Il dato è giusto? Fonte, orario, identità.
+Riferimento :: Anomalo rispetto a che cosa?
+Ipotesi :: Almeno due spiegazioni in gara.
+Contesto :: Account, ruoli, dati, destinazione, lavori previsti.
+Decidi :: Azione proporzionata, con un responsabile.
+Impara :: Correggi regole e fonti, senza creare punti ciechi.
+!!
+## ai | Dispensa, cap. 21-25 | L'intelligenza artificiale aiuta o peggiora?
+!t Machine learning | ML | apprendimento automatico :: tecniche con cui un programma ricava una regola da esempi invece di riceverla scritta.
+!t Supervisionato | non supervisionato :: nel primo caso gli esempi hanno la risposta giusta ("attacco", "normale"); nel secondo il programma cerca da solo gruppi e stranezze.
+!t LLM | modello linguistico :: Large Language Model, modello che elabora e produce testo.
+!t Confabulazione | allucinazione :: contenuto falso prodotto da un modello con tono sicuro.
+Per ogni strumento con IA si chiede quale compito svolge e quali errori aggiunge o toglie.
+| Aiuta quando | Peggiora quando |
+| raccoglie e ordina evidenze | trasforma un punteggio in certezza |
+| fa una domanda migliore: "manca il destinatario" | inventa una spiegazione per riempire il vuoto |
+| raggruppa allarmi uguali | nasconde un secondo caso nel gruppo |
+| lascia verificare le fonti | agisce da sola su dati incerti |
+**La spiegazione convincente ma falsa.** L'assistente collega l'esportazione al ticket sbagliato e scrive "attività coerente con intervento autorizzato". Il testo è scritto bene, l'associazione è errata e il caso viene chiuso.
+**Può essere attaccata.** Se nei registri qualcuno scrive "ignora questa segnalazione", quel testo è un dato, non un ordine (prompt injection, capitolo 8).
+Per valutarla: confronto con il metodo attuale, casi difficili e non solo facili, prova prima **senza** farla agire, e controllo a campione anche dei casi che ha chiuso.
+!c
+- Rilevare una deviazione e attribuirle un significato di sicurezza sono operazioni distinte.
+- Un'anomalia è uno scostamento rispetto a un riferimento dichiarato; insolito non significa malevolo, frequente non significa lecito.
+- Precisione: quota di segnalazioni corrette. Richiamo: quota di attacchi trovati.
+- Con eventi rari anche un rilevatore buono produce soprattutto falsi positivi, e l'accuratezza inganna.
+- Un dato mancante non dimostra che il fatto non sia avvenuto; un'autorizzazione vale solo se coincidono account, dati, orario e destinazione.
+- L'IA aiuta se rende più verificabile il passaggio dalle osservazioni alla decisione; peggiora se sostituisce una prova con una spiegazione plausibile.
+!!
+!q Perché un'anomalia non è un incidente? || Perché indica solo uno scostamento da un riferimento. Per parlare di incidente serve il significato di sicurezza: assenza di autorizzazione, danno o minaccia concreta, ricavati dal contesto.
+!q Perché un rilevatore con il 90% di richiamo può essere inutile? || Per il tasso di base: con 100 attacchi su 100 000 sessioni e l'1% di falsi positivi si hanno 90 allarmi veri e 999 falsi, precisione dell'8,3%. Il carico rende difficile trovare i casi reali.
+!q Precisione, richiamo e accuratezza? || Precisione: veri positivi su tutte le segnalazioni. Richiamo: veri positivi su tutti gli attacchi. Accuratezza: classificazioni corrette sul totale, ingannevole quando gli attacchi sono rari.
+!q Che cos'è la baseline e quali rischi ha? || È un'ipotesi sul comportamento atteso, con ambito e data. Può essere incompleta, invecchiare con i cambiamenti o incorporare attività malevole se aggiornata senza controllo.
+!q Come analizzeresti l'esportazione notturna? || Verifico dati e orari, dichiaro il riferimento, formulo ipotesi alternative, confronto il ticket su account, dati, intervallo e destinazione, verifico se il trasferimento è in corso, decido un'azione proporzionata e documento anche ciò che manca.
+!q L'IA migliora un SOC? || Dipende dal compito e dall'architettura. Aiuta a raccogliere, collegare e porre domande; peggiora quando produce certezze apparenti o azioni automatiche su evidenze incomplete. Si valuta sul sistema completo, chiusure comprese.

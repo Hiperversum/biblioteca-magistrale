@@ -1,0 +1,128 @@
+# Crittografia: gli strumenti di base | Fonti: Arcieri, Giorno 13 (slide 4-22) e Giorno 9 (slide 5-35); programma ufficiale (crittografia, SSL, PKI)
+~ Tutto ciò che segue, dai token agli accessi, dal Web ai dischi cifrati, usa pochi strumenti crittografici. Il capitolo dice quale problema risolve ciascuno e che cosa succede quando se ne usa uno sbagliato. Prima gli obiettivi, poi i quattro strumenti (cifratura simmetrica, asimmetrica, hash e MAC, firma), poi come si combinano in TLS e nei certificati, infine la gestione delle chiavi, che è il punto in cui si sbaglia più spesso.
+## obiettivi | Giorno 13, slide 5-7 | Quale problema devo risolvere?
+!t Crittografia :: l'insieme di tecniche che proteggono le informazioni usando algoritmi e segreti chiamati chiavi.
+!t Chiave | chiave crittografica :: il segreto (o la coppia di valori) che comanda un algoritmo crittografico. Chi ha la chiave giusta può leggere, firmare o verificare.
+!t Cifrare | cifratura :: trasformare un dato leggibile (*testo in chiaro*) in uno illeggibile senza la chiave (*testo cifrato* o ciphertext).
+| Obiettivo | Domanda | Esempio |
+| Confidenzialità | chi può leggere? | nessuno legge il mio disco rubato |
+| Integrità | è stato modificato? | il file scaricato è quello originale |
+| Autenticità | viene davvero da chi dice? | il messaggio arriva dalla mia banca |
+| Non ripudio | l'autore può negarlo? | la firma su un contratto |
+| Disponibilità | posso ancora usarlo? | la crittografia non la garantisce |
+L'ultima riga riguarda anche i proprietari: se si perde la chiave, i dati sono persi.
+**Principio di Kerckhoffs**: la sicurezza non deve dipendere dal tenere segreto l'algoritmo, ma solo dalla chiave. Per questo si usano algoritmi pubblici, studiati da tutti, e si diffida dei "cifrari segreti" fatti in casa.
+## simmetrica | Giorno 13, slide 8-12 | Cifratura simmetrica: una chiave sola
+La stessa chiave cifra e decifra, come una serratura con una chiave in due copie. È **veloce**, quindi adatta a grandi quantità di dati: dischi, backup, traffico. Il problema è come far arrivare la chiave all'altra persona senza che altri la vedano.
+!t Cifratura simmetrica | crittografia simmetrica :: la stessa chiave segreta cifra e decifra. Veloce, ma la chiave va condivisa in modo sicuro.
+!t AES :: Advanced Encryption Standard, l'algoritmo simmetrico più usato. Lavora su blocchi di 128 bit con chiavi da 128, 192 o 256 bit.
+AES lavora su blocchi piccoli. Per cifrare un file intero serve una **modalità operativa**, cioè una regola per trattare tanti blocchi uno dopo l'altro. Dire "usiamo AES" senza dire la modalità è una risposta incompleta.
+| Modalità | Dove si usa | Che cosa sapere |
+| CBC | sistemi più vecchi | va aggiunta a parte la verifica dell'integrità |
+| GCM | traffico di rete | cifra e autentica, se i nonce sono gestiti bene |
+| XTS | dischi | pensata per lo storage; non autentica i dati |
+!t Nonce | IV :: un valore usato una volta sola insieme alla chiave, così che lo stesso testo cifrato due volte dia risultati diversi. Riusarlo può rompere la sicurezza.
+!t AEAD :: Authenticated Encryption with Associated Data, cifratura che protegge insieme riservatezza e integrità. Esempi: AES-GCM e ChaCha20-Poly1305. I dati "associati" sono autenticati ma restano leggibili.
+**ChaCha20-Poly1305** è l'alternativa ad AES-GCM: è molto efficiente sui dispositivi senza un acceleratore AES nel processore. Chiedersi quale dei due sia "migliore" in assoluto non ha senso.
+## asimmetrica | Giorno 13, slide 13-15 | Cifratura asimmetrica: due chiavi legate
+Qui le chiavi sono due, legate matematicamente: una **pubblica**, che si può dare a tutti, e una privata, che resta al proprietario. Risolve il problema della distribuzione: chiunque può usare la mia chiave pubblica per mandarmi qualcosa che solo io so aprire.
+!t Cifratura asimmetrica | crittografia asimmetrica | chiave pubblica | chiave privata :: sistema con una coppia di chiavi: la pubblica si distribuisce, la privata resta segreta. Serve per scambiare chiavi e per firmare.
+!k Due famiglie e un futuro
+RSA :: Storica e diffusa. Può cifrare direttamente un dato **piccolo**, per esempio una chiave simmetrica.
+ECC, curve ellittiche :: Chiavi più corte a parità di sicurezza. Non cifra direttamente un file: genera un segreto temporaneo e affida la cifratura vera a un algoritmo simmetrico (schema **ECIES**).
+Post-quantum :: Un computer quantistico abbastanza potente metterebbe in crisi RSA ed ECC. Il NIST ha standardizzato nel 2024 **ML-KEM** (scambio di chiavi), ML-DSA e SLH-DSA (firme). AES per i dischi non diventa obsoleto.
+!!
+!t Crypto-agility :: la capacità di cambiare algoritmo senza rifare tutto il sistema. Conta perché qualcuno può registrare oggi dati cifrati e decifrarli domani (*harvest now, decrypt later*).
+La regola "la pubblica cifra, la privata decifra" vale per la cifratura. Nelle firme si usa la privata per firmare e la pubblica per verificare.
+**Perché non usarla per tutto?** È molto più lenta. In pratica si combinano: l'asimmetrica serve a mettersi d'accordo su una chiave, la simmetrica cifra i dati. Si chiama cifratura ibrida.
+!f Cifratura ibrida, passo per passo
+1. Chiave usa e getta :: Il mittente crea una chiave simmetrica casuale, valida solo per questo messaggio.
+2. Cifra il messaggio :: Usa quella chiave con AES: veloce anche per un file enorme.
+3. Protegge la chiave :: Cifra la piccola chiave simmetrica con la chiave **pubblica** del destinatario.
+4. Invia tutto :: Messaggio cifrato più chiave cifrata. Chi intercetta non può aprire nessuno dei due.
+5. Il destinatario apre :: Con la chiave **privata** recupera la chiave simmetrica e con quella il messaggio.
+!!
+## hash | Giorno 13, slide 16-19 | Hash e MAC: accorgersi delle modifiche
+Un **hash** trasforma un dato di qualunque lunghezza in un'impronta di lunghezza fissa. Se cambia una virgola, cambia l'impronta. Non è una cifratura: non c'è una chiave e non si torna indietro.
+!t Hash | digest | hashing :: l'impronta di lunghezza fissa di un dato. Serve a scoprire modifiche; dall'impronta non si risale al dato.
+!t Salt :: un valore casuale aggiunto a una password prima di calcolarne l'impronta, così che due password uguali diano impronte diverse.
+Un buon hash resiste a tre attacchi: dall'impronta non si trova un dato che la produca (*preimmagine*); dato un file non se ne trova un altro con la stessa impronta (*seconda preimmagine*); non si trovano due file qualsiasi con la stessa impronta (*collisione*). Le famiglie attuali sono **SHA-2**, ancora valida, e SHA-3, costruita in modo diverso: non è nata perché SHA-2 fosse rotta, ma per avere un'alternativa.
+Il limite: un hash dice che il file è uguale a quello atteso, non che sia sano. E vale solo se l'impronta attesa arriva da una fonte fidata: chi può sostituire il file potrebbe sostituire anche l'impronta.
+Per questo esiste il **MAC**: un'etichetta calcolata con una chiave segreta condivisa. Chi non ha la chiave non può produrre un'etichetta valida.
+!t MAC | HMAC :: Message Authentication Code, un'etichetta che prova integrità e provenienza tra chi condivide una chiave. HMAC è il MAC costruito con una funzione hash.
+Il MAC non dà il **non ripudio**: siccome entrambi hanno la stessa chiave, ciascuno dei due potrebbe aver creato l'etichetta. Davanti a un giudice non prova chi dei due è stato.
+## firma | Giorno 13, slide 20-22 | Firma digitale: provare chi è l'autore
+Si firma con la chiave **privata** e si verifica con la pubblica. Chi verifica non possiede il segreto, quindi non può falsificare la firma. Con un MAC invece potrebbe.
+!t Firma digitale :: valore calcolato con la chiave privata che chiunque può verificare con la pubblica. Prova integrità e origine.
+!t Non ripudio :: l'impossibilità per l'autore di negare di aver compiuto l'atto. Richiede la firma ma anche identità certa, chiave ben custodita, data certa e regole.
+!x Quale strumento usi?
+(a) Un backup da 2 TB da tenere riservato. (b) Richieste tra due programmi che condividono un segreto, di cui verificare integrità e provenienza. (c) Una nuova versione di un programma, che tutti devono poter controllare. (d) Un file scaricato, da confrontare con l'impronta sul sito ufficiale.
+!s
+(a) **Cifratura simmetrica**, con gestione attenta della chiave. (b) HMAC. (c) Firma digitale: basta la chiave pubblica per verificare. (d) Hash, valido solo se l'impronta attesa viene da una fonte fidata.
+!!
+## certificati | Programma ufficiale; Giorno 9, slide 9 | Certificati e PKI: di chi è questa chiave pubblica?
+Resta un problema. Se ricevo una chiave pubblica che dice "sono la tua banca", come so che è vero? Un impostore può mandarmi la sua. Serve qualcuno di fidato che lo garantisca: è il **certificato**.
+!t Certificato digitale | certificato :: un documento firmato che lega una chiave pubblica a un'identità, per esempio al nome di un sito. Il formato usuale si chiama X.509.
+!t CA | Certification Authority :: l'autorità che emette e firma i certificati dopo aver fatto delle verifiche.
+!t PKI :: Public Key Infrastructure, l'insieme di autorità, certificati e regole che permette di fidarsi delle chiavi pubbliche.
+!f La catena di fiducia
+Autorità radice :: Il suo certificato è già installato nel browser o nel sistema operativo. È il punto di partenza: la fiducia qui è una **scelta**, non una dimostrazione.
+Autorità intermedia :: Ha un certificato firmato dalla radice. Fa il lavoro quotidiano, così la chiave della radice resta al sicuro.
+Certificato del sito :: Firmato dall'intermedia: "questa chiave pubblica è di www.banca.it".
+Browser :: Risale la catena firma per firma, controlla nome del sito, scadenza ed eventuale revoca. Se tutto torna, accetta la chiave.
+!!
+!o Lo schema della catena non è in una slide: il programma ufficiale elenca "PKI e certificati digitali" e il Giorno 9 parla di "catena di fiducia". Qui è spiegato per esteso perché serve in tutti i capitoli seguenti.
+Il certificato dice solo di chi è una chiave. Un sito di phishing può averne uno valido per il proprio nome.
+## tls | Programma ufficiale; Giorno 9, slide 8-13 | SSL e TLS: i mattoni insieme
+**TLS** è il protocollo che protegge il traffico tra due programmi. È la "S" di HTTPS. Si chiamava SSL; le versioni SSL e TLS 1.0/1.1 sono superate, oggi si usano TLS 1.2 e 1.3.
+!t TLS | SSL :: Transport Layer Security, il protocollo che cifra e autentica un collegamento. SSL è il vecchio nome e le vecchie versioni, da non usare più.
+!t HTTPS :: il Web (HTTP) trasportato dentro un canale TLS.
+Le minacce da cui difende sono quattro: qualcuno **ascolta**, qualcuno modifica, qualcuno finge di essere il server, qualcuno costringe a usare versioni deboli (*downgrade*).
+!f L'apertura di un canale TLS, semplificata
+Ciao :: Il client dice quali versioni e algoritmi conosce e manda la sua parte per lo scambio di chiavi.
+Risposta e certificato :: Il server sceglie, manda la sua parte e il **certificato**, e firma per provare di avere la chiave privata corrispondente.
+Verifica :: Il client controlla la catena, il nome del sito e la firma. Se non torna, si ferma.
+Chiave comune :: Dai due pezzi scambiati entrambi calcolano lo **stesso segreto**, che chi ascolta non può ricavare.
+Dati :: Da qui in poi tutto viaggia con cifratura simmetrica autenticata (AEAD).
+!!
+Ci sono tutti gli strumenti visti prima: asimmetrica per accordarsi e firmare, hash nei calcoli, simmetrica per i dati.
+**Mutual TLS (mTLS)**: di solito solo il server mostra il certificato. In mTLS lo mostra anche il client. È utile tra programmi, quando ciascuno deve sapere con certezza con chi parla. Non sostituisce l'autorizzazione: *sapere chi sei non dice che cosa puoi fare*.
+!t mTLS | Mutual TLS :: TLS in cui entrambe le parti si autenticano con un certificato.
+**Dove finisce il canale?** Spesso TLS non arriva fino all'applicazione: termina prima, su un bilanciatore o un servizio intermedio, che da lì in poi vede tutto in chiaro. Un disegno di sicurezza deve mostrare i punti in cui TLS termina, non solo scrivere "HTTPS".
+## stati | Giorno 9, slide 6-7 e 14-18 | I tre stati di un dato
+| Stato | Dove si trova | Protezione tipica |
+| In transito | attraversa una rete | TLS, VPN |
+| A riposo | su disco, database, backup | cifratura del disco, del file o del campo |
+| In uso | nella memoria mentre viene elaborato | la più difficile: di solito il dato è in chiaro |
+Cifrare il disco protegge da chi **ruba il disco**, non da chi entra nel sistema acceso: in quel momento il sistema stesso decifra per lui. Più in generale, la cifratura non corregge un permesso sbagliato: un utente autorizzato riceve dati perfettamente decifrati. La domanda giusta non è "i dati sono cifrati?" ma "chi controlla il percorso di decifratura?".
+## chiavi | Giorno 9, slide 19-35 | Il vero problema: gestire le chiavi
+Gli incidenti raramente dipendono dall'algoritmo: più spesso una chiave viene persa, copiata o lasciata in un file. Una chiave va trattata come un bene critico, con un **ciclo di vita**.
+!f Vita di una chiave
+Generazione :: Con vera casualità e con un algoritmo adatto allo scopo.
+Uso :: Permessi minimi e registrazione di chi la usa.
+Rotazione :: Sostituzione periodica. Il periodo dipende da tipo di chiave e rischio: "90 giorni" non è una legge.
+Revoca :: Si blocca subito se non è più fidata.
+Archivio e recupero :: Solo se serve poter leggere dati vecchi.
+Distruzione :: Pianificata e autorizzata: senza chiave i dati cifrati sono persi.
+!!
+!t Rotazione delle chiavi | rotazione :: la sostituzione di una chiave con una nuova, secondo regole prestabilite.
+Quando i dati sono tanti si usano due livelli di chiavi (*envelope encryption*, cifratura a busta): la DEK cifra i dati, la KEK cifra la DEK. Si conservano dati cifrati e DEK cifrata; la KEK resta protetta in un servizio apposito. Così non si mandano mai terabyte al servizio delle chiavi, solo la piccola DEK.
+!t DEK | KEK | Envelope encryption :: cifratura a due livelli: la Data Encryption Key cifra i dati, la Key Encryption Key protegge la DEK.
+!t KMS :: Key Management Service, il servizio che crea, conserva, autorizza e registra l'uso delle chiavi.
+!t HSM :: Hardware Security Module, un dispositivo costruito per generare e custodire chiavi che non devono mai uscire. Il riferimento per i requisiti è lo standard FIPS 140-3.
+Due regole di organizzazione: chi **amministra** una chiave non deve per forza poterla usare per leggere i dati; le operazioni distruttive dovrebbero richiedere più di una persona. Inoltre, se il servizio delle chiavi è fermo, i dati non si leggono: va reso disponibile quanto il sistema che protegge.
+!c
+- La cifratura simmetrica usa una chiave sola, è veloce e protegge i dati; l'asimmetrica usa una coppia di chiavi e serve per accordarsi su un segreto e firmare.
+- L'hash è un'impronta senza chiave; il MAC è un'impronta con chiave condivisa; la firma si fa con la chiave privata e si verifica con la pubblica.
+- Il MAC non dà non ripudio perché la chiave è condivisa; la firma lo rende possibile insieme a identità, custodia della chiave e data certa.
+- Il certificato lega una chiave pubblica a un'identità; la PKI è la catena di autorità che lo rende credibile.
+- TLS combina gli strumenti: certificato per autenticare il server, scambio di chiavi asimmetrico, dati in simmetrico.
+- La cifratura non corregge permessi sbagliati e non garantisce la disponibilità; il punto debole è la gestione delle chiavi.
+!!
+!q Quando useresti cifratura simmetrica, asimmetrica, hash e firma digitale? || Simmetrica per proteggere grandi quantità di dati; asimmetrica per scambiare chiavi e per firmare; hash per rilevare modifiche rispetto a un'impronta fidata; firma digitale quando chiunque deve poter verificare origine e integrità.
+!q Perché un HMAC non garantisce il non ripudio? || Perché la chiave è condivisa: entrambe le parti possono generare un'etichetta valida, quindi non si può dimostrare a un terzo quale delle due l'abbia prodotta.
+!q Che cos'è il principio di Kerckhoffs? || La sicurezza deve dipendere dalla segretezza della chiave, non da quella dell'algoritmo. Si preferiscono algoritmi pubblici e studiati.
+!q A che cosa serve un certificato digitale e che cosa non dimostra? || Lega una chiave pubblica a un'identità attraverso una catena di autorità fidate. Non dimostra che il titolare sia onesto né che l'applicazione sia sicura.
+!q Come funziona, in breve, l'apertura di una connessione TLS? || Il client propone versioni e algoritmi; il server risponde con certificato e firma; il client verifica catena, nome e firma; le due parti ricavano una chiave comune; i dati viaggiano con cifratura simmetrica autenticata.
+!q Che cosa sono DEK e KEK e perché si usano insieme? || La DEK cifra i dati, la KEK cifra la DEK. Così la chiave più preziosa resta nel KMS o nell'HSM e si possono proteggere grandi volumi senza inviarli al servizio delle chiavi.
+!q I dati sono cifrati a riposo: siamo al sicuro da un attaccante che entra nel server? || No. Quando il sistema è acceso decifra per i processi autorizzati, quindi chi ottiene quei privilegi legge i dati in chiaro. La cifratura a riposo protegge da furto del supporto e accessi fuori dal percorso normale.

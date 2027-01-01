@@ -1,0 +1,195 @@
+# SOC, SIEM e SOAR | Fonti: Arcieri, "SOC – Security Operation Centers" e "SIEM & SOAR Fundamentals"
+~ Le difese producono migliaia di segnali al giorno. Il SOC è l'organizzazione che li guarda, SIEM e SOAR sono gli strumenti che usa. Il capitolo segue il percorso da un registro grezzo alla decisione di una persona. Gli appunti del corso citano SOC e SIEM anche a proposito del progetto.
+## soc | SOC, slide 2-12 | Che cos'è un SOC
+Il SOC è una **capacità organizzata**, fatta di persone, procedure e strumenti.
+!f Il ciclo di lavoro
+Osserva :: Raccogliere segnali da ogni parte.
+Rileva :: Trasformare eventi in allarmi sensati.
+Indaga :: Capire contesto, estensione, tempi.
+Risponde :: Contenere, rimuovere, ripristinare.
+Migliora :: Correggere regole e difese.
+!!
+!k I tre pilastri
+Persone :: Giudizio, competenza, comunicazione.
+Processi :: Procedure, passaggi di consegne, criteri.
+Tecnologia :: Raccolta, analisi, automazione.
+!!
+Se ne manca uno, gli altri due non bastano: comprare un altro strumento non crea un SOC.
+**A che cosa serve.** A vedere presto un attacco. Lo stesso ransomware con un SOC: allarme, verifica, isolamento, ripristino, regola migliorata. Senza: se ne accorgono gli utenti quando i file sono già cifrati.
+!t Dwell time :: il tempo in cui un attaccante resta dentro senza essere scoperto.
+!t Telemetria :: i dati che i sistemi inviano sul proprio funzionamento: eventi, misure, accessi.
+## ruoli | SOC, slide 13-24 | Chi ci lavora
+| Livello | Compito | Domanda tipica |
+| L1 triage | sorvegliare, verificare, aprire il caso, passare di livello | "è vero o no?" |
+| L2 risposta | indagare a fondo, ricostruire, contenere | "quanto è esteso?" |
+| L3 caccia e analisi | cercare minacce non segnalate, analizzare malware | "che cosa ci sta sfuggendo?" |
+| Responsabile | priorità, turni, rischio, comunicazione | "che cosa rischia l'azienda?" |
+!t Triage :: prima valutazione rapida di un allarme: vero o falso, urgente o no.
+!t Escalation (di un caso) :: passare un caso a un livello superiore. Diversa dall'escalation di privilegi.
+!t Threat hunting :: ricerca attiva di intrusi partendo da un'ipotesi, senza aspettare un allarme.
+!t Forense | digital forensics :: analisi di dischi, memoria e registri per ricostruire i fatti e conservare prove.
+!t Detection engineer :: chi progetta, prova e migliora le regole di rilevamento.
+Si passa a L2 quando l'impatto è alto, l'estensione non è chiara, c'è il sospetto di compromissione o la procedura non basta. 
+!x Vero attacco o attività normale?
+(A) Uno strumento da hacker su un computer dedicato, durante un'esercitazione approvata. (B) Su un portatile della contabilità, Word avvia PowerShell che contatta un dominio appena registrato. (C) Venti accessi falliti di un account di servizio dopo il cambio programmato della password. (D) Alle 3:00 un amministratore registra un nuovo dispositivo MFA da una rete mai vista.
+!s
+**A** probabilmente atteso: verificare autorizzazione e perimetro. B molto sospetto: indagare subito. C forse atteso: verificare orario e origine. D molto sospetto: possibile furto di identità. In tutti e quattro i casi decide il contesto, non il titolo dell'allarme.
+!!
+!t PowerShell :: la riga di comando avanzata di Windows. Legittima, e molto usata anche dagli attaccanti.
+!t ASN :: numero che identifica una rete su Internet, per esempio quella di un operatore.
+## parole | SIEM/SOAR, slide 72-73 | Quattro parole da non confondere
+!f Dal dato all'incidente
+Log :: La riga grezza scritta da un sistema.
+Evento :: Qualcosa di significativo estratto da uno o più log.
+Allarme :: Una condizione da guardare si è verificata.
+Incidente :: Problema di sicurezza **confermato**, che richiede una risposta.
+!!
+!t Evento (di sicurezza) :: fatto significativo ricavato dai registri. Non è per forza sospetto.
+!t Incidente (di sicurezza) :: evento confermato che danneggia o minaccia riservatezza, integrità o disponibilità e richiede una risposta coordinata.
+Un accesso fallito è un fatto. Trecento accessi falliti su cento account in dieci minuti sono un'informazione. A trasformare il primo nella seconda è la **correlazione**.
+!t Correlazione :: mettere in relazione eventi di fonti diverse per riconoscere una situazione che nessuno, da solo, mostra.
+## siem | SOC, slide 39-40; SIEM/SOAR, slide 75-80 | Come funziona un SIEM
+!f Dentro il SIEM
+Raccolta :: Registri da identità, PC, firewall, cloud.
+Normalizzazione :: `src_ip`, `source`, `IP` diventano lo stesso campo.
+Arricchimento :: Chi è l'utente? Quanto è critica la macchina?
+Correlazione :: Regole sugli eventi, in una finestra di tempo.
+Allarme :: Un caso con priorità.
+Archivio :: Conservare per indagini e verifiche.
+!!
+Non si parte da "raccogliamo tutto", ma da quali minacce voglio riconoscere.
+!tabs Quattro famiglie di regole
+=== A firma
+*SE l'indirizzo è in un elenco di indirizzi malevoli, ALLORA allarme.*
+
+Chiara, pochi falsi positivi. Cieca su ciò che è nuovo.
+=== A soglia
+*SE più di 10 accessi falliti per lo stesso utente in 5 minuti, ALLORA allarme.*
+
+Semplice ed efficace. Chi attacca lentamente resta sotto la soglia.
+=== Comportamentale
+*SE l'attività non somiglia al solito per questo utente, ALLORA segnala.*
+
+Vede ciò che non ha firma. Ha bisogno di storia e di molta regolazione.
+=== A più fasi
+*SE scansione, poi accesso sospetto, poi movimento verso altre macchine entro un'ora, ALLORA allarme.*
+
+Tanti segnali deboli fanno una prova forte. Difficile da mantenere.
+!!
+!t UEBA :: User and Entity Behavior Analytics, analisi del comportamento abituale di utenti e macchine per trovare deviazioni.
+!x Scrivi una regola
+Vuoi scoprire chi prova la stessa password su molti utenti (*password spraying*). La regola "10 errori sullo stesso utente" funziona?
+!s
+No: ogni utente ha un errore solo. Serve contare al contrario: SE dalla stessa origine arrivano errori su più di 20 utenti diversi in 10 minuti. Falsi positivi attesi: un'intera sede che esce da un solo indirizzo dopo un cambio password. Una buona regola dichiara: caso d'uso, dati, condizione, soglia, falsi positivi attesi, chi risponde.
+!!
+!t Password spraying :: provare poche password comuni su moltissimi utenti, per non far scattare i blocchi.
+## regola-dal-vivo | Osservazione | Prova pratica: due regole di correlazione in Python
+Le due regole appena viste (forza bruta e password spraying) differiscono solo per ciò che contano. Un SIEM le scrive nel proprio linguaggio; qui sono in Python, su righe come quelle che scrive `sshd`:
+```
+2026-11-09T02:30:00 srv1 sshd[914]: Failed password for invalid user utente01 from 203.0.113.40 port 40014 ssh2
+```
+```
+import re
+from collections import defaultdict
+from datetime import datetime, timedelta
+
+RIGA = re.compile(r"(\S+) \S+ sshd\[\d+\]: Failed password for (?:invalid user )?(\S+) from (\S+)")
+FINESTRA = timedelta(minutes=10)
+
+eventi = []
+for riga in open("auth.log"):
+    m = RIGA.search(riga)
+    if m:
+        eventi.append((datetime.fromisoformat(m[1]), m[2], m[3]))
+
+def cerca(chiave, conta, soglia, nome):
+    recenti, gia = defaultdict(list), set()
+    for t, utente, ip in eventi:
+        k = {"utente": utente, "ip": ip}[chiave]
+        recenti[k] = [e for e in recenti[k] if t - e[0] <= FINESTRA] + [(t, utente, ip)]
+        n = len(recenti[k]) if conta == "errori" else len({e[1] for e in recenti[k]})
+        if n > soglia and k not in gia:
+            gia.add(k)
+            print(f"{t:%H:%M:%S} {nome}: {chiave} {k}, {n} {conta}")
+
+cerca("utente", "errori", 10, "forza bruta")
+cerca("ip", "utenti", 20, "password spraying")
+```
+Il programma ha tre parti, le stesse di un SIEM: l'espressione regolare estrae i campi (*parsing*), la lista `recenti` tiene solo gli eventi degli ultimi 10 minuti (finestra di tempo), il confronto con la soglia genera l'allarme. L'insieme `gia` evita di ripetere lo stesso allarme a ogni riga successiva.
+Il file di prova contiene 14 errori su `root` da un indirizzo, 25 utenti diversi provati una volta ciascuno da un altro, e 3 errori di Anna al mattino. Uscita:
+```
+02:00:40 forza bruta: utente root, 11 errori
+02:36:40 password spraying: ip 203.0.113.40, 21 utenti
+```
+La prima regola non vede i 25 utenti e la seconda non vede `root`: servono entrambe. Anna non fa scattare niente.
+!x Come si sfugge a queste regole?
+Un attaccante conosce le soglie. Indica un modo per restare sotto a ciascuna e una contromisura.
+!s
+Rallentare: con un tentativo ogni 15 minuti la finestra contiene sempre un solo evento. Si aggiunge una finestra lunga, per esempio 24 ore, con una soglia diversa. Distribuire: con molti indirizzi, ognuno prova pochi utenti. Si conta sul totale degli errori del servizio rispetto al solito, oppure per rete o fornitore invece che per singolo indirizzo. In entrambi i casi la MFA limita il danno anche se la regola non scatta.
+!!
+## tuning | SOC, slide 35-36 e 49-51; SIEM/SOAR, slide 81-89 | Regolare e misurare
+Una regola ha un ciclo di vita come il codice: caso d'uso → scrittura → prova → messa in uso → regolazione → revisione o ritiro. Ogni modifica va **documentata**, altrimenti chi viene dopo non capisce perché esiste un'eccezione.
+Tecniche: cambiare la soglia, escludere sistemi noti (con cautela), aggiungere contesto, unire i duplicati, cambiare la finestra di tempo.
+!t MTTD :: Mean Time To Detect, tempo medio tra l'inizio dell'attività malevola e la scoperta.
+!t MTTA :: Mean Time To Acknowledge, tempo medio tra l'allarme e la presa in carico.
+!t MTTR :: tempo medio di risposta, contenimento o ripristino. La R cambia significato: va sempre dichiarato quale.
+Chiudere in fretta gli allarmi migliora i tempi e può peggiorare la sicurezza. La **media** nasconde i casi gravissimi. Si guarda anche la qualità, divisa per gravità.
+## soar | SOC, slide 43; SIEM/SOAR, slide 90-99 | SOAR: automatizzare senza perdere il controllo
+!t Playbook :: la strategia per un tipo di caso: ruoli, punti di decisione, quando passare di livello.
+!t Runbook :: la ricetta esatta di un compito: comandi, verifiche, come tornare indietro.
+Il **playbook** aiuta a decidere, il runbook a eseguire. Il primo vantaggio di un SOAR è pratico: raccoglie da solo le informazioni che l'analista cercherebbe ogni volta a mano.
+| Si può automatizzare | Deve decidere una persona |
+| raccogliere contesto | disattivare un account critico |
+| aprire e assegnare il caso | isolare un server in produzione |
+| unire i duplicati | cancellare dati |
+| azioni a basso rischio e reversibili | comunicare all'esterno |
+!t Human in the loop :: una persona approva prima dell'azione importante.
+| | SIEM | SOAR | XDR |
+| Scopo | vedere e rilevare | coordinare la risposta | rilevare e rispondere insieme |
+| Lavora su | registri ed eventi | allarmi e casi | dati della propria piattaforma |
+| Limite | può fare rumore | richiede processi chiari | meno flessibile fuori dal suo mondo |
+!t XDR :: Extended Detection and Response, estende l'EDR a identità, posta, rete e cloud, collegandone i segnali.
+Il SIEM riduce molti eventi a pochi allarmi; il SOAR esegue in ordine i passi di risposta a ciascun allarme.
+## modelli | SOC, slide 47-48 e 53-56 | Interno o affidato a terzi
+| | SOC interno | SOC gestito (MSSP) |
+| Controllo | diretto | tramite contratto |
+| Avvio | lento | rapido |
+| Costo | fisso, alto | a servizio, prevedibile |
+| Conoscenza dell'azienda | forte | va trasferita |
+| Copertura 24 ore | serve molto personale | spesso inclusa |
+!t MSSP :: Managed Security Service Provider, azienda esterna che gestisce la sicurezza per altri.
+Esistono anche forme miste (*co-managed*), virtuali e federate. La mista piace a chi vuole tenere in casa le decisioni e prendere fuori la copertura.
+!t OSINT :: informazioni raccolte da fonti pubbliche. Arricchiscono, non sostituiscono, le prove interne.
+**Scansione e penetration test** rispondono a due domande: "che cosa potrebbe essere sbagliato?" (ampia, automatica, frequente) e "che cosa si riesce davvero a sfruttare?" (mirata, fatta da esperti, periodica).
+## caso | SOC, slide 57-62; SIEM/SOAR, slide 101-102 | Il caso: venerdì, ore 22:17
+Allarme critico sull'account della direttrice finanziaria: viaggio impossibile, nuovo consenso OAuth, molti documenti scaricati. La notifica MFA risulta **approvata**.
+!t Impossible travel | viaggio impossibile :: due accessi dello stesso utente da luoghi troppo lontani per il tempo trascorso.
+!t MFA fatigue :: tempestare la vittima di richieste di approvazione finché ne accetta una.
+| Ora | Fatto |
+| 22:06 | accesso da un paese nuovo |
+| 22:08 | MFA approvata |
+| 22:10 | una nuova applicazione ottiene il permesso di leggere posta e file |
+| 22:12 | regola che inoltra la posta all'esterno |
+| 22:15 | scarico in massa di documenti |
+!x Che cosa faresti?
+(A) Disattivare subito l'account. (B) Chiudere le sessioni, togliere il consenso all'applicazione, cambiare le credenziali. (C) Continuare a guardare.
+!s
+**B**, passando il caso a L2. A ferma l'attacco, ma può bloccare processi critici e l'indagine. C accetta che i dati continuino a uscire. Si sceglie la più piccola azione che ferma davvero la minaccia. Il cambio password da solo non basta, perché il consenso OAuth resta valido. E "MFA approvata" non vuol dire "legittimo".
+!!
+!t Consenso OAuth | OAuth consent :: il permesso dato a un'applicazione di accedere ai propri dati. Resta valido anche dopo il cambio della password.
+!c
+- Il SOC è una capacità fatta di persone, processi e tecnologia che osserva, rileva, indaga, risponde e migliora.
+- L1 qualifica gli allarmi, L2 indaga e contiene, L3 cerca attivamente le minacce.
+- Log, evento, allarme e incidente sono gradi diversi: l'incidente è confermato.
+- Il SIEM raccoglie, normalizza, arricchisce e correla; il SOAR coordina e automatizza la risposta.
+- Le regole possono essere a firma, a soglia, comportamentali o a più fasi.
+- Le azioni a forte impatto richiedono l'approvazione di una persona.
+- Si sceglie il contenimento minimo che ferma la minaccia in modo affidabile.
+!!
+!q Che cos'è un SOC e quali sono i suoi pilastri? || Una capacità organizzata che sorveglia, rileva, indaga, risponde e migliora in modo continuo, fondata su persone, processi e tecnologia.
+!q Differenza tra SIEM e SOAR? || Il SIEM raccoglie e correla registri per produrre allarmi con contesto. Il SOAR orchestra e automatizza la gestione: arricchimento, casi, playbook e azioni di contenimento, con punti di approvazione umana.
+!q Differenza tra log, evento, allarme e incidente? || Il log è il dato grezzo; l'evento un fatto significativo; l'allarme il segnale che una condizione è stata soddisfatta; l'incidente un problema confermato che richiede risposta coordinata.
+!q Quali tipi di regole di correlazione conosci? || A firma, a soglia, comportamentali e a più fasi. Vanno da precise sul noto ma cieche sul nuovo, a capaci di vedere sequenze complesse ma più difficili da mantenere.
+!q Playbook e runbook sono la stessa cosa? || No. Il playbook definisce il quadro decisionale di un tipo di incidente; il runbook i passi operativi esatti di un compito, spesso automatizzabile.
+!q Che cosa non automatizzeresti? || Le azioni irreversibili o ad alto impatto: disattivare account critici, isolare produzione, cancellare dati, comunicare all'esterno. Richiedono approvazione umana.
+!q Perché le metriche di un SOC possono ingannare? || Perché ottimizzare solo la velocità induce a chiudere allarmi senza analizzarli, le medie nascondono i casi gravi e MTTR ha più definizioni. Vanno unite qualità, gravità e contesto.

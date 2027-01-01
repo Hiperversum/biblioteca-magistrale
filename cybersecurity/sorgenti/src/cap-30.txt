@@ -1,0 +1,139 @@
+# Il fattore umano e i test autorizzati | Fonti: Arcieri, Giorno 12
+~ Barriere, badge e telecamere sono pronti. Funzionano davvero, quando qualcuno arriva con una divisa e dice "è urgente"? Il capitolo risponde in tre passi: come si prova una difesa senza fare danni, come si resiste alla pressione di una persona, e quali limiti pone la legge ai controlli. L'ultima parte mostra un protocollo crittografico della dispensa per far vedere un filmato solo al magistrato.
+## test | Giorno 12, slide 5-18 | Provare una difesa, con il permesso
+"Una barriera non verificata è un controllo ipotetico; un test non autorizzato è un problema legale."
+!k Quattro parole diverse
+Audit :: Controlla che i requisiti siano rispettati.
+Assessment :: Valuta se i controlli funzionano, con osservazioni e interviste.
+Penetration test :: Prova a superarli, entro limiti concordati.
+Red team :: Esercizio più ampio, con un obiettivo, per vedere se ci si accorge dell'attacco.
+!!
+!t Red team :: squadra che simula un avversario per mettere alla prova rilevazione e risposta di un'organizzazione.
+!t NIST SP 800-115 :: guida del NIST (2008) su come pianificare ed eseguire test di sicurezza. Le tecniche sono datate, i principi no.
+!t Rules of Engagement | ROE | regole di ingaggio :: documento che stabilisce scopo, luoghi, tecniche ammesse e vietate, orari, contatti e condizioni per fermarsi in un test.
+!f Prima di toccare una porta
+Autorizzazione :: Scritta, da chi ha **davvero** autorità sull'edificio.
+Confini :: Quali zone sì, quali mai.
+Tecniche :: Ammesse e vietate.
+Stop :: Quando ci si ferma subito.
+Contatto :: Qualcuno che sa ed è sempre raggiungibile.
+!!
+!t Control cell :: il piccolo gruppo che sa che è in corso un test e può confermarlo, evitando che parta una risposta reale.
+**Ci si ferma se**: c'è pericolo per le persone, arriva la polizia, si fa un danno, si scopre un problema vero, c'è un dubbio sull'autorizzazione.
+Non si fingono emergenze mediche o pubblici ufficiali: "realistico non significa irresponsabile".
+!x Basta per iniziare? (slide 17)
+A. "Testare la sede venerdì." B. Luoghi, orari e referente, ma nessuna condizione di stop. C. Tutto, compreso il piano d'emergenza. D. Autorizza il reparto IT, ma l'edificio è di un altro proprietario.
+!s
+A: no, manca quasi tutto. B: incompleto. C: buona base, si verificano le firme. D: manca l'autorità; serve anche il proprietario.
+!!
+## leve | Giorno 12, slide 19-32 | Le leve di chi inganna
+L'ingegneria sociale è definita nel capitolo 1. Qui si guarda **come** funziona, per saper rispondere.
+!t Pretexting | pretesto :: inventare una storia plausibile per ottenere un accesso o un'informazione.
+!k Su che cosa fa leva
+Autorità :: Una divisa, il nome di un dirigente.
+Urgenza :: "Se non entro ora si ferma tutto."
+Familiarità :: "Ci siamo visti la settimana scorsa."
+Cortesia :: Nessuno vuole chiudere la porta in faccia.
+!!
+**La regola**: non si giudica se la storia è *credibile*, si verifica se è *vera*, da un canale indipendente. Mai chiamare il numero dato da chi chiede di entrare.
+!f Quando non torna qualcosa: V.E.R.I.F.Y.
+Verifica :: La richiesta, senza credere né accusare.
+Escalation :: Al referente giusto.
+Restringi :: La persona resta nella zona controllata.
+Identifica :: Con la procedura prevista.
+Fissa :: Dove e per quanto può stare.
+Yield :: Fermati, se non torna.
+!!
+La sigla è un aiuto per la memoria, non uno standard.
+"Posso vedere il suo badge?" deve essere una frase normale. Se la persona diventa aggressiva, non si affronta: si chiama la sicurezza. E chi verifica va premiato, non rimproverato per il tempo perso.
+!x Il tecnico urgente (slide 87)
+Si presenta il tecnico del condizionamento. Conosce il nome del responsabile. Dice che il fermo è imminente. Nel sistema non c'è l'ordine di lavoro.
+!s
+Resta in zona controllata. Si chiama il responsabile **dalla rubrica aziendale**. Nessun accesso fino alla conferma. Se qualcosa è strano, si registra. L'urgenza rende le eccezioni più controllate, non meno.
+!!
+## visitatori | Giorno 12, slide 33-50 | Un privilegio che scade
+L'accesso temporaneo è un privilegio temporaneo.
+!f Il percorso del visitatore
+Prima :: Chi, perché, quando, dove.
+Arrivo :: Verifica dell'identità.
+Badge :: Riconoscibile, limitato, con scadenza.
+Visita :: Accompagnato dove serve.
+Uscita :: Badge restituito e **spento**.
+!!
+| Chi | Dove | Come |
+| Cliente | sala riunioni | badge, ospite interno |
+| Tecnico UPS | locale elettrico | ordine di lavoro, accompagnato, orario |
+| Corriere | punto consegne | nessun accesso agli uffici |
+"Mai nessuno da solo" e "seguire ogni visitatore in ogni momento" sono esagerazioni: si decide per zona e rischio. Guardare un documento **non** significa doverne fare copia.
+Quattro segnali da mandare al SIEM: tentativi ripetuti su una zona vietata, badge usato fuori orario, tecnico senza ticket, badge e login incompatibili.
+## legge | Giorno 12, slide 51-60, 65-70 | Che cosa dice la legge
+Immagini, orari di accesso e registri dei visitatori sono **dati personali**.
+!t Statuto dei lavoratori | art. 4 :: legge 300 del 1970. L'articolo 4 regola gli strumenti da cui può derivare un controllo a distanza dei lavoratori.
+| Comma | In parole semplici |
+| 1 | telecamere e simili solo per esigenze organizzative, sicurezza o patrimonio, con accordo sindacale o autorizzazione dell'Ispettorato |
+| 2 | la procedura del comma 1 non serve per gli strumenti di lavoro e per la registrazione di accessi e presenze |
+| 3 | i dati si possono usare solo se il lavoratore è stato informato e nel rispetto della privacy |
+Il comma 2 non significa "nessuna regola": il GDPR vale comunque.
+**Quanto tenere i video?** Non c'è una durata generale. Spesso bastano pochi giorni; oltre 72 ore la motivazione deve essere più solida, e anche le 72 ore vanno motivate. La durata si giustifica con lo scopo; lo spazio disponibile sul disco non è una giustificazione.
+**Biometria dei lavoratori.** Il consenso di solito non basta, perché tra datore e dipendente non c'è parità. Una fotografia non è di per sé un dato biometrico: lo diventa quando è trattata per identificare qualcuno in modo univoco.
+!x Due proposte della direzione (slide 89-90)
+A. Video conservati 30 giorni "perché c'è spazio"; una telecamera inquadra anche gli uffici. B. Impronta digitale per tutti, per evitare che ci si presti il badge.
+!s
+A: 30 giorni non sono per forza illegittimi, ma vanno giustificati. Rivedere inquadratura, art. 4, cartello, accessi alle immagini.
+B: il problema è reale, ma non dimostra che serva la biometria. Prima si provano alternative: tessere più forti, anti-passback, controlli.
+!!
+## filmati | Giorno 12, slide 61-64 | I filmati e il magistrato
+**Il problema.** Le telecamere archiviano filmati cifrati. Un magistrato chiede un certo intervallo. Solo lui deve vederlo in chiaro: né chi gestisce le telecamere, né chi gestisce l'archivio, né chi gestisce le chiavi.
+La soluzione usa solo lo XOR.
+!t XOR | OR esclusivo :: operazione tra due bit: vale 1 se sono diversi, 0 se sono uguali. Si scrive ⊕ (nel codice `^`).
+| A | B | A AND B | A OR B | A XOR B |
+| 0 | 0 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 1 | 1 |
+| 1 | 0 | 0 | 1 | 1 |
+| 1 | 1 | 1 | 1 | 0 |
+- **AND e OR distruggono informazione**: da A AND 0 = 0 non si risale ad A.
+- **XOR si può annullare**: applicato due volte con lo stesso valore, torna l'originale. A ⊕ B ⊕ B = A.
+!x Prova: quanto fa A ⊕ B ⊕ C ⊕ B ⊕ C?
+!s
+**A.** L'ordine non conta: B ⊕ B = 0, C ⊕ C = 0, e A ⊕ 0 = A.
+!!
+Se K è una sequenza di bit imprevedibile lunga quanto il filmato F, allora F ⊕ K è cifrato, e un secondo XOR con K lo riapre.
+!f Il protocollo, passo per passo
+Archivio :: Ha **F ⊕ K**. Non conosce K.
+Chiavi :: Il gestore delle chiavi crea una seconda chiave **K'**, solo per l'intervallo richiesto.
+Doppia cifra :: Dà K' all'archivio, che calcola F ⊕ K ⊕ K'.
+Magistrato :: Riceve dal gestore delle chiavi **K ⊕ K'**.
+Apertura :: (F ⊕ K ⊕ K') ⊕ (K ⊕ K') = **F**.
+!!
+!k Che cosa sa ognuno
+Archivio :: Il filmato cifrato e K'. Non K: non può aprirlo.
+Gestore delle chiavi :: K e K'. Non ha i filmati.
+Magistrato :: K ⊕ K' e il filmato di **quell'intervallo**. Dal resto non ricava nulla.
+!!
+È la **separazione dei compiti** ottenuta con la matematica: nessuno ha mai insieme chiavi e dati.
+!o Il meccanismo regge se archivio e gestore delle chiavi non si accordano: insieme avrebbero K e F ⊕ K. E la stessa parte di K non va mai riusata per due filmati, perché lo XOR dei due cifrati eliminerebbe la chiave.
+La slide aggiunge una nota da programmatore: `XOR AX, AX` azzera un registro della CPU, perché ogni valore XOR se stesso dà 0, con un'istruzione più corta di `MOV AX, 0`.
+## policy | Giorno 12, slide 71-82 | Regole che si possono verificare
+| Documento | Risponde a |
+| Policy | che cosa vogliamo |
+| Standard | il requisito minimo |
+| Procedura | i passi |
+| Evidenza | la prova che è stato fatto |
+"I visitatori vanno gestiti in sicurezza" non si può verificare. "Ogni badge ospite scade alla fine della visita" sì.
+!t Finding di audit :: un problema scritto bene: che cosa si è osservato, che cosa ci si aspettava, prova, rischio, rimedio, responsabile, verifica.
+Esempio: *8 badge di fornitori senza scadenza*. Rischio: accesso dopo la fine del contratto. Rimedio: scadenza automatica. Verifica: nessun badge attivo senza un referente interno.
+Per provare le procedure si cresce a gradi: simulazione a tavolino, percorso guidato, e solo dopo il test a sorpresa.
+!c
+- Un test di sicurezza richiede autorizzazione scritta, confini, tecniche ammesse, condizioni di stop e un contatto informato.
+- L'ingegneria sociale usa autorità, urgenza, familiarità e cortesia; si risponde verificando da un canale indipendente.
+- L'accesso di visitatori e fornitori è un privilegio a scadenza.
+- L'art. 4 dello Statuto dei lavoratori regola gli strumenti da cui può derivare un controllo a distanza.
+- La durata di conservazione dei video va motivata.
+- XOR è reversibile: A ⊕ B ⊕ B = A. Con due chiavi si apre un filmato solo al destinatario, senza che nessuno abbia insieme chiavi e dati.
+!!
+!q Che cosa contengono le Rules of Engagement? || Scopo, luoghi, tecniche ammesse e vietate, orari, persone autorizzate, contatti, condizioni di stop, gestione dei dati e delle emergenze.
+!q Perché un test a sorpresa richiede comunque una control cell? || Perché qualcuno con autorità deve poter confermare che è un'esercitazione, evitare una risposta reale e fermarla in caso di pericolo.
+!q Come si risponde a un pretesto? || Non valutando la credibilità della storia, ma verificando identità e autorizzazione con un contatto già noto, mentre la persona resta in zona controllata.
+!q Per quanto si conservano i video? || Per il tempo necessario alla finalità, motivato dal titolare; oltre 72 ore serve una giustificazione più forte.
+!q Perché lo XOR è adatto a cifrare e l'AND no? || Perché lo XOR è reversibile con la stessa chiave, mentre l'AND perde informazione.
+!q Come si fa a consegnare al magistrato solo un intervallo di filmato? || Il gestore delle chiavi genera K' per quell'intervallo, l'archivio cifra di nuovo con K', il magistrato riceve K ⊕ K' e ottiene F. L'archivio non conosce K, il gestore delle chiavi non ha i dati.

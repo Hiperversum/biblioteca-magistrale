@@ -1,0 +1,158 @@
+# Regole che le persone possono seguire | Fonti: Arcieri, Giorni 30, 31 e 32
+~ È l'ultimo tratto del corso di Arcieri e riguarda chi usa il computer. Una regola scomoda viene aggirata, quindi va scritta tenendo conto del lavoro reale. Il capitolo tratta le regole sulle password, il riconoscimento di una email falsa, che cosa dimostrano SPF, DKIM e DMARC, e come si segnala un problema.
+## regole | Giorno 30, slide 5-30 | Scrivere regole umane
+!t AUP | Acceptable Use Policy :: regolamento sull'uso di computer, rete, dati e account aziendali.
+"L'utente è l'anello debole" è una scusa. La domanda utile è: perché sbagliare era così facile?
+!k Tre cose diverse
+Errore :: Involontario. Si corregge e si impara.
+Negligenza :: Giudizio che dipende da doveri, formazione e contesto.
+Dolo :: Intenzionale. Lo valutano le figure competenti, non il SOC.
+!!
+!t Just Culture :: cultura in cui chi segnala un proprio errore non viene punito in automatico. Serve a far emergere i problemi in fretta.
+Se chi clicca ha paura, nasconde. E il ritardo fa più danni del clic.
+!x Correggi il regolamento (slide 116)
+1. "Tutta l'attività può essere monitorata in qualsiasi momento." 2. "Password: 8 caratteri, maiuscola, numero, simbolo, cambio ogni 60 giorni." 3. "Chi viola è automaticamente soggetto a grave sanzione." 4. "Blocco schermo a 3 minuti su ogni postazione."
+!s
+1. Troppo generico: si dichiarano finalità, dati raccolti, durata e chi accede (GDPR e articolo 4 dello Statuto). La firma non rende lecito ciò che non lo è.
+2. Superato: più lunga, controllata contro elenchi, MFA, nessun cambio periodico.
+3. Niente automatismi: contano gravità, intenzione, procedura (articolo 7).
+4. Dipende: in reception anche meno; su un HMI in produzione può essere **pericoloso**.
+!!
+Ogni regola ha bisogno di una via per le eccezioni, con responsabile e scadenza. Se manca, l'eccezione si fa di nascosto.
+## password | Giorno 30, slide 31-78 | Password: che cosa chiedere alle persone
+Le regole NIST sono nel capitolo su Active Directory. Qui il comportamento:
+- **una password diversa per ogni servizio**, altrimenti la violazione di un negozio online apre l'azienda;
+- quindi un password manager, perché nessuno ne ricorda cento;
+- **mai prestarla**: si delega il lavoro, non la password.
+!t Pull printing | Secure Print :: stampa che esce solo quando la persona è davanti alla stampante e si identifica.
+Il password manager aiuta anche contro il phishing: compila solo sul **sito giusto**. Se non si riempie da solo, è un segnale.
+!x Il collega in malattia (slide 123)
+Serve una pratica nella sua casella. Il responsabile gli chiede la password.
+!s
+Si usa una **delega** o una casella condivisa: ognuno entra con il proprio account. Per il futuro, caselle di funzione (acquisti@, supporto@).
+!!
+!x Vero o falso, con motivo
+1. `Password1!2026` è forte. 2. Un post-it sotto la tastiera va bene. 3. Una chiave di recupero in busta chiusa in cassaforte è vietata come il post-it.
+!s
+1. Falso: rispetta le vecchie regole ma è prevedibilissima. 2. Falso: è solo nascosto male. 3. Falso: è un recupero **controllato**, se custodito e registrato.
+!!
+## scrivania | Giorno 30, slide 79-113 | Scrivania e schermo
+!t Clear desk e clear screen :: non lasciare documenti incustoditi e bloccare lo schermo quando ci si allontana. È il controllo 7.7 dell'Allegato A di ISO/IEC 27001:2022.
+Il riferimento corretto non è la "clausola 7.7". Le clausole principali della norma vanno da 4 a 10; i controlli stanno nell'Allegato A, e si scelgono in base al rischio.
+Bloccare a mano (Win+L) è la regola; il blocco automatico è la rete di sicurezza. Spegnere il monitor non è bloccare.
+## phishing | Giorno 31, slide 21-44 | Riconoscere un inganno
+!k La famiglia del phishing
+Phishing :: A molti.
+Spear-phishing :: Su misura per te.
+Whaling :: A un dirigente.
+BEC :: Truffa via email aziendale: "nuovo IBAN, urgente".
+Vishing :: Al telefono, anche con voce falsa.
+Smishing :: Via SMS.
+Quishing :: Con un codice QR.
+!!
+!t BEC | Business Email Compromise :: truffa che usa la posta aziendale, spesso un account vero ma rubato, per ottenere pagamenti o dati. Di solito senza malware.
+!t Vishing | smishing | quishing | spear-phishing | whaling | deepfake :: varianti del phishing: per telefono, per SMS, con codice QR, mirato, rivolto a dirigenti. *Deepfake* è una voce o un video falso generato al computer.
+Gli errori di grammatica non sono più un indizio. Il segnale forte è un cambio di procedura: nuovo IBAN, segretezza, fretta, "salta l'approvazione".
+!f Quattro passi
+STOP :: Non agire sotto pressione.
+CONTROLLA :: Mittente, dominio, richiesta, contesto.
+VERIFICA :: Su un canale che conosci **già**, non quello del messaggio.
+SEGNALA :: Anche se non hai cliccato.
+!!
+!x E se ho già cliccato? (slide 42-44)
+Hai inserito la password in una pagina falsa. Che cosa fai, e che cosa fa il SOC?
+!s
+**Tu**: ti fermi, segnali subito, non cancelli nulla. Il SOC: revoca sessioni e token, fa cambiare la password, controlla la MFA registrata e le regole della casella, cerca accessi strani.
+!!
+## link | Giorno 31, slide 5-13, 84-97 | Leggere un indirizzo
+Dove porta `banca.it.attaccante.example`? Non a banca.it: conta la parte finale, cioè `attaccante.example`.
+!t Typosquatting | omografo :: registrare un nome quasi uguale a uno vero, con una lettera cambiata, o con un carattere di un altro alfabeto che sembra identico.
+**HTTPS non vuol dire onesto.** Dice che il collegamento è cifrato e che parli con quel dominio. Anche un truffatore ha un certificato valido.
+!t Macro | MOTW | Mark of the Web :: *macro*: programma dentro un documento Office. *Mark of the Web*: etichetta con cui Windows segna i file arrivati da Internet; Office blocca le loro macro.
+!x "Togli il blocco dalle proprietà" (Caso C)
+Un cliente storico manda una fattura `.xlsm`. Office blocca la macro. L'email spiega come sbloccarla.
+!s
+Non si sblocca. Il cliente può essere stato violato. Si manda alla sicurezza e si chiama il cliente a un numero noto. Una fattura non ha bisogno di una macro.
+!!
+## mail | Giorno 31, slide 98-124 | SPF, DKIM, DMARC
+Una email ha **due mittenti**, e SPF, DKIM e DMARC si capiscono solo distinguendoli.
+!t Envelope | MAIL FROM | header From | Reply-To :: *MAIL FROM* è il mittente usato dai server, come sulla busta. *From* è quello che leggi, come sulla lettera. *Reply-To* è l'indirizzo a cui andrà la risposta.
+!t SPF :: il dominio pubblica nel DNS quali server possono spedire per lui. Controlla il mittente sulla busta, non quello che leggi.
+!t DKIM :: il server firma il messaggio con una chiave; quella pubblica è nel DNS. Prova che il dominio ha firmato e che le parti firmate non sono cambiate.
+!t DMARC | allineamento :: pretende che il dominio che leggi coincida con quello verificato da SPF o da DKIM, e dice che cosa fare se non succede.
+!G {"w":960,"h":390,"cap":"DMARC passa se almeno uno tra SPF e DKIM passa ed è allineato al From visibile.","nodes":[{"id":"e","t":"Email ricevuta","x":120,"y":195},{"id":"s","t":"SPF: server autorizzato?","x":430,"y":80,"k":"cls"},{"id":"k","t":"DKIM: firma valida?","x":430,"y":310,"k":"cls"},{"id":"a","t":"Stesso dominio del From?","x":800,"y":195,"k":"lit"}],"edges":[{"f":"e","t":"s","l":"busta"},{"f":"e","t":"k","l":"firma"},{"f":"s","t":"a","l":"allineato"},{"f":"k","t":"a","l":"allineato"}]}
+| | Dimostra | Non dimostra |
+| SPF | quel server può spedire per il dominio della busta | chi vedi nel From |
+| DKIM | quel dominio ha firmato, il testo è intatto | che l'abbia scritto Mario |
+| DMARC | il From visibile è allineato | che la richiesta sia onesta |
+!t p=none | p=quarantine | p=reject :: le tre politiche DMARC: solo osservare, mettere in quarantena, rifiutare. Il server che riceve può comunque decidere.
+!x Quattro casi (slide 128-129, 135-136)
+1. Un fornitore vero chiede un nuovo IBAN: SPF, DKIM e DMARC passano. 2. `microsoft-login-support.example` ha DMARC valido. 3. Email inoltrata: SPF fallisce, DMARC passa. 4. DKIM passa, DMARC fallisce.
+!s
+1. L'account può essere **rubato**: l'autenticazione è vera, la richiesta no. Si telefona a un numero noto e servono due approvazioni.
+2. DMARC dice che l'email viene davvero *da quel dominio*, che è del truffatore.
+3. L'inoltro cambia server, quindi SPF fallisce; la firma DKIM resta valida e allineata, e **ne basta uno**.
+4. Ha firmato il dominio del fornitore di posta, non quello del From: manca l'**allineamento**.
+!!
+## ombra | Giorno 31, slide 45-83 | Strumenti non autorizzati
+Lo Shadow IT è spesso un **sintomo**: il portale ufficiale è lento, quindi si usa il Drive personale. Vietare senza offrire altro lo nasconde soltanto.
+!f Che cosa funziona
+Scopri :: Che cosa usano davvero?
+Valuta :: Quanto è rischioso?
+Offri :: Un'alternativa comoda.
+Semplifica :: Richieste approvate in fretta.
+Blocca :: Solo se serve.
+!!
+**Intelligenza artificiale**: "tutto ciò che incolli viene usato per l'addestramento" non è una regola generale, dipende dal servizio e dal contratto. Ma password e chiavi non si incollano mai, nemmeno in un servizio approvato.
+Togliere i diritti di amministratore non impedisce il malware: un programma *portable* gira lo stesso e legge ciò che legge l'utente.
+## segnala | Giorno 32, slide 5-65 | Segnalare e reagire
+**L'utente descrive, non fa diagnosi.** Chi sei, quale dispositivo, che ora, che cosa hai visto, che cosa avevi appena fatto.
+E il numero da chiamare va conosciuto **prima**, su carta: se la rete è ferma, l'intranet non aiuta.
+| Situazione | Prima mossa |
+| phishing cliccato, nessun file | segnala, chiudi la pagina |
+| richiesta MFA inattesa | rifiuta e segnala |
+| richiesta di riscatto sullo schermo | segnala e isola dalla rete |
+| un HMI si comporta male | operatori e sicurezza insieme |
+!x Due regole troppo semplici
+"Stacca sempre il cavo." "Non spegnere mai."
+!s
+**Cavo**: contro un ransomware sì; contro un token rubato non serve, perché l'attaccante usa il cloud, non il tuo PC. Spegnere: si evita, perché la RAM contiene prove; ma se il ransomware si diffonde e non si riesce a isolare, spegnere è il male minore.
+!!
+!t Lavoro agile | diritto alla disconnessione :: lavoro in parte fuori sede, regolato in Italia dalla legge 81/2017, che prevede anche tempi di riposo e misure per disconnettersi.
+Da casa, la rete domestica si tratta come **non fidata**: proteggono il dispositivo e la sessione, non il router.
+## misura | Giorno 32, slide 66-106 | Misurare senza umiliare
+!t Click rate | reporting rate | Phish Scale :: *click rate*: quanti cliccano in una simulazione. *Reporting rate*: quanti la segnalano. *Phish Scale*: metodo NIST per stimare quanto era difficile da riconoscere.
+!x È peggiorato? (slide 74-80)
+A gennaio clicca il 5%, a giugno il 12%. L'email di giugno imitava alla perfezione una procedura interna. Il direttore vuole pubblicare i nomi.
+!s
+Non si può dire: la seconda era **più difficile**, e senza una misura della difficoltà il confronto non vale. I nomi non si pubblicano: chi teme la gogna smette di segnalare. Meglio guardare quanti segnalano e in quanto tempo, e aiutare in privato chi ne ha bisogno.
+!!
+Il click rate **non è** la probabilità di un incidente.
+## fine | Giorno 32, slide 107-172 | Le cinque domande da portare via
+Il corso chiude con cinque domande da fare davanti a ogni regola troppo assoluta. Sono utili anche per rivedere le affermazioni scritte nella relazione del progetto.
+!f Le cinque domande (slide 158)
+Rischio :: Qual è il rischio concreto?
+Bene :: Che cosa stiamo proteggendo?
+Controllo :: Che cosa lo riduce davvero?
+Limite :: Come può fallire?
+Prova :: Come verifico che funzioni?
+!!
+!c
+- Una regola sicura ma scomoda viene aggirata: servono alternative ed eccezioni con scadenza.
+- La firma del regolamento non rende lecito un controllo illecito.
+- Password uniche con un password manager; si delega il lavoro, non la password.
+- Clear desk/clear screen è il controllo 7.7 dell'Allegato A, non una clausola.
+- Contro il phishing: stop, controlla, verifica su un canale noto, segnala.
+- SPF controlla la busta, DKIM la firma del dominio, DMARC l'allineamento con il From visibile.
+- DMARC valido non vuol dire richiesta onesta.
+- Staccare la rete non ferma un token cloud rubato.
+- Il click rate da solo non misura la cultura della sicurezza: contano segnalazioni e tempi.
+!!
+!q Che differenza c'è tra SPF, DKIM e DMARC? || SPF autorizza i server a spedire per il dominio della busta; DKIM firma il messaggio con il dominio; DMARC richiede che almeno uno dei due passi e sia allineato al From visibile.
+!q Un'email con DMARC valido è sicura? || No: può venire da un account rubato o da un dominio simile registrato dal truffatore.
+!q Come si gestisce una richiesta di cambio IBAN? || Verifica su un numero già noto e doppia approvazione, qualunque sia l'aspetto dell'email.
+!q Che cos'è lo Shadow IT e come si riduce? || Uso di strumenti senza approvazione. Si riduce scoprendo il bisogno, offrendo alternative e semplificando le richieste, non solo vietando.
+!q Durante un ransomware si spegne il PC? || Prima si isola dalla rete. Lo spegnimento fa perdere le prove in memoria e si usa se non è possibile isolare altrimenti.
+!q Perché il click rate da solo inganna? || Dipende dalla difficoltà della simulazione. Va letto con la Phish Scale, il tasso e il tempo di segnalazione.
+!q Che cos'è la Just Culture? || Un approccio che separa la segnalazione dell'errore dalla punizione, per far emergere subito gli incidenti.
+!q Clausola 7.7 o controllo 7.7? || Controllo A.7.7 dell'Allegato A di ISO/IEC 27001:2022. Le clausole sono 4-10.

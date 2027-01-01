@@ -1,0 +1,142 @@
+# Che cosa può girare, che cosa resta scritto | Fonti: Arcieri, Giorni 21 e 22
+~ Il capitolo precedente ha spiegato come far arrivare una regola a tutti i computer. Questo ne esamina sei gruppi: quali programmi possono partire, quali comportamenti vietare, chi può essere amministratore, come parlano i PC in rete, che cosa si può collegare via USB, che cosa si registra. L'ultima parte spiega come verificare che le regole siano davvero applicate.
+## applicazioni | Giorno 21, slide 5-41 | Quali programmi possono partire
+!t Application control | allowlist | denylist :: decidere quali programmi possono essere eseguiti. *Denylist*: vieto quelli cattivi. *Allowlist*: permetto solo quelli scelti.
+L'antivirus riconosce ciò che è cattivo; il controllo applicazioni decide ciò che è **autorizzato**. Si completano, perché un programma autorizzato può avere difetti.
+!k Tre modi di riconoscere un programma
+Percorso :: "Tutto ciò che sta in `C:\Program Files`". Facile. Cade se l'utente può scrivere in quella cartella.
+Hash :: "Esattamente questo file". Preciso, ma cambia a ogni aggiornamento.
+Editore :: "Firmato da questo produttore". Regge gli aggiornamenti, ma può essere **troppo largo**.
+!!
+!x Due regole bucate (slide 94-95)
+1. È permesso `C:\Tools\*`, dove gli utenti possono scrivere. 2. È permesso "tutto ciò che firma VendorX", che produce anche un programma di controllo remoto. Come correggi?
+!s
+1. Il problema è il **permesso di scrittura**: si toglie, oppure si passa a editore o hash.
+2. Si restringe: editore + prodotto + file + versione. La firma dice chi l'ha fatto, non che ti serve.
+!!
+!t AppLocker | App Control for Business | WDAC :: due tecnologie Windows per il controllo delle applicazioni. AppLocker distingue per utente ed è una difesa aggiuntiva; App Control (prima chiamato WDAC) è più robusto e controlla anche i driver.
+!t Driver :: programma che fa dialogare il sistema operativo con una periferica. Gira con privilegi altissimi.
+Il vecchio sistema (SRP) è deprecato. App Control può anche fidarsi di chi *installa* (*managed installer*) o della reputazione nel cloud: evita di scrivere una regola per ogni file.
+!f Come si mette in funzione
+Osserva :: Modalità **audit**: registra senza bloccare.
+Correggi :: Si aggiungono i programmi legittimi dimenticati.
+Pilota :: Si blocca su un gruppo piccolo.
+Estendi :: Un gruppo alla volta.
+!!
+E prima di bloccare: come si torna indietro se si ferma un programma vitale?
+## asr | Giorno 21, slide 42-58 | Quali comportamenti vietare
+!t ASR | Attack Surface Reduction :: regole di Microsoft Defender che bloccano comportamenti tipici degli attacchi, a prescindere dal file.
+!k Quattro regole tipiche
+Office non avvia programmi :: Word non ha motivo di aprire PowerShell.
+Nessuno legge LSASS :: Lì ci sono le credenziali. Blocca l'accesso alla memoria, non il programma.
+Limiti a WMI e PsExec :: Usati per eseguire comandi su altri PC. Anche dall'IT: attenzione.
+Driver vulnerabili :: Firmati, ma con un difetto noto.
+!!
+!t BYOVD :: "porta il tuo driver vulnerabile": l'attaccante installa un driver legittimo ma difettoso per entrare nel kernel.
+!t LSA protection | Credential Guard :: protezioni di Windows per le credenziali in memoria. Con LSA protection attiva, la regola ASR su LSASS è superflua.
+Le modalità: spenta, **audit**, warn (avvisa, l'utente può proseguire; non per tutte), block.
+"Blocca il 90% del phishing" non è un dato dimostrato: la slide 48 invita a spiegare il meccanismo, non a inventare percentuali.
+!x L'eccezione troppo larga (slide 96)
+Un componente dell'ERP non funziona più. Proposta: escludere `C:\Program Files\ERP\*` da **tutte** le regole. Meglio?
+!s
+Trovare l'eseguibile e il comportamento bloccati, ed escluderli solo per quella regola, con responsabile e scadenza.
+!!
+## amministratori | Giorno 21, slide 59-85 | Chi è amministratore del PC
+!t Amministratore locale | local admin :: account con pieni poteri su un singolo computer.
+Lavorare ogni giorno come amministratore dà a ogni programma malevolo più possibilità. Quindi: account normale per lavorare, account separato per amministrare, elevazione **del singolo compito**.
+**Il problema della password uguale.** Se tutti i PC hanno lo stesso amministratore con la stessa password, chi la ruba da uno entra in tutti.
+!t LAPS | Windows LAPS :: funzione di Windows che dà a ogni PC una password di amministratore diversa e casuale, la conserva in modo centrale e la cambia da sola.
+!f La vita di una password LAPS
+Genera :: Casuale, unica per PC.
+Conserva :: Cifrata in AD o Entra ID.
+Leggi :: Solo chi è autorizzato, e resta scritto.
+Usa :: Per l'intervento.
+Ruota :: Dopo l'uso o alla scadenza.
+!!
+!x Chi può leggere? (slide 98)
+Il gruppo di tutto l'help desk, esterni compresi, legge le password di PC **e server**. E un collega dice: "le limitiamo con il Security Filtering". Che cosa non va?
+!s
+Accesso troppo largo: dividere per tipo di macchina, togliere gli esterni, controllare le letture. E il Security Filtering decide a chi arriva la regola, non chi legge il segreto: per quello servono i permessi in AD o i ruoli in Entra.
+!!
+## smb | Giorno 22, slide 5-34 | Come parlano i PC in rete
+!t SMB :: protocollo Windows per condividere file e stampanti, di solito sulla porta TCP 445.
+!t WannaCry | EternalBlue :: ransomware del 2017 che si diffuse da solo sfruttando EternalBlue, una vulnerabilità di SMBv1.
+!t LLMNR | NetBIOS :: due vecchi modi, distinti tra loro, di cercare un nome chiedendo a tutta la rete locale quando il DNS non risponde. Chiunque può rispondere il falso.
+!f Perché LLMNR è un rischio
+Errore :: L'utente scrive `\\srvver` invece di `\\server`.
+DNS :: "Non esiste."
+Grido :: Il PC chiede a tutta la rete: "chi è srvver?"
+Bugia :: L'attaccante: "sono io".
+Trappola :: Il PC prova ad autenticarsi con lui.
+!!
+| | Firma SMB | Cifratura SMB |
+| Protegge da | modifiche e inoltro (*relay*) | anche dalla lettura |
+| Il contenuto si vede? | sì | no |
+| Richiede | server compatibile | SMB 3 |
+!t Relay :: attacco in cui chi sta in mezzo inoltra a un altro server l'autenticazione di una vittima.
+!x Due apparecchi vecchi (slide 91-92)
+1. Un NAS parla solo SMBv1: si propone di riattivarlo su tutti i PC. 2. Una multifunzione non supporta la firma: il fornitore dice di spegnerla sul server.
+!s
+1. No: si sostituisce il NAS, o lo si isola in un segmento con una data di fine. Un apparecchio non decide per tutti.
+2. No: si aggiorna la multifunzione o si usa un servizio di scansione separato.
+!!
+**Firewall sui PC**: utile anche in ufficio, perché limita il movimento laterale. In entrata si blocca tutto tranne il necessario. In uscita, bloccare tutto è possibile ma costa molta manutenzione.
+## usb | Giorno 22, slide 35-48 | Che cosa si può collegare
+"Blocchiamo le USB" è una frase imprecisa. Prima si decide **quale comportamento** impedire.
+| Voglio impedire | Controllo |
+| che si copino dati fuori | negare la scrittura |
+| che parta un programma dalla chiavetta | negare l'esecuzione |
+| che si usino chiavette non aziendali | elenco dei dispositivi permessi |
+| che una finta tastiera digiti comandi | controllo dei dispositivi, non dello storage |
+!x "Le chiavette sono in sola lettura" (slide 93-94)
+Perché un malware è entrato lo stesso? E perché una finta tastiera USB funziona?
+!s
+Sola lettura vieta di **scrivere** sulla chiavetta, non di leggere un file infetto. La finta tastiera non è una memoria: la regola sullo storage non la riguarda.
+!!
+In fabbrica le chiavette a volte servono: dedicate, cifrate, controllate su una postazione apposita. Da evitare la leggenda di Stuxnet e delle chiavette nel parcheggio: non è documentata.
+!t Stuxnet :: malware scoperto nel 2010 che sabotò impianti industriali isolati, diffondendosi anche con supporti rimovibili.
+## audit | Giorno 22, slide 49-70 | Che cosa si registra
+Un buon log nasce da una domanda precisa. Registrare tutto costa, fa rumore e raccoglie dati personali.
+!t Event ID | registro eventi :: numero che identifica il tipo di evento nei registri di Windows.
+| Domanda | Evento |
+| Chi è entrato? Chi ci ha provato? | 4624, 4625 |
+| Quale programma è partito? | 4688 |
+| Quale script PowerShell? | 4104 |
+| Chi è diventato amministratore? | 4728, 4732, 4756 |
+Tre errori frequenti:
+- 4688 non contiene la riga di comando, se non la si attiva.
+- **4104 non sta nel registro Sicurezza**, ma in quello di PowerShell.
+- Un accesso fallito non è un attacco: conta l'andamento.
+!x La password nel log (slide 95)
+Nel SIEM compare `--password SuperSegreta!`. Che si fa?
+!s
+**Subito**: cambiare quella password, limitare chi legge i log, cercare copie. Poi: correggere il programma, perché non passi segreti sulla riga di comando. Il log ha fatto il suo lavoro, e ha creato una nuova esposizione.
+!!
+!t WEF | Windows Event Forwarding :: funzione di Windows che invia gli eventi a un server di raccolta.
+Non esiste un unico periodo di conservazione valido per legge per tutti i log.
+## conforme | Giorno 22, slide 71-107 | È davvero applicato?
+!t CIS Benchmark | Policy Analyzer :: CIS Benchmark sono guide di configurazione sicura per prodotto; Policy Analyzer è lo strumento Microsoft che confronta le GPO con una baseline.
+!k Tre livelli di prova
+Dichiarato :: La regola è scritta nella GPO.
+Applicato :: Il PC l'ha ricevuta davvero.
+Osservato :: Una prova mostra che funziona.
+!!
+Il primo da solo non dimostra niente. Una differenza dalla guida **non è automaticamente** una violazione: si decide se correggere o fare un'eccezione, con motivo, rischio, misure alternative, responsabile e scadenza.
+!c
+- Il controllo applicazioni decide che cosa può essere eseguito; l'antivirus riconosce ciò che è malevolo.
+- Regole per percorso (fragili se la cartella è scrivibile), hash (precise ma da rifare), editore (stabili ma spesso larghe).
+- ASR blocca comportamenti: Office che avvia programmi, lettura di LSASS, driver vulnerabili.
+- LAPS rende unica, casuale e ruotata la password di amministratore di ogni PC. Chi la legge si decide con i permessi, non con il Security Filtering.
+- La firma SMB protegge l'integrità, la cifratura aggiunge la riservatezza. SMBv1 va eliminato.
+- Bloccare lo storage USB non blocca una finta tastiera.
+- 4688 = processo creato, 4104 = blocco di script PowerShell.
+- Una regola va dimostrata su tre livelli: dichiarata, applicata, osservata.
+!!
+!q Differenza tra antivirus e application control? || Il primo riconosce ciò che è malevolo, il secondo stabilisce che cosa è autorizzato. Sono complementari.
+!q Confronta regole per percorso, hash ed editore. || Percorso: semplice ma aggirabile se scrivibile. Hash: precisa ma da aggiornare a ogni versione. Editore: stabile negli aggiornamenti, ma va ristretta a prodotto e versione.
+!q Che problema risolve LAPS? || Le password di amministratore locale uguali su tutti i PC, che permettono il movimento laterale. Le rende uniche, casuali, custodite e ruotate.
+!q La firma SMB cifra i dati? || No, garantisce integrità e autenticità. Per la riservatezza serve la cifratura SMB, disponibile da SMB 3.
+!q Perché disattivare LLMNR? || Perché un host malevolo sulla rete locale può rispondere a una richiesta di nome e indurre il PC ad autenticarsi con lui.
+!q Bloccare lo storage USB protegge da BadUSB? || No: BadUSB può presentarsi come tastiera. Serve un controllo sulla classe del dispositivo.
+!q Rischio e valore della riga di comando in 4688? || Mostra esattamente che cosa è stato lanciato, ma può registrare password in chiaro: vanno protetti i log e corretti i programmi.
+!q Perché partire in modalità audit? || Per vedere che cosa verrebbe bloccato e correggere le regole prima di fermare il lavoro.

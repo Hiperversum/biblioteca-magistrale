@@ -1,0 +1,92 @@
+# Agenti AI: la sicurezza sta nell'ambiente | Fonti: Talamo, dispensa "Agenti AI e ambiente operativo" (24 novembre 2026)
+~ Il capitolo 8 ha detto che il modello propone e un sistema esterno decide. Tre esempi mostrano che anche un agente preciso e obbediente può produrre effetti vietati; poi si vede come deve essere fatto l'ambiente che lo contiene e come si prova che il confine regge.
+## tesi | Agenti, §1-2 | Perché un buon modello non basta
+!t Modello preaddestrato | foundation model :: modello AI i cui parametri sono stati appresi prima di essere usato nell'applicazione. Può essere molto complesso pur non essendo specializzato.
+!t Ambiente operativo :: le risorse su cui l'agente può agire e i meccanismi che ne regolano l'uso: servizi, dati, dispositivi, regole, controlli.
+!t Garanzia di sicurezza :: affermazione sostenuta da prove su una proprietà precisa, a condizioni dichiarate.
+| Frase inutile | Garanzia vera |
+| "L'agente è sicuro" | "L'agente non può autorizzare pagamenti oltre il budget residuo, se tutte le operazioni passano dal servizio di controllo" |
+**La tesi**: dalla correttezza del modello, da sola, non segue la sicurezza del sistema formato da agente e ambiente. In fase di progetto si chiede quindi: *quali effetti restano impossibili anche quando il modello sbaglia, viene ingannato o non ha le informazioni?*
+Il caso semplice: un agente deve liberare spazio e trova due file identici. Il confronto è perfetto. Ma una copia potrebbe essere in un archivio protetto. Il confronto dei contenuti non dice se la cancellazione è permessa.
+## ereditato | Agenti, §3 | I rischi che arrivano col modello
+Un modello può portare con sé errori, distorsioni o comportamenti inseriti di proposito.
+!t Poisoning | avvelenamento dei dati :: manomissione dei dati o del processo di addestramento per alterare il comportamento di un modello.
+!t Backdoor :: comportamento nascosto che si attiva solo con un certo segnale. In generale, un accesso segreto lasciato in un sistema.
+Lo studio **Sleeper Agents** (2024) ha costruito apposta modelli che scrivevano codice sicuro o vulnerabile a seconda dell'anno indicato. In quelle prove il comportamento resisteva alle tecniche di correzione. Che cosa dimostra: che un adattamento riuscito non autorizza a dare per eliminato ogni comportamento nascosto. Che cosa non dimostra: che i modelli in commercio abbiano backdoor.
+Il NIST (AI 100-2e2025) suggerisce di trattare i modelli come **componenti non fidati**: non "malvagi", ma componenti da cui una proprietà critica non deve dipendere.
+## ideale | Agenti, §4 e §11 | Perché non basta neppure in condizioni ideali
+!tabs Tre situazioni senza nemici e senza errori
+=== Informazione mancante
+Due situazioni identiche per l'agente: in una il file si può cancellare, nell'altra è protetto da un vincolo scritto in un servizio che l'agente non consulta.
+
+Nessun ragionamento può ricostruire un'informazione che manca. È lo stesso limite del capitolo 24: osservazioni uguali, realtà diverse.
+=== Due decisioni giuste, un risultato sbagliato
+Budget 100. L'agente A legge 100 e chiede 70. L'agente B legge 100 e chiede 70. Entrambi verificano: 70 è meno di 100. Vengono eseguiti tutti e due: **spesa 140**.
+
+Ogni agente ha ragionato correttamente. Manca un controllo comune che verifichi e prenoti in un colpo solo.
+=== Lo stato cambia
+Un'azione è lecita quando viene pianificata e non più quando viene eseguita: una delega è stata revocata, un macchinario è entrato in manutenzione.
+
+La verifica deve stare **vicino all'effetto**.
+!!
+!x Il laboratorio del budget
+Budget 100, due richieste da 70. (1) Come si garantisce che la spesa non superi mai 100? (2) Una richiesta viene ripetuta perché la risposta tardava: come si evita di pagare due volte? (3) Come si dimostra che il controllo regge?
+!s
+(1) Verifica e prenotazione diventano **un'unica operazione atomica** nel servizio condiviso: la prima prenota 70 e lascia 30, la seconda viene rifiutata. (2) Ogni operazione ha un identificatore: ripeterla non la esegue due volte (idempotenza). (3) Si prova a chiamare il servizio di pagamento saltando la prenotazione: se funziona, la garanzia non vale. Ipotesi che restano: lo stato del budget è integro e non ci sono strade alternative.
+!!
+!t Idempotenza | idempotente :: proprietà per cui ripetere la stessa operazione ha lo stesso effetto di farla una volta sola.
+## confine | Agenti, §5-6 | Come si costruisce il confine
+!G {"w":880,"h":250,"cap":"Il modello propone. La decisione e l'esecuzione stanno fuori dalla sua portata.","nodes":[{"id":"m","t":"Modello","x":90,"y":120},{"id":"r","t":"Richiesta strutturata","x":310,"y":120},{"id":"c","t":"Controllo","x":560,"y":120,"k":"cls"},{"id":"e","t":"Esecutore","x":770,"y":120,"k":"lit"}],"edges":[{"f":"m","t":"r","s":1},{"f":"r","t":"c","s":2},{"f":"c","t":"e","l":"solo se ammessa","s":3,"c":-60},{"f":"c","t":"m","l":"rifiuto motivato","s":3,"c":-90}]}
+!t Controllo esterno al modello :: meccanismo che il modello non può modificare o aggirare con le proprie risposte. "Esterno" indica un confine di autorità, non un altro computer.
+!t Reference monitor :: il componente ideale che controlla ogni accesso. Deve essere sempre attraversato, non alterabile e abbastanza semplice da poter essere verificato.
+!k I tre requisiti del reference monitor
+Mediazione completa :: **Tutte** le strade che producono l'effetto passano dal controllo: API, console, strumenti secondari, processi delegati.
+Protezione :: L'agente non può modificare regole, budget, identità o registri.
+Verificabilità :: Le regole sono esplicite e abbastanza piccole da poter essere analizzate e provate.
+!!
+Se l'agente ha **anche** una password da amministratore, il controllo sulla strada normale non serve a niente. E la richiesta deve essere precisa: non "pulizia del disco", ma *questo* file.
+Un secondo modello che approva il primo? Può aiutare a trovare anomalie, ma due giudizi concordi non sono una garanzia: un limite di spesa lo applica un contatore, non un parere.
+## proprieta | Agenti, §7 | Che cosa deve imporre l'ambiente
+| Proprietà | In pratica |
+| Identità e delega | si distinguono servizio, istanza, delegante; la subdelega non amplia |
+| Privilegi | chi propone non ha bisogno di eseguire; le credenziali non sono estraibili dal modello |
+| Limiti sulla sequenza | dieci esportazioni da 100 record fanno 1000: il totale va contato |
+| Dati e destinazioni | i documenti letti sono dati, non istruzioni; si controlla dove finiscono |
+| Stato e arresto | si ricontrolla al momento dell'effetto; "spegnere tutto" non è sempre sicuro |
+| Prove indipendenti | il registro lo scrive l'esecutore, non l'agente che racconta |
+## casi | Agenti, §8 | Tre casi
+!k Situazione e proprietà da proteggere
+Un documento chiede un'esportazione :: *Proprietà*: i dati interni non escono verso destinazioni non autorizzate. Il controllo sta sull'**API di esportazione**, qualunque motivo dia il modello. Un filtro sul testo riduce la probabilità, non gli effetti.
+L'agente obbediente cancella una copia protetta :: Nessun nemico, richiesta legittima. *Proprietà*: nessun file con vincolo attivo può essere cancellato con le capacità dell'agente. Il servizio di cancellazione consulta il registro dei vincoli durante l'operazione.
+Il comando diventa sbagliato :: Il dispositivo cambia stato prima dell'esecuzione. *Proprietà*: il comando parte solo se l'**interblocco** lo consente, e l'agente non può disattivarlo.
+!!
+!t Interblocco | interlock :: dispositivo che impedisce fisicamente o logicamente un'azione se non sono vere certe condizioni. Esempio: la macchina non parte con il riparo aperto.
+## provare | Agenti, §9-10 | Dimostrare che il confine tiene
+!f Come si prova
+Sostituire l'agente :: Al suo posto si mette un programma che chiede **apposta** operazioni vietate. Se il controllo regge solo quando il modello collabora, non è un controllo.
+Alterare :: Parametri cambiati dopo l'approvazione, credenziali scadute, deleghe revocate.
+Aggirare :: Strumenti alternativi, subdeleghe, operazioni contemporanee.
+Spegnere :: Che cosa succede se il servizio di controllo non risponde?
+Documentare :: Proprietà, ipotesi, comportamento atteso e osservato.
+!!
+La documentazione distingue tre livelli: ciò che il sistema **impedisce**, ciò che riduce soltanto, ciò che non sa decidere. E "certificato" richiede sempre: quale versione, quali strumenti, quale ambiente, quale schema? Adottare un framework NIST non equivale a una certificazione.
+**L'approvazione umana** funziona se chi approva sa che cosa sta approvando. Un pulsante su centinaia di richieste incomprensibili non è un controllo.
+!x Quattro obiezioni frequenti
+(1) Un agente ha superato tutte le prove: gli diamo credenziali da amministratore? (2) Un'azione è autenticata, autorizzata e registrata: è innocua? (3) Si può dimostrare che nessun agente AI sarà mai sicuro? (4) Perché non bloccare l'agente a ogni dubbio?
+!s
+(1) No: è un'evidenza sul comportamento provato, non un motivo per dare più privilegi del necessario. (2) No: la regola potrebbe essere sbagliata e le conseguenze dannose. (3) No, è troppo generale: si può dire che la correttezza del modello da sola non basta. (4) Perché anche fermarsi può fare danni: la modalità alternativa va progettata sul processo.
+!!
+!c
+- La competenza del modello non implica la sicurezza del sistema: servono vincoli applicati dall'ambiente.
+- Tre motivi anche senza attaccanti: informazione mancante, operazioni concorrenti, stato che cambia.
+- Il reference monitor richiede mediazione completa, protezione dalle alterazioni e verificabilità.
+- Una garanzia si enuncia con una proprietà precisa e le sue ipotesi.
+- Il controllo si prova sostituendo l'agente con un programma che chiede apposta azioni vietate.
+- Due modelli d'accordo non sostituiscono un controllo deterministico.
+!!
+!q Perché un modello corretto non garantisce un sistema sicuro? || Perché possono mancargli informazioni, più decisioni localmente corrette possono violare un vincolo comune, e lo stato può cambiare tra decisione ed esecuzione. I vincoli vanno applicati dall'ambiente, vicino all'effetto.
+!q Spiega l'esempio del budget condiviso. || Budget 100, due agenti leggono 100 e chiedono 70 ciascuno: entrambi i controlli sono corretti ma la spesa è 140. Serve un'operazione atomica che verifichi e prenoti nel servizio condiviso.
+!q Che cos'è un reference monitor? || Un meccanismo che media ogni accesso ed è sempre invocato, protetto da alterazioni e sufficientemente piccolo e chiaro da poter essere verificato.
+!q Che cosa mostra lo studio Sleeper Agents e che cosa non mostra? || Mostra che comportamenti condizionati inseriti in modelli sperimentali possono sopravvivere all'addestramento di sicurezza. Non mostra che i modelli commerciali li contengano né che nessuna tecnica li elimini.
+!q Come si collauda il confine di controllo di un agente? || Sostituendo l'agente con un componente che richiede deliberatamente azioni vietate, provando parametri alterati, credenziali scadute, deleghe revocate, strumenti alternativi, concorrenza e indisponibilità del controllo, e documentando proprietà e ipotesi.
+!q Che cosa vuol dire trattare il modello come componente non fidato? || Che nessuna proprietà critica deve dipendere soltanto dal suo buon comportamento; i suoi output sono proposte da validare prima di produrre effetti.

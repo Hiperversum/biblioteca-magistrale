@@ -1,0 +1,120 @@
+# Radice hardware, aggiornamenti e gestione remota | Fonti: Arcieri, Giorno 19
+~ Secure Boot verifica il programma di avvio, ma il firmware che contiene Secure Boot va verificato a sua volta. Scendendo di un livello alla volta si arriva a un componente che non è verificato da nessuno e di cui ci si deve fidare: la radice di fiducia. Il capitolo parte da lì e poi tratta la protezione della memoria, l'aggiornamento del firmware e la gestione remota dei server.
+## radice | Giorno 19, slide 5-18 | La radice della fiducia
+!t Root of Trust | RoT | radice di fiducia :: insieme minimo di funzioni, chiavi o codice di cui ci si fida senza poterlo verificare, e da cui parte la verifica di tutto il resto.
+!f La catena parte dal basso
+Radice hardware :: Parte minima, non modificabile sul campo.
+Primo firmware :: Verificato o misurato dalla radice.
+Firmware completo :: Continua la verifica.
+Secure Boot :: Verifica il programma di avvio.
+Sistema operativo :: Continua con i propri controlli.
+!!
+Non è sempre "una chiave pubblica fusa nella CPU": può stare in una ROM, in fusibili, in un processore di sicurezza dedicato.
+!k Due tipi di radice
+Per la **verifica** (RTV) :: Autentica il codice *prima* di eseguirlo. È la strada di Secure Boot.
+Per la **misura** (RTM) :: Registra che cosa parte. È la strada di Measured Boot.
+!!
+!t Intel Boot Guard | AMD PSB | Platform Secure Boot :: tecnologie dei due produttori di CPU per autenticare il primo pezzo di firmware. Le configura il produttore del computer, non l'utente.
+!t Fusibile | eFuse | OTP :: elemento di un chip che si può scrivere una volta sola. Serve a registrare una scelta irreversibile.
+**Intel Boot Guard** controlla il blocco iniziale del firmware. Può verificarlo, misurarlo, o fare entrambe le cose. Se la verifica fallisce, la reazione dipende dal produttore: "si spegne sempre" è falso.
+**AMD PSB** può legare la CPU alla chiave del produttore del computer, usando i fusibili.
+!x Il processore sostituito (slide 95)
+Un server AMD con PSB attivo riceve una CPU che viene da un'altra marca. Non parte. Che cosa andava controllato?
+!s
+Se le due parti erano **legate** alla chiave di un produttore. Se il legame è attivo, la CPU funziona solo su schede firmate con la stessa chiave. Prima di uno scambio si verificano la documentazione e i pezzi approvati. Attenzione: non tutte le CPU AMD sono legate.
+!!
+## stack | Giorno 19, slide 19-26 | Lo stack e la sua copia di sicurezza
+Il professore si ferma a spiegare che cos'è lo stack, partendo da un problema: calcolare la distanza tra tre coppie di città.
+!f Perché serve lo stack
+Copiare :: Si può riscrivere la formula tre volte, una per coppia.
+Funzione :: Meglio scriverla **una volta** e richiamarla.
+Problema :: Ma finita la funzione, **dove si torna**?
+Stack :: Prima di saltare si annota l'indirizzo di ritorno.
+!!
+!t Funzione | procedura :: pezzo di programma con un nome, che si può richiamare da più punti.
+!t Stack :: area di memoria che cresce e si riduce a ogni chiamata di funzione. Contiene le variabili locali e l'indirizzo a cui tornare.
+```
+posto 1:  stampa Distanza(Roma, Ottawa)      → annota "posto 2", salta
+posto 2:  stampa Distanza(Roma, Helsinki)    → annota "posto 3", salta
+posto 3:  stampa Distanza(Ottawa, Tokyo)
+```
+Quando `Distanza` finisce, legge l'ultima annotazione sullo stack e torna lì.
+!x Le tre distanze (slide 21)
+Quanto distano Roma e Ottawa, Roma e Helsinki, Ottawa e Tokyo, con la formula della slide 20?
+!s
+Eseguendo la formula dell'emisenoverso con raggio 6371 km: Roma-Ottawa circa **6731 km**, Roma-Helsinki circa 2202 km, Ottawa-Tokyo circa 10322 km.
+!!
+**L'attacco.** L'annotazione sta in memoria, insieme ai dati. Se un difetto permette di scrivere troppo, l'attaccante può cambiare l'indirizzo di ritorno e mandare il programma dove vuole lui.
+!t ROP | Return-Oriented Programming :: tecnica che concatena pezzi di codice già presenti, falsificando gli indirizzi di ritorno.
+!t Shadow Stack | CET :: seconda copia, protetta dall'hardware, degli indirizzi di ritorno. Se le due copie non coincidono, il programma viene fermato.
+Lo Shadow Stack **non è** una radice di fiducia, e non ferma ogni attacco: solo quelli che falsificano il ritorno.
+## dma | Giorno 19, slide 28-39 | Le periferiche che leggono la memoria
+Il DMA lascia che una periferica legga la RAM senza passare dalla CPU per ogni byte. È normale e necessario. Il problema è quali zone può leggere. L'IOMMU è il controllore: dà a ogni periferica una mappa con le sole zone permesse.
+!k Quattro frasi da correggere
+"Il DMA scavalca tutto" :: No: l'IOMMU può limitarlo.
+"Spengo l'IOMMU per ridurre la superficie" :: È il contrario: togli una difesa.
+"Porta Thunderbolt = PC senza password" :: Serve una piattaforma vulnerabile e accesso fisico.
+"I portatili moderni sono tutti protetti" :: Va verificato modello per modello.
+!!
+!t Kernel DMA Protection :: funzione di Windows che usa l'IOMMU per limitare le periferiche esterne collegate a caldo.
+## aggiornare | Giorno 19, slide 40-58 | Aggiornare il firmware
+Il firmware non aggiornato è **debito di sicurezza**. E non solo quello del PC: anche dischi, schede di rete e controller ne hanno uno.
+**"Mai aggiornare il BIOS da Windows"** è una regola superata. Contano chi autorizza l'aggiornamento e chi ne verifica la firma, non il sistema da cui parte.
+!t UpdateCapsule | capsula :: meccanismo UEFI con cui il sistema operativo consegna un aggiornamento al firmware. È il firmware a verificarlo e installarlo al riavvio.
+!t fwupd | LVFS :: su Linux, il programma che installa gli aggiornamenti firmware e il servizio che li distribuisce.
+!f Un aggiornamento sicuro
+Pacchetto :: Firmato dal produttore.
+Consegna :: Il sistema prepara la capsula.
+Riavvio :: Il controllo passa al firmware.
+Verifica :: Il firmware controlla **firma e versione**.
+Installa :: Con una copia di riserva.
+Esito :: Registrato e controllato.
+!!
+**HTTPS non basta**: protegge il viaggio, non dice che il firmware è autentico. Servono entrambi.
+!t Anti-rollback | downgrade :: impedire di tornare a una versione vecchia. Serve perché un firmware vecchio può essere firmato e vulnerabile allo stesso tempo.
+!x Tornare indietro è vietato? (slide 97)
+L'ultima versione del BIOS crea problemi con una scheda della linea. La versione precedente è sopra la minima ancora supportata. Si può tornare indietro?
+!s
+Sì, se è sopra la versione minima di sicurezza e il problema è reale. Si documentano vulnerabilità che tornano, misure compensative, responsabile e scadenza. Sotto la minima, no.
+!!
+Si procede ad anelli: laboratorio, pochi PC, poi tutti. Prima, la chiave di recupero BitLocker.
+## bmc | Giorno 19, slide 59-81 | Il computer dentro il server
+!t Out-of-Band | OOB | in-band :: *in-band* è la gestione che passa dal sistema operativo; *out-of-band* passa da un controllore separato e funziona anche a server spento.
+!t BMC | iLO | iDRAC | Intel AMT :: Baseboard Management Controller, piccolo computer dentro il server, con proprio firmware e rete. iLO è quello di HPE, iDRAC quello di Dell; AMT è la funzione simile di Intel per i PC.
+!t KVM remoto | Virtual Media :: funzioni del BMC: vedere schermo e tastiera del server a distanza, e collegargli un disco o una chiavetta virtuale.
+Chi controlla il BMC può accendere e spegnere, entrare nelle impostazioni UEFI, avviare il server da un disco virtuale. Antivirus e permessi del sistema operativo non lo vedono.
+!t IPMI | Redfish :: IPMI è lo standard storico per gestire l'hardware a distanza; Redfish è quello moderno, basato su API web.
+!G {"w":960,"h":320,"cap":"Al BMC si arriva solo da una rete di gestione, passando da un punto controllato.","nodes":[{"id":"a","t":"Amministratore","x":110,"y":80},{"id":"j","t":"Bastion + MFA","x":390,"y":80,"k":"cls"},{"id":"b","t":"BMC","x":660,"y":80,"k":"lit"},{"id":"s","t":"Server","x":870,"y":80},{"id":"i","t":"Internet","x":390,"y":250},{"id":"u","t":"LAN utenti","x":660,"y":250}],"edges":[{"f":"a","t":"j","l":"VPN"},{"f":"j","t":"b","l":"rete gestione"},{"f":"b","t":"s"},{"f":"i","t":"b","l":"vietato"},{"f":"u","t":"b","l":"vietato"}]}
+!x Il BMC su Internet (slide 98)
+Una scansione esterna trova la pagina web del BMC. Usa HTTPS. Priorità?
+!s
+Alta o critica: HTTPS non cambia il fatto che chiunque può provare a entrare. **Subito**: togliere l'esposizione, cambiare le credenziali, leggere i log, controllare la versione. Poi: riportarlo sulla rete di gestione dietro bastion e MFA, e capire quale regola di rete lo ha esposto.
+!!
+Quella rete può avere uscite controllate (ora, aggiornamenti, log). "Zero collegamenti" non è obbligatorio.
+Il BMC va anche aggiornato, inventariato e registrato: accessi, accensioni, dischi virtuali montati.
+## baseline | Giorno 19, slide 82-107 | Tenere tutto a posto nel tempo
+- **La baseline è uno stato minimo**, diverso per portatili, server e postazioni di linea.
+- "Sempre l'ultima versione" non è una regola: meglio "almeno la versione approvata".
+- **Un PC nuovo non è infetto**, è solo *non ancora verificato*: si controllano versione, Secure Boot, TPM, credenziali.
+- **Ogni eccezione ha una scadenza.** Senza, diventa la nuova regola.
+!x La versione sbagliata (slide 99)
+Una postazione ha un BIOS diverso dalla baseline. Secure Boot e TPM sono attivi; un ticket parla di scheda madre sostituita. Quarantena automatica?
+!s
+No, prima si verifica: seriale nuovo, versione, ticket, stato del TPM. Se tutto torna, si aggiorna l'inventario e si riporta la versione. La quarantena automatica serve per casi gravi e chiari, come Secure Boot spento senza motivo su un portatile di ricerca.
+!!
+!c
+- Una Root of Trust è l'insieme minimo di elementi affidabili da cui parte la verifica (RTV) o la misura (RTM).
+- Boot Guard e PSB autenticano il primo firmware; le configura il produttore.
+- Lo stack conserva l'indirizzo di ritorno; lo Shadow Stack ne tiene una copia protetta contro il ROP.
+- L'IOMMU limita le zone di memoria accessibili via DMA.
+- Un aggiornamento firmware è sicuro se è firmato, verificato dal firmware e recuperabile, da qualunque parte arrivi.
+- Un firmware vecchio può essere firmato e vulnerabile: serve l'anti-rollback.
+- Il BMC è un computer privilegiato indipendente dal sistema operativo: rete separata, bastion, MFA, log.
+!!
+!q Che cos'è una Root of Trust? || L'insieme minimo di componenti considerati affidabili da cui inizia la verifica o la misura. Può stare in ROM, fusibili o in un processore sicuro: non è sempre una chiave fusa nella CPU.
+!q A che serve lo stack e che cosa aggiunge lo Shadow Stack? || Lo stack conserva variabili locali e indirizzi di ritorno. Lo Shadow Stack è una copia protetta degli indirizzi di ritorno e rileva se sono stati falsificati.
+!q Che relazione c'è tra DMA e IOMMU? || Il DMA permette alle periferiche di accedere alla memoria senza la CPU; l'IOMMU limita gli indirizzi a cui ogni periferica può accedere.
+!q Aggiornare il firmware da Windows è insicuro? || Non di per sé. Il sistema consegna una capsula firmata e il firmware la verifica al riavvio. Contano firma, verifica, alimentazione e recupero.
+!q Perché serve l'anti-rollback se il firmware è firmato? || Perché anche una versione vecchia e vulnerabile ha una firma valida.
+!q Che cos'è un BMC e perché è critico? || Un controllore indipendente dal sistema operativo che può accendere, configurare e avviare il server. Chi lo controlla aggira le difese del sistema.
+!q Differenza tra IPMI e Redfish? || IPMI è lo standard storico; Redfish è un'API web moderna. Entrambi vanno confinati nella rete di gestione.

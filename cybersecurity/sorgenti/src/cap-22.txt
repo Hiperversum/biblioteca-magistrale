@@ -1,0 +1,219 @@
+# Incidenti, prima parte: riconoscere e decidere | Fonti: Arcieri, Giorno 6
+~ Le difese possono fallire. Il capitolo 19 ha mostrato chi guarda i segnali; questo spiega come un segnale diventa la dichiarazione di un incidente. Il percorso è sempre lo stesso: osservare, verificare, collegare, decidere, scrivere, avvisare chi di dovere. Non si ferma ancora l'attacco: quello è il capitolo 23.
+## parole | Giorno 6, slide 4-11 | Sei parole da non confondere
+**Assumption of breach** non significa "siamo già compromessi". Significa progettare sapendo che la prevenzione può fallire, e preparare prima strumenti, ruoli e procedure.
+!t Assumption of breach :: principio di pianificazione: ci si prepara come se prima o poi una difesa verrà superata.
+!t Data breach | violazione di dati personali :: violazione di sicurezza che porta, per errore o per dolo, a distruzione, perdita, modifica, divulgazione o accesso non autorizzato a dati personali (GDPR, art. 4).
+!k Che cosa è successo?
+Evento :: Un fatto osservabile: un login, un processo avviato. Quasi sempre legittimo.
+Alert :: Una regola dice: "da verificare". Può sbagliare.
+Vulnerabilità :: Una debolezza. Può esistere per mesi senza incidenti.
+Guasto :: Un disco rotto. Problema informatico, non per forza di sicurezza.
+Incidente :: Compromette, o minaccia seriamente, dati, servizi o regole. Serve una risposta coordinata.
+Crisi :: L'incidente è così grande che decide la direzione.
+!!
+Il data breach non è solo furto. Riguarda tutta la triade CIA:
+- riservatezza: un file inviato alla persona sbagliata
+- integrità: coordinate bancarie modificate
+- disponibilità: un ransomware rende illeggibili i dati personali, anche senza rubarli
+Al contrario, un DDoS su una pagina senza dati personali è un incidente ma non un data breach.
+!x Classifica i casi (slide 10)
+1. Login alle 9:02 dalla sede abituale.
+2. L'EDR segnala uno script PowerShell; si scopre che è dell'IT.
+3. Un amministratore entra da un Paese insolito e crea un nuovo amministratore.
+4. Un'email con malware è bloccata prima della consegna.
+5. Il database clienti viene cifrato; i backup sono intatti.
+6. Un foglio presenze inviato per errore a un fornitore.
+7. Uno scanner prova 20 000 porte, tutte bloccate.
+8. Un PLC riceve un comando non autorizzato e ferma la linea.
+!s
+1. Evento legittimo.
+2. Falso positivo: alert sì, incidente no.
+3. **Incidente**: credenziali valide sospette e modifica di privilegi.
+4. Tentativo bloccato: non è una compromissione.
+5. Incidente e possibile data breach (disponibilità).
+6. **Data breach**, anche se accidentale.
+7. Rumore di Internet.
+8. Incidente OT: conta la sicurezza delle persone.
+!!
+## framework | Giorno 6, slide 12-20 | Il modello attuale: NIST SP 800-61 Rev. 3
+!t NIST SP 800-61 | SP 800-61 Rev. 3 :: la guida del NIST alla risposta agli incidenti. La revisione 3 (aprile 2025) sostituisce quella del 2012 e usa le sei funzioni del CSF 2.0.
+!f Dal capitolo 16: le sei funzioni, viste dall'incidente
+Govern :: Chi decide, con quali regole.
+Identify :: Che cosa abbiamo e che cosa è critico.
+Protect :: Ridurre probabilità e danno.
+Detect :: Trovare e analizzare.
+Respond :: Gestire, comunicare, contenere.
+Recover :: Ripristinare in modo controllato.
+!!
+Le prime tre sono la **preparazione**; le ultime tre sono la risposta vera e propria. Il miglioramento non è una fase finale: alimenta tutte le altre.
+| Vecchio modello (2012) | Oggi |
+| Preparazione | Govern, Identify, Protect |
+| Rilevazione e analisi | Detect, e in parte Respond |
+| Contenimento ed eradicazione | Respond |
+| Ripristino | Recover |
+| Attività dopo l'incidente | miglioramento continuo |
+Il vecchio ciclo si può ancora usare per spiegare le fasi, precisando che non è più il riferimento corrente.
+**ISO/IEC 27035** è la famiglia ISO sullo stesso tema. Cinque momenti: pianificare e prepararsi, rilevare e segnalare, valutare e decidere, rispondere, imparare.
+!t ISO/IEC 27035 :: famiglia di norme ISO sulla gestione degli incidenti di sicurezza.
+## documenti | Giorno 6, slide 21-23 | Che cosa deve esistere prima
+!k Quattro documenti, dal generale al particolare
+Piano :: Chi comanda, ruoli, criteri, contatti. "Chi può spegnere la produzione?"
+Playbook :: Uno scenario: ransomware, account rubato. "Come gestiamo questo caso?"
+Runbook :: Una procedura tecnica. "Come si revocano tutti i token?"
+Checklist :: Un promemoria sotto stress. "Abbiamo scritto orario e responsabile?"
+!!
+!t Piano di risposta agli incidenti | IRP | Incident Response Plan :: documento di alto livello con governo, ruoli, criteri e canali della risposta.
+## ruoli | Giorno 6, slide 25-37 | Chi fa che cosa
+!t CSIRT | CERT :: Computer Security Incident Response Team, la squadra che gestisce e coordina gli incidenti. *CERT* è il nome storico, usato quasi come sinonimo.
+!t NOC :: Network Operations Center, chi tiene in funzione la rete: disponibilità e prestazioni.
+Il SOC rileva, il CSIRT coordina la risposta, il NOC mantiene i servizi in funzione. I confini cambiano da azienda ad azienda.
+!k La squadra dell'incidente
+Incident Commander :: Coordina, decide le priorità, assegna. Non deve essere il più tecnico.
+Responsabile tecnico :: Guida l'indagine.
+IT, rete, OT :: Eseguono i cambiamenti autorizzati e conoscono i limiti dei sistemi.
+Legale e DPO :: Obblighi, prove, privacy.
+Responsabile del servizio :: Dice quanto costa fermarsi.
+Comunicazione :: Parla con clienti e stampa, solo con fatti confermati.
+!!
+!t Incident Commander :: la persona che coordina la risposta a un incidente e ne tiene il quadro.
+!t DPO :: Data Protection Officer, responsabile della protezione dei dati personali.
+!t DFIR :: Digital Forensics and Incident Response, l'insieme di indagine digitale e risposta agli incidenti.
+!t RACI :: tabella che per ogni attività indica chi la esegue (*Responsible*), chi ne risponde (*Accountable*), chi va consultato (*Consulted*), chi va informato (*Informed*).
+**NOC e SOC in conflitto.** Il server è lento: riavviarlo riporta il servizio, ma cancella la memoria e le tracce. Non riavviarlo conserva le prove, ma può prolungare il danno. Non esiste una regola "mai riavviare": si decide insieme.
+**Il canale fuori banda.** Se l'attaccante controlla la posta aziendale, legge anche i messaggi con cui lo si sta cacciando.
+!t Canale out-of-band | OOB | fuori banda :: mezzo di comunicazione indipendente dai sistemi che potrebbero essere compromessi, preparato e provato prima.
+!t Break-glass | account di emergenza :: account speciale, molto protetto e controllato, da usare solo quando i normali accessi non funzionano. Il nome viene da "rompere il vetro".
+Non vuol dire "usiamo i telefoni personali": senza regole si perdono messaggi e non resta traccia.
+Ogni avviso verso l'alto risponde a **cinque domande**: che cosa sappiamo, che cosa non sappiamo, che cosa sta succedendo ora, che cosa stiamo facendo, quale decisione serve.
+!x Alle 22:40 (slide 36)
+Un amministratore globale ha creato due nuovi account privilegiati. La persona reale dice di non essere stata lei. L'email funziona, ma l'identità aziendale potrebbe essere compromessa. Non si sa se ci sia stato furto di dati. Che cosa fai?
+!s
+- **Canale fuori banda**: la posta non è affidabile.
+- Si coinvolgono chi coordina l'incidente e chi gestisce identità e cloud.
+- Prime domande: quali account, quali sessioni, quali ruoli, da dove, da quando? Gli account di emergenza sono sicuri?
+- Gravità alta, forse critica: privilegio massimo e possibilità di restare dentro. Non serve sapere tutto per cominciare.
+!!
+## tempo | Giorno 6, slide 38-52 | Dati utili, orari giusti
+La triade delle fonti è nota dai capitoli 11 e 19: rete, computer, identità, applicazioni, cloud. Le nuove attenzioni sono tre.
+**Il tempo.** Per dire "A è successo prima di B" gli orologi devono andare d'accordo: sincronizzazione (NTP), stesso fuso (UTC), ritardi noti.
+!t UTC :: il tempo coordinato universale, l'orario di riferimento mondiale senza fusi orari.
+**I registri vanno protetti.** Un attaccante con privilegi alti prova a cancellarli: si inviano subito a un sistema separato, con amministratori diversi.
+!t WORM | Object lock :: Write Once Read Many, archivio in cui i dati si scrivono una volta e non si possono modificare né cancellare per un periodo stabilito.
+!t Retention :: per quanto tempo si conservano dei dati.
+**Un registro utile** risponde a: quando, chi, dove, che cosa, in quale contesto, con quale risultato.
+!o Le slide 48-50 riprendono il laboratorio dell'SQL injection e del WAF con `sqlmap` e il container `dcssf`. È spiegato nei capitoli 13, 14 e 15. Va provato solo sul proprio computer.
+## triage | Giorno 6, slide 53-71 | Collegare e valutare
+**Vicino non vuol dire causato.** Aiutano a collegare: stesso account, stesso computer, stessa sessione, sequenza sensata.
+!x Quali segnali raccontano la stessa storia? (slide 61)
+A. Login VPN del manutentore da un Paese nuovo.
+B. Stampa di 200 pagine in amministrazione.
+C. PowerShell elenca gli amministratori del dominio dal jump host.
+D. Il backup notturno copia 600 GB in un archivio interno.
+E. Accesso anomalo a LSASS sul jump host.
+F. Il marketing pubblica un file.
+G. 120 GB verso un cloud non autorizzato dal file server.
+H. Il firewall OT blocca connessioni dalla rete IT.
+!s
+**A, C, E, G, H**: accesso, esplorazione, furto di credenziali, uscita di dati, tentativo verso l'OT. B, D e F sono vicini nel tempo ma non hanno altri legami.
+!!
+!t LSASS :: il processo di Windows che gestisce l'autenticazione e tiene in memoria materiale legato alle credenziali. Chi lo legge può rubarle.
+**Quattro livelli di certezza.** Nel rapporto non vanno mai mescolati.
+| Livello | Esempio |
+| Fatto | "PowerShell è partito alle 02:35." |
+| Evidenza confermata | "Lo stesso processo ha interrogato i gruppi privilegiati." |
+| Deduzione | "L'account può essere compromesso." |
+| Ipotesi | "Vuole distribuire un ransomware." |
+!k Le sei domande dello scoping
+Chi? :: Account, privilegi, dispositivi.
+Che cosa? :: Tecnica, file, dato.
+Dove? :: Computer, sede, impianto.
+Quando? :: Primo e ultimo segnale.
+Fin dove? :: Altri computer? L'OT?
+E allora? :: Quale servizio, quali obblighi.
+!!
+!t Scoping | scope :: stabilire l'estensione di un incidente: quali account, sistemi e dati sono coinvolti.
+Un falso negativo non si vede nel triage: se non c'è l'allarme non c'è niente da esaminare. Si scopre dopo, per esempio cercando attivamente.
+**Lo stesso allarme cambia peso** secondo il bersaglio: un PC di prova isolato, il server che gestisce le identità, la postazione che programma i PLC. Qui servono l'inventario (capitolo 18) e le vulnerabilità (capitolo 17).
+## gravita | Giorno 6, slide 72-83 | Gravità e priorità
+!t Severità | gravità :: quanto è serio un incidente: danno, estensione, dati, sicurezza delle persone.
+!t Priorità :: in che ordine si interviene. Tiene conto anche dell'urgenza e di quanto si può ancora fermare.
+| Livello | Quando | Chi |
+| P1 critico | azienda o impianti compromessi, attacco diffuso, pericolo per le persone | crisi, subito |
+| P2 alto | sistemi importanti o privilegi elevati, ma contenibile | CSIRT, urgente |
+| P3 medio | un solo computer o utente | in orario |
+| P4 basso | violazione minore | ticket |
+P1-P4 non sono uno standard: ogni organizzazione definisce i propri criteri e tempi.
+!x Che livello dai? (slide 82)
+A. Malware bloccato su un PC di prova isolato.
+B. Account del direttore finanziario rubato, token ancora valido.
+C. Ransomware su 3 PC, si sta diffondendo.
+D. Connessione remota non autorizzata a una postazione OT; la linea funziona.
+!s
+A: P4 o P3. B: P2, può diventare P1; revocare il token è urgente. C: P1 o P2, il tempo è critico. D: possibile P1, da gestire con chi conduce l'impianto. A ogni livello va aggiunta la motivazione.
+!!
+!t MTTC :: Mean Time to Contain, tempo medio per contenere.
+!t SLA | SLO :: SLA è un impegno contrattuale sul livello di servizio; SLO è l'obiettivo misurabile, spesso interno.
+**MTTR è ambiguo**: può voler dire rispondere, rimediare, ripristinare o risolvere. Va sempre dichiarato quale. Inoltre, usata come obiettivo, la misura si altera: chiudere in fretta fa scendere il tempo medio e fa riaprire i casi.
+## legge | Giorno 6, slide 84-92 | Gli orologi della legge
+| | GDPR | NIS2 |
+| Domanda | sono coinvolti dati personali? | siamo soggetti, e l'incidente è significativo? |
+| Entro 24 ore | | preallarme |
+| Entro 72 ore | notifica all'autorità | notifica con prima valutazione |
+| Entro 1 mese | | relazione finale |
+| Alle persone | se il rischio per loro è elevato (art. 34) | |
+Da quando partono le 72 ore del GDPR? Non dal primo allarme: da quando si ha un ragionevole grado di certezza che dei dati personali sono stati compromessi. La notifica si può completare a tappe. Non serve se è improbabile un rischio per le persone.
+Lo stesso ransomware può attivare **entrambe** le norme, con destinatari diversi.
+!t Titolare del trattamento | responsabile del trattamento :: nel GDPR il titolare decide perché e come si trattano i dati; il responsabile li tratta per suo conto, e deve avvisarlo subito di una violazione.
+!t Decision log :: registro delle decisioni: ora, decisione, motivo, chi l'ha approvata.
+| Ora | Decisione | Motivo | Chi |
+| 03:14 | isolare il jump host | evita che si sposti | Incident Commander |
+| 03:18 | non spegnere l'HMI | sicurezza delle persone | con il responsabile di stabilimento |
+| 03:24 | revocare i token del fornitore | sessione sospetta attiva | responsabile identità |
+| 03:35 | avvisare legale e DPO | possibili dati personali | Incident Commander |
+## notte | Giorno 6, slide 93-101 | Laboratorio: una notte in Meccanica Avanzata
+!f Sei fatti in meno di un'ora
+02:14 :: Fornitore: 18 login falliti, poi entra in VPN da un luogo insolito.
+02:22 :: MFA approvata da un dispositivo mai visto.
+02:35 :: PowerShell elenca amministratori e sistemi.
+02:50 :: Accesso sospetto a LSASS su una postazione di progettazione.
+03:05 :: 150 GB verso un cloud pubblico.
+03:12 :: Il firewall blocca tentativi verso l'OT.
+!!
+!tabs Alle 03:15
+=== Che cosa sappiamo
+I sei fatti. **Non** sappiamo: chi ha approvato la MFA, che cosa contengono i 150 GB, se la lettura di LSASS è riuscita, se l'OT è stato raggiunto.
+=== Ipotesi forti
+Account del fornitore compromesso, spostamento in corso, possibile furto di credenziali, probabile uscita di dati.
+=== ATT&CK
+| Fatto | Tattica | Tecnica |
+| VPN con credenziali valide | Initial Access | T1078 |
+| Elenco di account e sistemi | Discovery | T1087, T1018 |
+| LSASS | Credential Access | T1003.001 |
+| Upload nel cloud | Exfiltration | T1567.002 |
+=== Gravità
+**P1**: identità valida in mano altrui, credenziali, dati, confine OT, azioni ancora in corso. La certezza completa non serve per avvisare.
+=== Legge
+Non si può ancora dire "data breach certo". Si avvia la valutazione e si annota **quando** si raggiunge la certezza.
+!!
+| Nei primi 15 minuti sì | No |
+| aprire il caso e una sola cronologia | riavviare a caso |
+| avvisare, su canale fuori banda | spegnere l'OT senza chi lo conduce |
+| conservare le tracce | comunicare all'esterno senza approvazione |
+| azioni già previste dal playbook | cancellare il malware prima di raccogliere dati |
+!c
+- Evento: fatto osservabile. Alert: segnale da verificare. Incidente: compromissione o minaccia seria che richiede una risposta coordinata.
+- Il data breach riguarda dati personali e può colpire riservatezza, integrità o disponibilità.
+- Il riferimento è NIST SP 800-61 Rev. 3, costruito sul CSF 2.0: Govern, Identify e Protect preparano; Detect, Respond e Recover rispondono.
+- Piano, playbook, runbook e checklist hanno livelli di dettaglio diversi.
+- Severità: quanto è grave. Priorità: che cosa si fa prima.
+- GDPR: notifica entro 72 ore dalla ragionevole certezza della violazione. NIS2: 24 ore, 72 ore, un mese.
+- Fatti, evidenze, deduzioni e ipotesi vanno tenuti separati; ogni decisione si registra.
+!!
+!q Differenza tra evento, alert e incidente? || L'evento è un fatto osservabile, l'alert è l'esito di una regola che chiede una verifica, l'incidente compromette o minaccia seriamente sicurezza, dati o servizi e richiede una risposta coordinata.
+!q Un ransomware senza furto di dati può essere un data breach? || Sì: se rende indisponibili dati personali, è una violazione della disponibilità secondo il GDPR.
+!q Che cosa cambia con NIST SP 800-61 Rev. 3? || Non propone più il ciclo in quattro fasi come struttura principale: integra la risposta agli incidenti nelle sei funzioni del CSF 2.0 e tratta il miglioramento come continuo.
+!q Severità e priorità sono la stessa cosa? || No: la severità misura la gravità, la priorità l'ordine di intervento, che dipende anche da urgenza e possibilità di contenimento.
+!q Quando iniziano le 72 ore del GDPR? || Quando il titolare raggiunge un ragionevole grado di certezza che un incidente ha compromesso dati personali, non al primo allarme.
+!q Perché serve un canale fuori banda? || Perché posta, chat e identità aziendali possono essere indisponibili o controllate dall'attaccante. Va preparato e provato prima.
+!q Che cosa deve produrre il triage? || Validità del segnale, estensione iniziale, impatto, urgenza, livello di confidenza e una decisione su chi coinvolgere.

@@ -1,0 +1,72 @@
+// Policy del WAF per la catena di custodia.
+// Le IPS decidono prima dell'inoltro; la IDS osserva il traffico e aggiorna lo stato.
+define dictionary bloccati = {};
+define urlset pubblici = { /login };
+define urlset protetti = { /passaggi, /storia };
+define urlset ammessi  = { /login, /passaggi, /storia };
+
+// 1. Tutto quello che non e' previsto si ferma qui (default deny).
+DEFINE IPS "SOLO_PERCORSI_NOTI"
+    CONDITION NOT http.url is in ammessi
+    ACTION ANSWER 404 "PERCORSO_NON_AMMESSO"
+;
+// 2. Metodo giusto per ogni percorso.
+DEFINE IPS "LOGIN_SOLO_POST"
+    CONDITION http.url is in pubblici
+        NOT http.method is HTTP.POST
+    ACTION ANSWER 405 "METODO_NON_AMMESSO"
+;
+DEFINE IPS "PASSAGGI_SOLO_POST"
+    CONDITION http.url is "/passaggi"
+        NOT http.method is HTTP.POST
+    ACTION ANSWER 405 "METODO_NON_AMMESSO"
+;
+DEFINE IPS "STORIA_SOLO_GET"
+    CONDITION http.url is "/storia"
+        NOT http.method is HTTP.GET
+    ACTION ANSWER 405 "METODO_NON_AMMESSO"
+;
+// 3. Senza token non si arriva all'applicazione (la firma la controlla il backend).
+DEFINE IPS "TOKEN_OBBLIGATORIO"
+    CONDITION http.url is in protetti
+        NOT EXISTS http.header["Authorization"]
+    ACTION ANSWER 401 "TOKEN_MANCANTE"
+;
+// 4. Conseguenza della rilevazione: login sospeso per l'utente sotto attacco.
+DEFINE IPS "LOGIN_SOSPESO"
+    CONDITION http.url is in pubblici
+        bloccati[http.data["utente"]] is TRUE
+    ACTION ANSWER 429 "LOGIN_SOSPESO"
+;
+// 5. Il resto va all'applicazione.
+DEFINE IPS "INOLTRA"
+    CONDITION http.url is in ammessi
+    ACTION tcp.redirect "127.0.0.1:32911"
+;
+
+// Rilevazione: quattro login per lo stesso utente entro 20 secondi.
+DEFINE IDS "TENTATIVI_RIPETUTI"
+    TIMEOUT 20
+    CONDITION
+        obs.event is net.send
+        http.method is HTTP.POST
+        http.url is in pubblici
+        EXISTS http.data["utente"]
+    VAR
+        chi = http.data["utente"]
+    NEXT
+        obs.event is net.send
+        http.url is in pubblici
+        http.data["utente"] is chi
+    NEXT
+        obs.event is net.send
+        http.url is in pubblici
+        http.data["utente"] is chi
+    NEXT
+        obs.event is net.send
+        http.url is in pubblici
+        http.data["utente"] is chi
+    ACTION
+        SET bloccati[chi] = TRUE
+        REPORT tentativi_login { CAT { "LOGIN_RIPETUTI utente=", chi } }
+;

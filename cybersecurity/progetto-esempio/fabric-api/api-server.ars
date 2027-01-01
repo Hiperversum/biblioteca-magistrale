@@ -1,0 +1,16 @@
+// API Fabric: raggiungibile solo dal backend e solo con il segreto di servizio.
+// L'originale accettava qualunque chiamata, compresa DelKV.
+DEFINE urlset api_json = { /api };
+
+DEFINE IPS "SOLO_IL_BACKEND"
+    CONDITION NOT http.header["X-Servizio"] is "segreto-di-laboratorio"
+    ACTION ANSWER 403 "SERVIZIO_NON_RICONOSCIUTO"
+;
+DEFINE AR "json"
+    CONDITION http.url is in api_json
+    ACTION MANAGE "API"
+;
+DEFINE AR "resto"
+    CONDITION NOT http.url is in api_json
+    ACTION ANSWER 404 "NON_TROVATO"
+;

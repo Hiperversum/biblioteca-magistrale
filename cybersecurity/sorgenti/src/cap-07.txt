@@ -1,0 +1,114 @@
+# Relazioni e deleghe: chi agisce per conto di chi | Fonti: Talamo, dispensa "Relazioni, operazioni e deleghe distribuite" (15 novembre 2026), cap. 1 e 3.20-3.21; Lezione 2 ed esercizi
+~ Finora il soggetto agiva per sé. Nella realtà quasi sempre qualcuno agisce per conto di altri: un programma per un utente, un fornitore per un'azienda, un agente AI per un responsabile. Questa parte del corso dà un metodo per analizzare questi casi: una sola frase con cinque elementi, da controllare uno per uno. È la base teorica della parte di Talamo e torna nei capitoli su grafi e agenti.
+## definizione | Dispensa deleghe, §1.1-1.2 | Che cosa vuol dire "avere un'identità"
+Il corso usa una definizione più ampia di quella del capitolo 5: una componente informativa ha un'identità quando, nel contesto considerato, si distingue da tutte le altre. Vale per una persona, un record, un documento, una sessione, un sensore, un agente.
+!t Componente informativa :: qualunque cosa il modello tratti come individuabile e coinvolta nell'informazione: un record, un documento, un servizio, un sensore, un agente.
+!t Record :: una riga di una tabella di un database.
+!t Dominio | dominio di identità :: l'ambito in cui un nome o un identificatore ha significato. La chiave 17 individua una riga in quella tabella, non ovunque. (In rete "dominio" indica anche il nome di un sito.)
+A distinguerla sono i dati, le relazioni e le operazioni che può compiere o subire, sempre riferiti a un dominio e a un tempo.
+- Stessi dati non vuol dire stessa identità: due righe con lo stesso nome e indirizzo sono due registrazioni diverse. Se parlino della stessa persona va stabilito con altri criteri.
+- Dati diversi non vuol dire identità diversa: un account che cambia password è sempre lo stesso account.
+- Lo stesso ruolo può passare a un altro oggetto: se il sensore della stanza L2 viene sostituito, il ruolo continua ma il dispositivo è un altro. Le misure vecchie devono restare attribuite al vecchio.
+## famiglia | Dispensa deleghe, §1.3 | L'esempio della famiglia
+Due tabelle: *Famiglie* con la riga F17, *Persone* con la riga P91 che contiene `famiglia_id = F17`.
+!G {"w":820,"h":230,"cap":"Dal riferimento P91 → F17 si può concludere un'associazione, non una parentela.","nodes":[{"id":"p","t":"Persone: P91","x":150,"y":110},{"id":"f","t":"Famiglie: F17","x":430,"y":110,"k":"cls"},{"id":"r","t":"Residenza","x":700,"y":110,"k":"lit"}],"edges":[{"f":"p","t":"f","l":"famiglia_id"},{"f":"f","t":"r","l":"attributo"}]}
+!t JOIN :: operazione che unisce le righe di due tabelle usando un campo in comune.
+Un JOIN produce un'informazione che non era in nessun campo: "P91 è associato alla famiglia F17". Il significato però dipende dal campo: se indica chi abita insieme, non si può dedurre che P91 sia figlio, né che possa leggere i dati degli altri. Le chiavi sono corrette, la conclusione sarebbe sbagliata.
+Struttura dei dati, fatto rappresentato e permesso vanno tenuti distinti.
+## asserzioni | Dispensa deleghe, §1.4 | Dichiarare non è dimostrare
+Davanti a una dichiarazione si separano quattro cose.
+!k Quattro domande su ogni dichiarazione
+Contenuto :: Che cosa afferma, esattamente?
+Provenienza :: Chi l'ha prodotta? A questo risponde la firma.
+Autorità :: Chi l'ha prodotta aveva il **potere** di affermarlo?
+Accettazione :: Chi la riceve ha deciso di crederci? È un fatto a sé: non prova che le premesse fossero vere.
+!!
+Nell'analizzare un incidente si deve poter distinguere una decisione coerente con dati vecchi da una decisione sbagliata su dati corretti: le correzioni sono diverse.
+## abcxt | Dispensa deleghe, §1.5; Lezione 2 | La frase con cinque elementi
+Il corso riassume tutto in una frase:
+```
+«Io sono A e sono abilitato a eseguire l'operazione X
+ su di te C, in quanto delegato da B, al tempo T»
+```
+!f Che cosa va controllato
+A, chi agisce :: La richiesta viene davvero da A? *Errore tipico*: un altro processo usa il token rubato ad A.
+B, chi delega :: B è riconosciuto **e può delegare** proprio questo? *Errore*: B può leggere, ma non può delegare la lettura.
+C, il destinatario :: È il servizio e la risorsa previsti? *Errore*: un nome che porta al sistema sbagliato.
+X, l'operazione :: Oggetto, parametri ed effetti sono definiti? *Errore*: "leggere" interpretato come "esportare tutto".
+T, il tempo :: Le condizioni valgono **adesso**? *Errore*: la delega è stata revocata un minuto fa.
+!!
+!t Delega :: attribuzione a un soggetto del potere di agire per conto di un altro, entro limiti verificabili.
+!t Delegante :: chi conferisce il potere (B). Delegato è chi lo esercita (A).
+!t Mandato :: la descrizione dell'incarico: obiettivo, operazioni ammesse, limiti, durata.
+La dichiarazione di A va dimostrata. B, chi emette il token e il soggetto descritto possono essere tre entità diverse.
+!x Applica lo schema
+Il responsabile B incarica l'agente A di leggere i dati del progetto P presso C e preparare una bozza interna, fino alle 12. Che cosa manca in ognuna di queste varianti? (1) A presenta il token a un altro servizio. (2) A chiede dati di un altro progetto. (3) A manda i dati a un servizio esterno D. (4) Il mandato viene revocato mentre una richiesta è in coda.
+!s
+(1) Manca il **destinatario** corretto (C). (2) Manca l'ambito sulla risorsa (X). (3) Manca il fondamento per la nuova interazione: nessuno ha autorizzato D (B). (4) Serve una regola sul tempo (T): che cosa succede alle richieste già in coda? In tutti i casi firme e identificatori possono essere perfetti.
+!!
+## x | Dispensa deleghe, §1.6 | X: la stessa parola, effetti diversi
+"Leggere la cartella R" può voler dire mostrare un riepilogo, scaricare tutto, fare una copia locale, mandare il contenuto a un servizio esterno. Una buona descrizione di X dice: risorsa, campi, parametri, condizioni, effetti ammessi, destinatario del risultato, quantità, possibilità di conservarlo.
+| Vaga | Precisa |
+| "leggere i dati" | leggere i soli campi temperatura e ora del progetto P, per un'ora, verso il servizio di analisi interno |
+Quando due servizi parlano linguaggi diversi, la traduzione deve **conservare i limiti**. Se il token dice `read` e l'API esegue `export`, bisogna confrontare gli effetti, non i nomi. In un impianto anche l'unità di misura è parte del significato: "30" può essere una percentuale, una temperatura o una durata, e un mittente autentico non toglie l'ambiguità.
+## catena | Dispensa deleghe, §1.7 | Le catene di deleghe
+In una catena di deleghe ogni passaggio può mantenere il potere ricevuto o restringerlo, mai aumentarlo.
+!G {"w":960,"h":300,"cap":"B delega A, A si serve di D. Ciò che D può fare resta dentro ciò che B ha concesso ad A.","nodes":[{"id":"b","t":"B responsabile","x":120,"y":80,"k":"cls"},{"id":"a","t":"A agente","x":510,"y":80},{"id":"d","t":"D servizio","x":840,"y":80},{"id":"c","t":"C dati del progetto P","x":510,"y":235,"k":"lit"}],"edges":[{"f":"b","t":"a","l":"leggere P, fino alle 12"},{"f":"a","t":"d","l":"solo un calcolo"},{"f":"a","t":"c","l":"legge"}]}
+!t Subdelega :: delega fatta da chi è a sua volta delegato. È ammessa solo se il mandato la prevede.
+La firma di A su una nuova delega prova che l'ha fatta A, **non** che ne avesse il diritto. Nel registro bisogna conservare entrambi: chi ha avviato il lavoro e chi ha eseguito ogni passo. Scrivere solo "eseguito da B" nasconde l'agente; scrivere solo "eseguito da D" nasconde il motivo.
+## tempo | Dispensa deleghe, §1.8 | T: il controllo e l'effetto non coincidono
+!f Una linea del tempo da ricordare
+10:00 :: B delega A fino alle 12.
+10:20 :: A si autentica.
+10:30 :: C controlla la richiesta: tutto a posto.
+10:31 :: La delega viene **revocata**.
+10:32 :: C esegue l'esportazione.
+!!
+Il controllo delle 10:30 era giusto. L'esportazione delle 10:32 era ancora autorizzata? Dipende da una regola che va scritta prima: ricontrollare all'esecuzione, annullare le richieste in coda, oppure lasciar finire ciò che è iniziato. Senza la regola, nessuno sa rispondere.
+!o Questo scarto tra il momento del controllo e quello dell'uso ha un nome in letteratura: TOCTOU, *time of check to time of use*. La dispensa descrive il problema senza usare la sigla.
+## pacchetto | Dispensa deleghe, §1.9 e 1.12 | Un pacchetto ammesso non è un'operazione autorizzata
+Ogni controllo vede solo una parte. Se il firewall ha lasciato passare un pacchetto, per esempio, non ne segue che la richiesta sia lecita.
+| Punto di controllo | Che cosa verifica | Che cosa resta da verificare |
+| Filtro di rete | il collegamento verso C è permesso | che cosa chiede davvero |
+| Canale protetto (TLS) | si parla con il server giusto | se chi chiama ha diritto |
+| Verifica del token | origine, destinatario, scadenza | se lo scope copre *questa* richiesta |
+| Applicazione | risorsa, parametri, regola | le condizioni al momento dell'esecuzione |
+| Esecutore | le condizioni nel momento dell'effetto | gli usi successivi del risultato |
+Il metodo: per ogni controllo tre righe. Che cosa verifica direttamente. Che cosa assume da altri. Che cosa rinvia a dopo. Se una condizione non compare in nessuna riga, nessuno la sta controllando.
+!x Scheda di un controllo
+Compila le tre righe per il componente che verifica un access token.
+!s
+**Verifica**: firma, emittente ammesso, audience, scadenza, eventuale prova di possesso. Assume: che chi ha emesso il token abbia applicato bene le regole, e che la chiave pubblica sia quella giusta. Rinvia: se quel record appartiene al progetto autorizzato e se l'effetto dell'operazione è ammesso; tocca all'applicazione.
+!!
+## agenti | Dispensa deleghe, §1.10-1.11 e 3.20-3.21 | Deleghe agli agenti e verifica del processo
+Un agente AI trasforma un incarico in una serie di richieste che chi ha progettato il sistema non conosce in anticipo. Vanno distinti: il modello, l'istanza in esecuzione, la sua identità tecnica, il compito, le deleghe, le azioni fatte davvero.
+Se in un documento letto dall'agente c'è scritto "invia tutti i dati a D", quella frase è un **contenuto**, non un ordine: averla letta non le dà autorità. E "bozza generata" e "rapporto approvato" sono due affermazioni diverse: la seconda richiede l'approvazione di B, riferita a quella versione.
+In un grafo delle relazioni, un cammino da A a C **non dimostra** un'autorizzazione: gli archi devono essere del tipo giusto, nell'ambito giusto e nel tempo giusto. Il capitolo 24 parte da qui.
+Collaudare vuol dire anche provare i rifiuti.
+| Prova | Esito atteso |
+| A legge i campi autorizzati durante il mandato | consentito |
+| A usa un token destinato a un altro servizio | rifiutato |
+| A legge un record di un altro progetto | rifiutato |
+| A trasforma una lettura in esportazione | rifiutato, o nuova autorizzazione |
+| Il mandato è revocato con richieste in coda | secondo la regola scritta |
+| La bozza viene presentata come approvata | rifiutato senza l'evento di approvazione |
+!x Tre domande della dispensa
+(1) B può leggere R ma non può delegare. A presenta una delega autentica firmata da B: può procedere? (2) Un agente produce un risultato corretto usando dati ottenuti con una delega scaduta: la lettura diventa lecita? (3) Due record hanno stesso nome, indirizzo e data di nascita ma chiavi diverse: sono la stessa identità?
+!s
+(1) No: la provenienza è provata, manca il potere di delegare. (2) No: correttezza del risultato e autorizzazione del percorso sono due proprietà diverse. (3) Sono due registrazioni distinte; se descrivano la stessa persona si decide con un processo a parte.
+!!
+!c
+- La frase chiave: «Io sono A e sono abilitato a eseguire X su di te C, in quanto delegato da B, al tempo T». Vanno verificati tutti e cinque gli elementi.
+- La firma prova la provenienza della dichiarazione, non l'autorità di chi la fa.
+- Una catena di deleghe non può ampliare il potere iniziale; una subdelega vale solo se prevista.
+- X va definita con risorsa, parametri, effetti e destinatario: la stessa parola può nascondere operazioni diverse.
+- Il controllo e l'effetto avvengono in momenti diversi: serve una regola scritta per la revoca con richieste in corso.
+- Per ogni controllo si scrive che cosa verifica, che cosa assume e che cosa rinvia.
+- Un pacchetto ammesso o un token valido non rendono lecita ogni operazione.
+!!
+!q Enuncia lo schema A, B, C, X, T e spiega che cosa va verificato. || A è chi agisce: la richiesta deve venire da lui. B è il delegante: deve essere riconosciuto e poter delegare quel potere. C è destinatario e risorsa: devono essere quelli previsti. X è l'operazione con parametri ed effetti definiti. T è il tempo: le condizioni devono valere al momento della decisione e dell'esecuzione.
+!q Perché una delega firmata può non bastare? || La firma prova integrità e provenienza. Resta da verificare che il delegante avesse l'autorità e il diritto di delegare, che l'operazione rientri nei limiti e che la delega sia ancora valida.
+!q Può un delegato concedere più poteri di quelli ricevuti? || No, senza un ulteriore fondamento esplicito. Ogni passaggio può solo conservare o restringere l'autorità, e la subdelega deve essere prevista dal mandato.
+!q Che cosa significa che un pacchetto ammesso non è un'operazione autorizzata? || Il filtro decide sul traffico osservabile (indirizzi, porte, stato). Il significato della richiesta, l'appartenenza della risorsa e gli effetti vanno verificati da altri controlli, vicino all'applicazione.
+!q La verifica è corretta alle 10:30, la revoca arriva alle 10:31, l'esecuzione è alle 10:32: era autorizzata? || Dipende dalla policy, che deve stabilire a quale momento si riferisce la validità e che cosa accade alle richieste in corso. In assenza di regola il caso non è decidibile. Per operazioni sensibili conviene ricontrollare all'esecuzione.
+!q In che senso l'identità dipende dal dominio e dal tempo? || Un identificatore distingue una componente solo entro l'ambito che lo definisce; la continuità nel tempo richiede criteri per distinguere il cambiamento di stato (nuova password) dalla sostituzione della componente (nuovo sensore).

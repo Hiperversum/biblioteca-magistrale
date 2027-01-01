@@ -1,0 +1,181 @@
+# Incidenti, seconda parte: fermare, ripulire, ripartire | Fonti: Arcieri, Giorno 7
+~ L'incidente è dichiarato. Ora si agisce, in quattro tempi: contenere per limitare il danno, eradicare per togliere l'attaccante e la sua strada d'ingresso, ripristinare da uno stato fidato, imparare. L'incidente si considera chiuso quando ci sono prove che i sistemi sono di nuovo affidabili.
+## contenere | Giorno 7, slide 5-17 | Contenere
+!t Contenimento :: interrompere la capacità dell'attaccante di muoversi, comunicare, rubare o distruggere, limitando anche il danno delle nostre azioni.
+Si cerca l'azione più piccola che basta a fermarlo; spegnere tutto è quasi sempre più del necessario.
+!k Quattro criteri prima di isolare
+Rischio attuale :: Sta agendo adesso?
+Criticità :: Il sistema controlla macchine, identità, pagamenti?
+Prove :: Che cosa perdo se agisco subito?
+Reversibilità :: Si torna indietro? Chi autorizza?
+!!
+!o La slide 8 si intitola "Cinque criteri", ma ne elenca quattro.
+!tabs Dove si contiene
+=== Computer
+Isolamento tramite EDR: il computer non parla con nessuno, tranne che con la console di gestione. Resta acceso, quindi la memoria si conserva.
+=== Rete
+Porta dello switch in quarantena, blocchi in uscita, limiti fra segmenti. Non basta bloccare un IP: l'attaccante ne usa un altro.
+=== Identità
+Revocare **sessioni e token**, non solo cambiare la password: una sessione già aperta può restare valida. Togliere i privilegi aggiunti.
+=== Cloud
+"Staccare il cavo non esiste": si disabilitano ruoli e chiavi, si conservano i registri, si isola il servizio.
+=== OT
+Decidono insieme sicurezza informatica, sicurezza delle persone e produzione. Isolare di colpo può disattivare una protezione fisica.
+!!
+!t Quarantena :: isolamento di un computer o di un file, in modo che non possa nuocere ma si possa ancora esaminare.
+**Contenimento a lungo termine**: si lavora in modalità ridotta e controllata mentre si indaga.
+Osservare l'attaccante senza fermarlo è una scelta ad alto rischio: solo con autorizzazione, scopo chiaro e possibilità di fermarlo subito.
+!k Errori tipici
+Riavviare e sperare :: Si perde la memoria e può ripartire il malware.
+Bloccare un solo indicatore :: Il comportamento continua per un'altra via.
+Azzerare tutto :: Si rompono i servizi e si perdono le tracce.
+Dimenticare il ritorno :: Una regola d'emergenza senza scadenza diventa un problema futuro.
+!!
+!x Che cosa contieni per primo? (slide 18)
+Accesso a LSASS su un PC dell'ufficio acquisti; autenticazioni anomale sul server del dominio; una postazione OT parla con un indirizzo esterno. La linea CNC sta producendo.
+!s
+1. **Account**: revocare privilegi e sessioni sospette, subito.
+2. **PC acquisti**: isolare con l'EDR, raccogliendo la memoria se si riesce in fretta.
+3. **Postazione OT**: con chi conduce l'impianto, bloccare l'uscita verso Internet; isolamento controllato.
+4. **Server del dominio**: niente azzeramento impulsivo. Conservare i registri e preparare un piano.
+Ogni scelta va nel decision log.
+!!
+## prove | Giorno 7, slide 20-30 | Conservare le prove
+!t Evidenza | prova digitale :: dato raccolto e conservato in modo da poter dimostrare che cosa è successo.
+!t Dati volatili :: dati che spariscono spegnendo o riavviando: memoria, processi, connessioni, chiavi.
+!t Catena di custodia | chain of custody :: la storia verificabile di una prova: che cosa è, chi l'ha raccolta, quando, come, dove è stata tenuta, chi l'ha avuta.
+L'**hash** (capitolo 4) dimostra che due copie sono identiche. Non dimostra che l'originale fosse vero o raccolto bene.
+La slide corregge un luogo comune: "catena interrotta, prova inammissibile" è una semplificazione. L'effetto dipende dalla legge applicabile e dal giudice.
+**RFC 3227** (2002) consiglia di raccogliere prima ciò che sparisce prima. È ancora utile, ma non è una sequenza rigida: sicurezza e contenimento possono venire prima.
+!t RFC :: Request for Comments, i documenti numerati che definiscono protocolli e pratiche di Internet.
+!k Tre registri durante la crisi
+Decisioni :: Che cosa abbiamo deciso e perché.
+Prove :: Che cosa abbiamo raccolto, con hash e custodia.
+Azioni :: Quale comando, su quale sistema, con quale esito.
+!!
+!x In che ordine? (slide 29)
+Un server virtuale Windows parla con un server di comando. Il responsabile vuole riavviarlo subito. Azioni: fotografia della macchina, copia della memoria, isolamento, esportazione dei registri, riavvio, copia del disco.
+!s
+Non esiste un ordine assoluto, ma una risposta motivata è: **isolare** (ferma il rischio), esportare i registri (non disturba nessuno), memoria o fotografia se non allunga troppo l'esposizione, poi disco, e riavvio per ultimo, sapendo che cosa si perde.
+!!
+!t Snapshot :: fotografia dello stato di una macchina virtuale o di un disco in un certo istante.
+!o Nelle slide 32 e 40 ci sono comandi Linux dimostrati a lezione. `gcore` salva la memoria di un processo e `strings` ne estrae i testi leggibili: serve a mostrare che password e chiavi possono trovarsi in memoria. L'altro esempio crea un file con caratteri `\b` (cancella indietro): il nome mostrato a schermo può essere diverso da quello reale, e `ls --show-control-chars` lo svela.
+## eradicare | Giorno 7, slide 31-48 | Eradicare
+!t Eradicazione :: togliere l'attaccante, i suoi punti di rientro e la causa che gli ha permesso di entrare.
+!t Persistenza :: i meccanismi che permettono a un attaccante di rientrare dopo un riavvio o un cambio di password.
+!t Causa radice | root cause :: la condizione di fondo che ha reso possibile un incidente. Di solito ce n'è più di una.
+!k Quattro domande per dire "è pulito"
+Ingresso :: La strada iniziale è chiusa?
+Persistenza :: Abbiamo cercato in tutti i posti plausibili?
+Segreti :: Abbiamo cambiato ciò che poteva conoscere?
+Copertura :: Abbiamo cercato **altri** computer, non solo il primo?
+!!
+| Dove si nasconde | Esempi |
+| Avvio | servizi, programmi ad avvio automatico, `cron`, `systemd` |
+| Attività pianificate | operazioni che si ripetono a orario |
+| Applicazioni web | una web shell, un account aggiunto |
+| Identità e cloud | nuovi account, chiavi, consensi OAuth, regole di inoltro della posta |
+!t Web shell :: pagina nascosta caricata su un sito, che permette all'attaccante di dare comandi al server dal browser.
+!t cron | systemd :: componenti di Linux: il primo esegue comandi a orari stabiliti, il secondo avvia e controlla i servizi.
+!t Rootkit :: malware che si nasconde in profondità nel sistema, tanto da falsare ciò che il sistema stesso mostra.
+L'identità è una sequenza, non un reset: capire quali account sono esposti, revocare le sessioni, cambiare i segreti nell'ordine giusto, rafforzare. Cambiare tutto insieme può fermare l'azienda.
+### Quando è compromesso il dominio
+Active Directory è il sistema che gestisce le identità Windows; ha un capitolo tutto suo (35). Qui basta questo: il suo server principale usa un segreto speciale, dell'account **KRBTGT**, per firmare i "biglietti" d'accesso.
+!t KRBTGT | Golden Ticket :: account interno di Active Directory la cui chiave protegge i biglietti di accesso. Chi la ruba può fabbricarsi un biglietto valido per qualunque identità: il *Golden Ticket*.
+Cambiare le password degli utenti non ferma questo attacco. Si cambia due volte la chiave di KRBTGT, aspettando tra l'una e l'altra almeno la durata massima dei biglietti (10 ore per impostazione predefinita).
+!n Perché due volte?
+Il sistema ricorda la chiave attuale e quella precedente. Dopo il primo cambio, quella rubata è ancora accettata come "precedente"; dopo il secondo non lo è più.
+!!
+**Non va fatto dopo ogni ransomware**: solo se le identità più alte sono compromesse.
+!x Un piano di pulizia (slide 47)
+L'attaccante ha avuto privilegi di amministratore su un server, ha creato un'attività pianificata, aggiunto una chiave SSH e usato un account di servizio con la stessa password su 12 server.
+!s
+- Estensione: cercare su tutti i 12 server, non solo sul primo.
+- Persistenza: togliere attività e chiave, e cercare anche web shell, servizi, account.
+- Segreti: cambiare la password dell'account di servizio, con una mappa di dove è usata.
+- Il server: meglio ricostruirlo da un'immagine nota.
+- Attivare controlli specifici prima di riaprirlo.
+!!
+## ripartire | Giorno 7, slide 49-65 | Ripristinare
+**Restore non è recovery.** Il primo rimette i dati; il secondo rimette in piedi un servizio di cui ci si può fidare.
+!t Restore | recovery :: restore: recuperare dati da una copia. Recovery: rendere di nuovo affidabile un servizio, con identità, dipendenze e controlli.
+!t Clean room | staging :: ambiente separato e pulito in cui si ricostruisce e si verifica prima di tornare in produzione.
+!t Golden image :: immagine di sistema di riferimento, di origine verificabile, aggiornata e configurata in modo sicuro.
+!f Ricostruire in un ambiente pulito
+Inventario :: Che cosa recuperare e da che cosa dipende.
+Fonti fidate :: Immagini, configurazioni, backup.
+Ricostruzione :: In una rete isolata.
+Verifica :: Aggiornamenti, configurazione, EDR.
+Dati :: Ripristinati e controllati.
+Apertura :: A tappe.
+!!
+**Pulire o ricostruire?** Ricostruire se c'erano privilegi alti o non si capisce tutto. Pulire solo se il caso è circoscritto e ben compreso.
+### L'ultimo backup può essere quello sbagliato
+Se l'attaccante è entrato tre settimane fa, il backup di ieri **contiene già** la sua porta sul retro. Il punto di ripristino si sceglie guardando la cronologia. Uno scanner che dice "nessun malware" non basta: non vede dati alterati o account aggiunti.
+I dati si controllano anche nel **significato**: saldi, quantità, date hanno senso? Lo conferma chi usa quei dati, non solo l'IT.
+!G {"w":960,"h":170,"cap":"L'ordine delle dipendenze: si parte dalle fondamenta, non dal server più importante.","nodes":[{"id":"a","t":"Rete, DNS, ora","x":110,"y":70},{"id":"b","t":"Identità","x":350,"y":70,"k":"cls"},{"id":"c","t":"Dati, database","x":590,"y":70},{"id":"d","t":"Servizi","x":840,"y":70,"k":"lit"}],"edges":[{"f":"a","t":"b"},{"f":"b","t":"c"},{"f":"c","t":"d"}]}
+Nell'OT il successo non è "il server risponde", ma il processo fisico è sicuro: sensori, blocchi e allarmi provati con chi conduce l'impianto.
+Si riapre a tappe: tecnici, dipendenze, un gruppo pilota, tutti. Poi sorveglianza rafforzata finché i criteri dicono che basta.
+!x In che ordine riparti? (slide 66)
+Server del dominio, DNS, file server, MES, historian, portale clienti, backup, jump host. La produzione può lavorare a mano 4 ore; gli ordini possono aspettare 8 ore.
+!s
+Rete, DNS, ora e registri. Poi **identità**, da uno stato fidato: mai un server del dominio sospetto. Poi MES e historian, che hanno 4 ore, con prove sull'impianto. Il jump host quando l'identità è affidabile. File server. Portale clienti per ultimo, dopo WAF e controlli.
+!!
+## ransomware | Giorno 7, slide 68-84 | Il ransomware
+La cifratura è spesso **l'ultima** fase, dopo giorni o settimane.
+!f Prima dello schermo rosso
+Ingresso :: Credenziali, falla, phishing.
+Esplorazione :: Cerca privilegi, dati di valore, **i backup**.
+Furto :: Copia i dati fuori.
+Impatto :: Cancella i backup e cifra.
+!!
+!t Doppia estorsione | double extortion :: ricatto in cui i dati vengono sia cifrati sia rubati, con minaccia di pubblicarli. Esiste anche solo il furto con minaccia, senza cifratura.
+**Pagare?** CISA e FBI lo sconsigliano: non garantisce il recupero né il silenzio e finanzia il crimine. Può anche violare sanzioni internazionali. Non è una scelta tecnica: decide la direzione, con il legale, e chi decide va stabilito prima.
+**Decifrare non chiude l'incidente**: restano la porta d'ingresso, le credenziali rubate, i dati usciti, gli obblighi di legge.
+!t CISA :: l'agenzia statunitense per la cybersecurity e la sicurezza delle infrastrutture.
+!t Tabletop exercise | TTX :: simulazione a tavolino di un incidente, in cui le informazioni arrivano a tappe (*inject*) e la squadra deve decidere.
+!tabs La simulazione di Meccanica Avanzata
+=== 09:15
+Tre PC con la richiesta di riscatto, file server anomalo, un accesso privilegiato strano nella notte. La linea CNC funziona.
+=== 10:00
+Cinque ore prima della cifratura sono usciti 60 GB di progetti. Arriva una minaccia di pubblicazione.
+=== 11:00
+Il backup in rete è stato cancellato, ma esiste una copia cloud immutabile con gestione separata. Una postazione OT fa richieste DNS inattese. Si può produrre a mano per 4 ore.
+=== Risposta
+- Isolare PC e file server, revocare account, bloccare l'uscita.
+- OT: coinvolgere la produzione, non staccare il cavo in automatico.
+- Canale fuori banda, conservare i registri.
+- Ripartire dalla copia immutabile, in ambiente isolato, scegliendo la data dalla cronologia.
+- Coinvolgere legale, DPO, direzione. Comunicare solo fatti confermati.
+!!
+## imparare | Giorno 7, slide 85-98 | Imparare
+!t Lessons learned :: analisi di che cosa ha funzionato, che cosa no e perché.
+!t CAP | Corrective Action Plan :: piano di azioni correttive, ognuna con responsabile, scadenza e prova di completamento.
+L'analisi è senza colpevoli, ma le responsabilità restano. Si cercano le condizioni che hanno reso possibile l'errore. "L'utente ha cliccato" non è una causa radice: perché il clic è bastato? Perché nessuno l'ha visto?
+| Generico | Azione vera |
+| "Migliorare i backup" | nominare un responsabile, provare il ripristino ogni tre mesi, allegare il tempo misurato |
+| "Sistemare il canale di emergenza" | scegliere lo strumento, provarlo ogni sei mesi, registro della prova |
+Chiudere il ticket non basta: serve la prova che il controllo funziona.
+!k I primi 60 minuti (slide 98)
+0-10 :: È ancora in corso? Primo contenimento.
+10-20 :: Che cosa è coinvolto? Estensione provvisoria.
+20-30 :: Quali prove rischiamo di perdere?
+30-45 :: Quale accesso va interrotto?
+45-60 :: Come ripartiremo senza reinfettarci?
+!!
+!c
+- Contenere: la minima azione sufficiente a fermare l'attaccante, valutando rischio, criticità, prove e reversibilità.
+- Cambiare la password non basta: vanno revocate sessioni e token.
+- Eradicare: chiudere l'ingresso, togliere le persistenze, cambiare i segreti esposti, cercare altri sistemi colpiti.
+- Restore recupera i dati; recovery ristabilisce un servizio affidabile.
+- L'ultimo backup può contenere già la compromissione: il punto di ripristino si sceglie con la cronologia.
+- Ordine di ripartenza: rete e ora, identità, dati, servizi.
+- Ogni lezione diventa un'azione con responsabile, scadenza e prova di efficacia.
+!!
+!q Perché contenimento e conservazione delle prove possono essere in conflitto? || Perché agire subito, per esempio spegnendo, può cancellare memoria e connessioni; aspettare per raccoglierle lascia agire l'attaccante. Si decide in base al rischio e si registra il motivo.
+!q Differenza tra restore e recovery? || Il restore recupera i dati da una copia; il recovery rende di nuovo affidabile il servizio, comprese identità, dipendenze, controlli e verifica dei dati.
+!q Perché l'ultimo backup potrebbe essere sbagliato? || Perché l'attaccante può essere entrato prima: il backup conterrebbe persistenze o dati alterati. Si sceglie il punto di ripristino dalla cronologia e si verifica in ambiente isolato.
+!q Quando si reimposta KRBTGT? || Quando il segreto o i privilegi più alti del dominio possono essere compromessi. Si cambia due volte rispettando la durata massima dei biglietti, dentro un piano di ripristino.
+!q Perché non basta bloccare un indirizzo IP? || Perché l'attaccante cambia indirizzo, dominio o account: si contiene il comportamento e il percorso.
+!q Che cosa dimostra un hash? || Che il contenuto non è cambiato rispetto a quando è stato calcolato, non che l'originale fosse autentico o completo.
+!q Che cosa distingue una lezione da un'azione correttiva? || L'azione ha responsabile, scadenza, criterio di completamento e prova che funziona.

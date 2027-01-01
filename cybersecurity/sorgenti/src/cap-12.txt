@@ -1,0 +1,143 @@
+# HTTP, cookie e sessioni | Fonti: Arcieri, Giorno 5 (slide 1-32)
+~ Il firewall ha detto sì: la richiesta può raggiungere il sito. Ma che cosa c'è scritto dentro? Prima di parlare di attacchi web bisogna saper leggere una richiesta HTTP. HTTP non ricorda chi ha fatto la richiesta precedente: cookie, sessioni e token servono a riconoscerlo, e chi li ruba viene riconosciuto al posto del proprietario.
+## lucchetto | Giorno 5, slide 2-7 | Il lucchetto non basta
+Un portale ha HTTPS corretto e un firewall moderno. Un utente cambia nell'indirizzo `/fattura/1052` in `/fattura/1053` e vede la fattura di un altro. Che cosa è fallito?
+TLS ha funzionato, perché il canale era cifrato; il firewall anche, perché la porta 443 era permessa. È fallito il controllo di autorizzazione dentro l'applicazione.
+| Domanda | Chi risponde |
+| "Può comunicare?" | sicurezza di rete |
+| "Può fare *questa* operazione, con *questi* dati?" | sicurezza dell'applicazione |
+!t Applicazione web :: programma che gira su un server e si usa dal browser o da un'app.
+!t Backend :: la parte di un'applicazione che gira sul server: regole, dati, controlli.
+!t Browser :: il programma con cui si aprono i siti: Chrome, Firefox, Safari.
+!f Per dove passa una richiesta
+Browser :: Interfaccia. È sotto il controllo dell'utente: può inviare qualsiasi cosa.
+Reverse proxy :: Termina TLS, smista, spesso ospita il WAF.
+Backend :: Le regole vere: chi può fare cosa.
+Servizi :: Altri programmi che collaborano.
+Database :: I dati.
+!!
+Regola: non fidarsi dei dati che attraversano un **confine di fiducia** (capitolo 25), da qualunque parte arrivino.
+## http | Giorno 5, slide 8-9 e 17-18 | Leggere una richiesta e una risposta
+!t HTTP :: HyperText Transfer Protocol: il client manda una richiesta, il server una risposta. È testo.
+```
+POST /ordini?lingua=it HTTP/1.1          prima riga: metodo, indirizzo, versione
+Host: portale.example                    intestazioni
+Cookie: session=a3fWa9bK2pLq8Xz
+Content-Type: application/json
+                                         riga vuota
+{"prodotto": 42, "quantita": 3}          corpo (facoltativo)
+```
+```
+HTTP/1.1 200 OK                          esito
+Content-Type: application/json
+Set-Cookie: session=...; Secure; HttpOnly
+
+{"ordine": 8472}
+```
+!k I pezzi di una richiesta
+Metodo :: Che operazione si chiede: GET, POST, PUT, DELETE...
+Indirizzo e query :: `/ordini` è la risorsa; dopo il `?` ci sono coppie nome=valore separate da `&`.
+Intestazioni :: Informazioni di servizio: quale sito, formato, cookie, identità.
+Corpo :: I dati: un modulo compilato, un file, un JSON.
+!!
+!t URL :: l'indirizzo completo di una risorsa: `https://sito.it:443/percorso?nome=valore`. Schema, nome, porta, percorso, query.
+!t JSON :: formato di testo per scambiare dati, fatto di coppie nome e valore tra parentesi graffe.
+!t Query string :: la parte dell'URL dopo il punto interrogativo.
+Un modulo HTML può anche avere campi **nascosti** (`type="hidden"`): invisibili nella pagina, ma l'utente li può leggere e cambiare. Metodo, indirizzo, intestazioni, cookie e corpo sono tutti scritti dal client, quindi tutti da controllare.
+## metodi | Giorno 5, slide 20-21 | Metodi e codici di risposta
+| Metodo | Solo lettura? | Ripeterlo cambia qualcosa? | Uso |
+| GET | sì | no | leggere |
+| HEAD | sì | no | come GET, senza corpo |
+| POST | no | di solito sì | creare, avviare |
+| PUT | no | no | sostituire |
+| PATCH | no | dipende | modificare una parte |
+| DELETE | no | no | eliminare |
+Un metodo è **sicuro** (*safe*) se non modifica nulla; è idempotente se farlo due volte ha lo stesso effetto di farlo una volta. Una GET che cancella dati è un errore di progetto.
+!t Codice di stato | status code :: il numero con cui il server dice com'è andata. 2xx bene, 3xx vai altrove, 4xx errore del client, 5xx errore del server.
+| Codice | Significato |
+| 200 | va bene |
+| 301 | spostato: il nuovo indirizzo è in `Location` |
+| 401 | non so chi sei: autenticazione assente o non valida |
+| 403 | so che cosa chiedi, ma non puoi |
+| 404 | non esiste (a volte usato per non rivelare che esiste) |
+| 429 | troppe richieste |
+| 500 | errore interno: non deve mostrare dettagli |
+**401 non è 403**: il primo riguarda *chi sei*, il secondo *che cosa puoi fare*.
+## stato | Giorno 5, slide 10-11, 15, 23 | I cookie: dare memoria a HTTP
+!t Cookie :: piccolo dato che il server chiede al browser di conservare e rimandare a ogni richiesta successiva.
+!f Come nasce una sessione
+Accesso :: Il client invia utente e password.
+Set-Cookie :: Il server verifica e risponde: "conserva questo: session=a3fWa9bK...".
+Richiesta dopo :: Il browser aggiunge **da solo** `Cookie: session=a3fWa9bK...`.
+Riconosciuto :: Il server ritrova la sessione, sa chi è, e controlla se può.
+!!
+All'ultimo punto, dopo il riconoscimento serve ancora il controllo di autorizzazione.
+**Che cosa mettere nel cookie?** Due strade:
+- un identificatore casuale senza significato, e i dati restano sul server. È la scelta consigliata;
+- i dati stessi (utente, scadenza, numero casuale) cifrati con una chiave nota solo al server. È l'esempio fatto a lezione.
+!o Nella seconda strada la sola cifratura non impedisce modifiche: serve una cifratura autenticata (AEAD, capitolo 4), altrimenti qualcuno potrebbe alterare il valore senza conoscerlo.
+Un cookie di sessione vale come una credenziale temporanea: chi lo possiede agisce al posto dell'utente finché non scade.
+## attributi | Giorno 5, slide 11 e 24 | Gli attributi del cookie, uno per problema
+!k A che cosa serve ciascuno
+Domain e Path :: A quali siti e percorsi rimandarlo. `Domain=esempio.it` vale anche per i sottodomini.
+Expires e Max-Age :: Quando scade. Max-Age è in secondi (2592000 = 30 giorni) e vince su Expires.
+Secure :: Solo su HTTPS. Contro chi ascolta la rete.
+HttpOnly :: JavaScript non può leggerlo. Contro il **furto diretto** del cookie con XSS.
+SameSite :: Se inviarlo quando la richiesta parte da un altro sito. Contro il **CSRF** (capitolo 13).
+!!
+!t JavaScript :: linguaggio dei programmi che girano dentro la pagina, nel browser dell'utente.
+| SameSite | Quando il cookie parte |
+| Strict | solo se si è già su quel sito |
+| Lax | anche seguendo un normale link |
+| None | sempre, ma richiede Secure |
+I tre attributi Secure, HttpOnly e SameSite risolvono **problemi diversi** e si usano insieme. HttpOnly non elimina l'XSS: lo script nella pagina non legge il cookie, ma può comunque agire al posto dell'utente.
+## origine | Giorno 5, slide 22 | Le origini: il confine dentro il browser
+!t Origine | origin :: schema + nome + porta. `https://app.example` e `https://api.example` sono origini diverse.
+!t Same-Origin Policy :: regola del browser: lo script di un'origine non può leggere i dati di un'altra.
+Senza questa regola, un sito qualsiasi aperto in una scheda potrebbe leggere la tua posta aperta nell'altra. *Origine* e *sito* non coincidono: `app.example` e `api.example` sono origini diverse ma lo stesso sito, e SameSite ragiona sul sito.
+## vita | Giorno 5, slide 25-26 | La vita di una sessione
+!f Ciclo corretto
+Accesso :: Autenticazione.
+Nuovo identificatore :: Il server **cambia** il codice di sessione dopo l'accesso.
+Uso :: Con scadenze per inattività e durata massima.
+Uscita :: Il server la annulla davvero, non solo nel browser.
+Revoca :: Anche dopo cambio password o incidente.
+!!
+!t Session fixation :: l'attaccante fa usare alla vittima un identificatore che lui già conosce; dopo l'accesso, quella sessione è anche sua. Si evita cambiando identificatore all'accesso.
+!t Session hijacking :: furto o riuso di un identificatore di sessione valido.
+!x Fixation o hijacking?
+(1) Un attaccante manda un link con dentro un codice di sessione; la vittima entra; il sito tiene lo stesso codice. (2) Un malware copia il cookie dal PC. Dai il nome e la difesa.
+!s
+(1) **Fixation**: cambiare identificatore dopo l'autenticazione. (2) Hijacking: cookie sicuri, scadenze brevi, rilevamento di usi anomali, revoca.
+!!
+## jwt | Giorno 5, slide 27-32 | Token al posto della sessione: gli errori tipici
+OAuth, OpenID Connect, SAML e JWT sono spiegati nel capitolo 6. Qui interessano gli errori quando si usano in un'applicazione web.
+!t Base64 | base64url :: modo di scrivere dati come testo. Non è cifratura: chiunque lo rilegge.
+| Errore | Perché è grave |
+| accettare qualsiasi algoritmo, anche `none` | l'attaccante toglie la firma |
+| chiave della firma debole | la si indovina e si creano token falsi |
+| non controllare il destinatario (`aud`) | un token per il servizio A vale anche su B |
+| tenerlo in `localStorage` | uno script malevolo lo legge |
+| durata lunga | è difficile revocarlo |
+Un JWT firmato **si può leggere**: la firma protegge l'integrità, non la segretezza. Oltre alla firma si controllano chi l'ha emesso, per chi, fino a quando.
+!t localStorage :: spazio nel browser in cui una pagina può salvare dati, leggibile da qualunque script della stessa origine.
+!x Quale frase è corretta?
+(A) HttpOnly impedisce ogni conseguenza dell'XSS. (B) SameSite elimina del tutto il CSRF. (C) Un JWT firmato è per forza cifrato. (D) Autenticazione e autorizzazione sono controlli distinti.
+!s
+**D.** HttpOnly impedisce solo la lettura del cookie; SameSite aiuta molto ma non copre tutto; un JWT firmato è leggibile.
+!!
+!c
+- HTTPS protegge il canale, non garantisce che la richiesta sia lecita per l'applicazione.
+- HTTP è senza memoria: la continuità è costruita dall'applicazione con cookie e sessioni.
+- Tutto ciò che arriva dal client va trattato come non fidato.
+- 401 significa identità assente o non valida; 403 significa operazione non consentita.
+- Secure protegge il trasporto, HttpOnly la lettura da script, SameSite l'invio da altri siti: problemi diversi, da usare insieme.
+- Dopo l'accesso l'identificatore di sessione va cambiato; all'uscita va invalidato sul server.
+- Un JWT firmato è integro, non segreto.
+!!
+!q Perché un sito con HTTPS può essere insicuro? || HTTPS garantisce riservatezza e integrità del canale e autenticità del server. Non verifica che l'utente possa fare quell'operazione né che l'input sia innocuo: SQL injection, accessi a dati altrui o token rubati viaggiano benissimo in TLS.
+!q HTTP è senza stato: come si mantiene una sessione? || Dopo l'autenticazione il server invia un identificatore casuale con Set-Cookie; il browser lo rimanda a ogni richiesta; il server lo associa allo stato e ai privilegi, e a ogni operazione verifica l'autorizzazione.
+!q Che cosa fanno Secure, HttpOnly e SameSite? || Secure limita l'invio a HTTPS, HttpOnly impedisce a JavaScript di leggere il cookie, SameSite limita l'invio da contesti di altri siti. Mitigano rispettivamente intercettazione, furto tramite XSS e CSRF, senza eliminare XSS o CSRF da soli.
+!q Che differenza c'è tra 401 e 403? || 401: autenticazione mancante o non valida. 403: richiesta compresa, ma quell'identità non ha il permesso.
+!q Differenza tra session fixation e session hijacking? || Nella fixation l'attaccante impone un identificatore noto prima dell'accesso, e si previene rigenerandolo; nell'hijacking ruba un identificatore valido, e si previene con TLS, attributi dei cookie, scadenze e rilevamento.
+!q Che cosa si controlla in un JWT? || Firma con algoritmo atteso, emittente, destinatario, scadenza, validità iniziale e significato dei claim. Il payload non è cifrato, quindi non deve contenere segreti.
